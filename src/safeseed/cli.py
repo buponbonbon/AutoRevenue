@@ -18,8 +18,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("-o", "--output", type=Path, required=True, help="Path to write scrubbed output")
     parser.add_argument(
         "--salt",
-        default="safeseed-default",
-        help="Salt for deterministic anonymization (preserves referential integrity across files)",
+        default=None,
+        help="Optional salt for deterministic pseudonymization across files (ephemeral random salt if omitted)",
     )
     return parser
 

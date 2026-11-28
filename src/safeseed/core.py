@@ -8,6 +8,7 @@ import hmac
 import io
 import json
 import re
+import secrets
 from typing import Any
 
 # Compiled regex patterns for common PII and secrets
@@ -46,23 +47,38 @@ def anonymize_phone(phone: str, salt: str = "safeseed-default") -> str:
     return f"+1-555-010-{num:04d}"
 
 
+def _luhn_valid(digits: str) -> bool:
+    """Return True if digit string passes Luhn checksum."""
+    total = 0
+    reverse_digits = digits[::-1]
+    for i, ch in enumerate(reverse_digits):
+        n = int(ch)
+        if i % 2 == 1:
+            n *= 2
+            if n > 9:
+                n -= 9
+        total += n
+    return total % 10 == 0
+
+
 def anonymize_card(card: str) -> str:
-    """Mask a credit card number, preserving only the last 4 digits."""
+    """Mask a Luhn-valid credit card number, preserving only the last 4 digits."""
     digits = re.sub(r"\D", "", card)
-    if len(digits) < 13 or len(digits) > 16:
+    if len(digits) < 13 or len(digits) > 16 or not _luhn_valid(digits):
         return card
     return f"XXXX-XXXX-XXXX-{digits[-4:]}"
 
 
-def scrub_text(text: str, salt: str = "safeseed-default") -> str:
-    """Scrub PII and secrets from arbitrary text."""
+def scrub_text(text: str, salt: str | None = None) -> str:
+    """Scrub PII and secrets from arbitrary text using an ephemeral salt if omitted."""
     if not text:
         return text
+    active_salt = salt if salt is not None else secrets.token_hex(16)
     result = SECRET_RE.sub("[REDACTED_SECRET]", text)
-    result = EMAIL_RE.sub(lambda m: anonymize_email(m.group(0), salt), result)
-    result = IPV4_RE.sub(lambda m: anonymize_ipv4(m.group(0), salt), result)
+    result = EMAIL_RE.sub(lambda m: anonymize_email(m.group(0), active_salt), result)
+    result = IPV4_RE.sub(lambda m: anonymize_ipv4(m.group(0), active_salt), result)
     result = CARD_RE.sub(lambda m: anonymize_card(m.group(0)), result)
-    result = PHONE_RE.sub(lambda m: anonymize_phone(m.group(0), salt), result)
+    result = PHONE_RE.sub(lambda m: anonymize_phone(m.group(0), active_salt), result)
     return result
 
 
