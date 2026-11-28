@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="Launch your digital product or micro-SaaS in minutes." />
-  <title>Product Launch — Digital Product Template</title>
+  <title>{{BRAND_NAME}} — Digital Product Launch</title>
   <style>
     body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; line-height: 1.6; }
     .wrap { max-width: 900px; margin: 0 auto; padding: 3rem 1.5rem; text-align: center; }
@@ -17,8 +17,8 @@
 </head>
 <body>
   <div class="wrap">
-    <h1>Ship Your Digital Product Faster</h1>
-    <p>Zero-backend, 100% static launch page ready for Payhip or Gumroad checkout links.</p>
+    <h1>{{BRAND_NAME}}</h1>
+    <p>{{TAGLINE}}</p>
     <div class="price">$15 One-Time</div>
     <a class="btn" id="buy-btn" href="#" onclick="handleBuy(event)">Buy Now</a>
     <p id="checkout-msg" style="color:#94a3b8; font-size:0.85rem; margin-top:0.5rem;"></p>
@@ -30,7 +30,7 @@
   </div>
   <script>
     // Configure your Payhip or Gumroad product URL below:
-    const CHECKOUT_URL = "";
+    const CHECKOUT_URL = {{CHECKOUT_URL_JS}};
     function handleBuy(e) {
       e.preventDefault();
       if (CHECKOUT_URL) { window.location.href = CHECKOUT_URL; return; }
