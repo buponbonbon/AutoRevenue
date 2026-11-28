@@ -2,14 +2,14 @@
 
 **Retrieval Date:** 2026-11-28
 
-| Competitor | Pricing | License / Attribution | Target Audience |
+| Competitor | URL | Pricing | License / Attribution |
 |---|---|---|---|
-| **ThemeForest (Envato)** | $12–$24/template; ~$16.50/mo Elements | Standard commercial | Agencies & developers |
-| **Creative Market** | $10–$30/template; $29–$99 bundles | Commercial | Designers & small brands |
-| **Cruip** | $24–$49/template; $79–$199 bundles | Commercial | SaaS & startups |
-| **HTML5 UP** | **$0** (Free) | CC BY 3.0 (requires attribution link unless paid) | Developers & hobbyists |
+| **Start Bootstrap** | https://startbootstrap.com/ | **$0** (Free) | MIT License (no attribution required) |
+| **HTML5 UP** | https://html5up.net/ | **$0** (Free) | CC BY 3.0 (attribution required unless paid) |
+| **ThemeForest** | https://themeforest.net/ | $12–$24/template | Commercial |
+| **Creative Market** | https://creativemarket.com/ | $10–$30/template; $29–$99 bundles | Commercial |
+| **Cruip** | https://cruip.com/ | $24–$49/template; $79–$199 bundles | Commercial |
 
-## Why Pay $15 for AutoRevenue Instead of Free Templates?
-1. **No Attribution Required:** Unlike HTML5 UP's free CC BY 3.0 license, AutoRevenue includes a clean commercial license with zero mandatory backlinks.
-2. **Zero-Build, $0-Hosting Ready:** Single-file HTML5/CSS3 templates with zero npm/build-step complexity, paired with a 5-minute Cloudflare Pages ($0/mo) deployment guide.
-3. **Honest Positioning:** At $15 for 3 templates ($5/template), it undercuts ThemeForest ($12–$24/item) and Cruip ($24–$49/item) for indie makers and small businesses who want fast, clean, editable static sites.
+## Why Pay $15 for AutoRevenue Instead of Start Bootstrap (MIT Free)?
+1. **JSON-Driven Site Factory (`config.json` + `build_site.py`):** Start Bootstrap requires manual HTML/Bootstrap editing. AutoRevenue includes a zero-dependency Python Site Factory that customizes brand name, colors, contact email, and Payhip/Gumroad checkout URL from a single `config.json`.
+2. **Ultra-Lightweight (<15KB vs ~200KB+ Bootstrap):** Zero external CDN or framework bloat, ready for 5-minute $0-hosting deployment on Cloudflare Pages.
