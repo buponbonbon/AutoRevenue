@@ -27,20 +27,20 @@ def _deterministic_token(value: str, salt: str, length: int = 8) -> str:
     return digest[:length]
 
 
-def anonymize_email(email: str, salt: str = "safeseed-default") -> str:
+def anonymize_email(email: str, salt: str) -> str:
     """Anonymize an email deterministically using RFC 2606 .test domain."""
     token = _deterministic_token(email.lower(), salt, 8)
     return f"user_{token}@example.test"
 
 
-def anonymize_ipv4(ip: str, salt: str = "safeseed-default") -> str:
+def anonymize_ipv4(ip: str, salt: str) -> str:
     """Anonymize an IPv4 address into TEST-NET-1 (192.0.2.0/24)."""
     token = _deterministic_token(ip, salt, 2)
     last_octet = (int(token, 16) % 253) + 1
     return f"192.0.2.{last_octet}"
 
 
-def anonymize_phone(phone: str, salt: str = "safeseed-default") -> str:
+def anonymize_phone(phone: str, salt: str) -> str:
     """Anonymize a phone number into a synthetic 555 number."""
     token = _deterministic_token(re.sub(r"\D", "", phone), salt, 4)
     num = int(token, 16) % 10000
@@ -82,21 +82,23 @@ def scrub_text(text: str, salt: str | None = None) -> str:
     return result
 
 
-def scrub_json_data(data: Any, salt: str = "safeseed-default") -> Any:
-    """Recursively scrub PII from parsed JSON data."""
+def scrub_json_data(data: Any, salt: str | None = None) -> Any:
+    """Recursively scrub PII from parsed JSON data with consistent salt."""
+    active_salt = salt if salt is not None else secrets.token_hex(16)
     if isinstance(data, dict):
-        return {k: scrub_json_data(v, salt) for k, v in data.items()}
+        return {k: scrub_json_data(v, active_salt) for k, v in data.items()}
     if isinstance(data, list):
-        return [scrub_json_data(item, salt) for item in data]
+        return [scrub_json_data(item, active_salt) for item in data]
     if isinstance(data, str):
-        return scrub_text(data, salt)
+        return scrub_text(data, active_salt)
     return data
 
 
-def scrub_csv_text(csv_text: str, salt: str = "safeseed-default") -> str:
-    """Scrub PII from CSV text while preserving headers and structure."""
+def scrub_csv_text(csv_text: str, salt: str | None = None) -> str:
+    """Scrub PII from CSV text while preserving headers and cross-row consistency."""
     if not csv_text.strip():
         return csv_text
+    active_salt = salt if salt is not None else secrets.token_hex(16)
     reader = csv.reader(io.StringIO(csv_text))
     output = io.StringIO()
     writer = csv.writer(output, lineterminator="\n")
@@ -105,12 +107,13 @@ def scrub_csv_text(csv_text: str, salt: str = "safeseed-default") -> str:
         return csv_text
     writer.writerow(rows[0])  # Preserve header row
     for row in rows[1:]:
-        writer.writerow([scrub_text(cell, salt) for cell in row])
+        writer.writerow([scrub_text(cell, active_salt) for cell in row])
     return output.getvalue()
 
 
-def scrub_json_text(json_text: str, salt: str = "safeseed-default") -> str:
+def scrub_json_text(json_text: str, salt: str | None = None) -> str:
     """Scrub PII from a JSON string."""
+    active_salt = salt if salt is not None else secrets.token_hex(16)
     parsed = json.loads(json_text)
-    scrubbed = scrub_json_data(parsed, salt)
+    scrubbed = scrub_json_data(parsed, active_salt)
     return json.dumps(scrubbed, indent=2, ensure_ascii=False)

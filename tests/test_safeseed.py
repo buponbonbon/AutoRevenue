@@ -71,5 +71,24 @@ class TestSafeSeedCore(unittest.TestCase):
             self.assertNotIn("alice@corp.com", result)
 
 
+    def test_luhn_non_card_not_masked(self) -> None:
+        # 16-digit order ID failing Luhn checksum should not be masked as a credit card
+        raw = "order_id=1234567890123456"
+        out = scrub_text(raw, salt="s1")
+        self.assertIn("1234567890123456", out)
+
+    def test_ephemeral_salt_consistent_within_csv(self) -> None:
+        csv_in = "id,email\n1,alice@corp.com\n2,alice@corp.com\n"
+        csv_out = scrub_csv_text(csv_in, salt=None)
+        lines = csv_out.strip().splitlines()
+        self.assertEqual(lines[1].split(",")[1], lines[2].split(",")[1])
+
+    def test_unicode_preserved(self) -> None:
+        raw = "Khách hàng Nguyễn Văn A, email=anh@vietnam.vn"
+        out = scrub_text(raw, salt="s1")
+        self.assertIn("Nguyễn Văn A", out)
+        self.assertNotIn("anh@vietnam.vn", out)
+
+
 if __name__ == "__main__":
     unittest.main()
