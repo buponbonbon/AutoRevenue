@@ -1,11 +1,16 @@
-MIT-Style Commercial License — AutoRevenue Web Templates v1.0
+AutoRevenue Commercial Template License v1.0
+[Owner Review Recommended Before Formal Legal Reliance]
 
 Copyright (c) 2026 AutoRevenue
 
-Permission is hereby granted, free of charge to any person obtaining a copy of this
-software/template bundle via authorized purchase, to use, copy, modify, merge, publish,
-and distribute websites built from these templates for personal and commercial client
-projects. You may NOT resell or redistribute the unmodified template bundle as a competing
-template pack.
+GRANT OF LICENSE:
+Upon authorized purchase, you are granted a non-exclusive, worldwide license to use,
+modify, and deploy the included HTML/CSS/JS templates for unlimited personal and
+commercial client websites.
 
+RESTRICTIONS:
+You may NOT resell, redistribute, or sublicense the unmodified template bundle as a
+competing template pack or stock asset.
+
+WARRANTY:
 THE TEMPLATES ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.

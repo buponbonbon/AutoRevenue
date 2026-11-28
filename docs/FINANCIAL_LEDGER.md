@@ -17,6 +17,6 @@ All monetary values are initialized at 0 until genuine, verified transactions oc
 | Number of paying customers | 0 | |
 | Number of genuine transactions | 0 | |
 | Number of owner interventions | 0 | |
-| Estimated owner time | 0 min | |
+| Estimated owner time | ~17 min | Synced with HUMAN_INTERVENTION_LOG.md (Turn 01–06 prompt/git) |
 | Operational failures | 0 | |
 | Current revenue validation gate | Pre-R0 | In V0/V1 |
