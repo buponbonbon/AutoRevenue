@@ -49,7 +49,7 @@ def process_directory(
     for path in sorted(input_dir.iterdir()):
         if not path.is_file() or path.suffix.lower() not in SUPPORTED_EXTS:
             continue
-        out_path = output_dir / f"{path.stem}{ext}"
+        out_path = output_dir / f"{path.stem}_{path.suffix.lstrip('.').lower()}{ext}"
         try:
             process_product_image(path, out_path, size=size, output_format=output_format)
             processed.append(out_path.name)

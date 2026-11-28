@@ -54,13 +54,13 @@ class TestOpportunityEngine(unittest.TestCase):
             human_interventions_required=1, eligibility_requirements="Seller account",
             verification_status="verified_public", risk_level="low", source_evidence="test",
         )
-        res = ev.evaluate(opp_ok, {"image_processing"})
-        self.assertTrue(res.accepted)
+        res = ev.evaluate(opp_ok, {"image_processing"}, authorized_platforms={"fiverr"})
+        self.assertEqual(res.status, "READY")
         self.assertEqual(res.expected_net_usd, 24.0)
 
         opp_bad = Opportunity(**{**opp_ok.__dict__, "id": "op-bad", "description": "Bypass captcha for site", "est_cost_usd": 5.0})
         res_bad = ev.evaluate(opp_bad, {"image_processing"})
-        self.assertFalse(res_bad.accepted)
+        self.assertEqual(res_bad.status, "REJECTED")
         self.assertGreaterEqual(len(res_bad.reasons), 2)
 
     def test_router(self) -> None:
@@ -79,7 +79,7 @@ class TestStudios(unittest.TestCase):
             report = process_directory(in_dir, out_dir, size=(512, 512))
             self.assertEqual(report["processed_count"], 2)
             self.assertEqual(report["failed_count"], 0)
-            self.assertTrue((out_dir / "prod1.jpg").exists())
+            self.assertTrue((out_dir / "prod1_png.jpg").exists())
 
     def test_svg_pack_generation(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
