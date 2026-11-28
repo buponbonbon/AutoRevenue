@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SafeSeed — 100% Client-Side PII & Secret Scrubber</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; background: #0f172a; color: #e2e8f0; }
+    h1 { color: #38bdf8; margin-bottom: 0.25rem; }
+    p.sub { color: #94a3b8; margin-top: 0; }
+    textarea { width: 100%; height: 180px; background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 8px; padding: 0.75rem; font-family: monospace; font-size: 0.9rem; box-sizing: border-box; }
+    button { background: #38bdf8; color: #0f172a; border: none; padding: 0.65rem 1.25rem; border-radius: 6px; font-weight: 600; cursor: pointer; margin: 0.75rem 0; }
+    button:hover { background: #7dd3fc; }
+    .cta { background: #1e293b; border: 1px solid #38bdf8; border-radius: 8px; padding: 1rem; margin-top: 1.5rem; }
+    .cta a { color: #38bdf8; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>SafeSeed</h1>
+  <p class="sub">100% Client-Side PII &amp; Secret Scrubber — Zero uploads. Safe for AI prompts &amp; staging.</p>
+  <label for="input">Paste CSV, JSON, SQL, or logs:</label>
+  <textarea id="input" placeholder="user_email=alice@company.com, ip=10.0.0.42, key=sk-1234567890abcdef1234"></textarea>
+  <button onclick="scrub()">Scrub PII &amp; Secrets Locally</button>
+  <label for="output">Sanitized Output:</label>
+  <textarea id="output" readonly></textarea>
+  <div class="cta">
+    <strong>Need multi-table referential integrity, batch CLI, &amp; GDPR/HIPAA presets?</strong><br />
+    Get <strong>SafeSeed Pro ($19 one-time)</strong> — automated delivery, zero subscriptions.
+  </div>
+  <script>
+    function scrub() {
+      let text = document.getElementById('input').value;
+      text = text.replace(/\b(?:sk-[A-Za-z0-9]{16,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,})\b/g, '[REDACTED_SECRET]');
+      text = text.replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, 'user_anon@example.test');
+      text = text.replace(/\b(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\b/g, '192.0.2.1');
+      document.getElementById('output').value = text;
+    }
+  </script>
+</body>
+</html>
