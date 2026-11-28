@@ -33,6 +33,9 @@ def _make_opp(**overrides) -> Opportunity:
         verification_status="verified_public",
         risk_level="low",
         source_evidence="test",
+        verified_funded_usd=25.0,
+        funding_status="verified_funded",
+        security_status="safe",
     )
     base.update(overrides)
     return Opportunity(**base)
@@ -43,8 +46,8 @@ class TestTurn04(unittest.TestCase):
         ev = OpportunityEvaluator()
         skills = {"image_processing"}
 
-        self.assertEqual(ev.evaluate(_make_opp(budget_usd=None), skills).status, "NEEDS_VERIFICATION")
-        self.assertEqual(ev.evaluate(_make_opp(risk_level="high", verification_status="unverified_bounty"), skills).status, "REJECTED")
+        self.assertEqual(ev.evaluate(_make_opp(budget_usd=None, verified_funded_usd=None, funding_status="unverified"), skills).status, "NEEDS_VERIFICATION")
+        self.assertEqual(ev.evaluate(_make_opp(security_status="quarantined"), skills).status, "REJECTED")
         self.assertEqual(ev.evaluate(_make_opp(skills=["image_processing", "video_editing"]), skills).status, "UNSUPPORTED")
         self.assertEqual(ev.evaluate(_make_opp(expires_at="2020-01-01T00:00:00Z"), skills).status, "REJECTED")
         self.assertEqual(ev.evaluate(_make_opp(), skills, authorized_platforms=set()).status, "NEEDS_AUTHORIZATION")

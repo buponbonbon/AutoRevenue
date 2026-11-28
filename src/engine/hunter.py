@@ -1,4 +1,4 @@
-"""Opportunity Hunter — Compliant live discovery, persistence, deduplication, and classification."""
+"""Opportunity Hunter — Compliant discovery, persistence, and strict funding/security separation."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 BUDGET_RE = re.compile(r"\$\s?(\d+(?:,\d{3})*(?:\.\d{1,2})?)")
+QUARANTINED_OWNERS = ("ies-boilerroom",)
 
 
 @dataclass
@@ -22,7 +23,7 @@ class Opportunity:
     source_url: str
     collected_at: str
     description: str
-    budget_usd: float | None
+    budget_usd: float | None  # Advertised reward/budget only
     skills: list[str]
     deliverable: str
     deadline: str | None
@@ -30,10 +31,14 @@ class Opportunity:
     platform_fee_pct: float
     human_interventions_required: int
     eligibility_requirements: str
-    verification_status: str  # "verified_bounty" | "unverified_bounty" | "regular_issue" | "claimed_bounty" | "verified_public"
-    risk_level: str  # "low" | "medium" | "high"
+    verification_status: str
+    risk_level: str
     source_evidence: str
     expires_at: str | None = None
+    verified_funded_usd: float | None = None
+    funding_status: str = "unknown"  # "unknown" | "unverified" | "verified_funded"
+    security_status: str = "untrusted"  # "untrusted" | "quarantined" | "safe"
+    payment_provider: str = "unknown"
     metadata: dict[str, Any] = field(default_factory=dict)
 
     def is_expired(self, now: datetime | None = None) -> bool:
@@ -45,7 +50,7 @@ class Opportunity:
 
 
 def extract_budget_usd(text: str) -> float | None:
-    """Extract first explicit USD amount like $50 or $1,200 from text."""
+    """Extract first explicit USD amount like $50 or $1,200 from text (advertised only)."""
     match = BUDGET_RE.search(text or "")
     if not match:
         return None
@@ -127,32 +132,28 @@ class OpportunityHunter:
         return True
 
     def fetch_github_bounty_issues(self, limit: int = 15) -> list[Opportunity]:
-        """Fetch public GitHub issues labeled 'bounty' and classify reward verification."""
+        """Fetch public GitHub issues labeled 'bounty' without trusting advertised amounts."""
         url = f"https://api.github.com/search/issues?q=label:bounty+state:open&per_page={limit}"
-        headers = {"Accept": "application/vnd.github+json", "User-Agent": "AutoRevenue-Hunter/0.2"}
+        headers = {"Accept": "application/vnd.github+json", "User-Agent": "AutoRevenue-Hunter/0.3"}
         data = _http_get_json(url, headers=headers)
         added: list[Opportunity] = []
         now_iso = datetime.now(timezone.utc).isoformat()
         for item in data.get("items", []):
+            html_url = item["html_url"]
             title = item.get("title", "")
             body = (item.get("body") or "")[:500]
             full_text = f"{title}\n{body}".strip()
-            budget = extract_budget_usd(full_text)
+            advertised = extract_budget_usd(full_text)
             is_claimed = bool(item.get("assignee"))
-            if is_claimed:
-                v_status = "claimed_bounty"
-            elif budget is not None and budget > 0:
-                v_status = "verified_bounty"
-            else:
-                v_status = "unverified_bounty"
+            is_quarantined = any(owner in html_url.lower() for owner in QUARANTINED_OWNERS)
 
             opp = Opportunity(
                 id=f"gh-{item['id']}",
                 platform="github_public",
-                source_url=item["html_url"],
+                source_url=html_url,
                 collected_at=now_iso,
                 description=full_text,
-                budget_usd=budget,
+                budget_usd=advertised,
                 skills=["software"],
                 deliverable="Pull request / code fix",
                 deadline=None,
@@ -160,49 +161,15 @@ class OpportunityHunter:
                 platform_fee_pct=0.0,
                 human_interventions_required=1,
                 eligibility_requirements="GitHub account + maintainer acceptance",
-                verification_status=v_status,
-                risk_level="medium" if budget else "high",
+                verification_status="claimed_bounty" if is_claimed else "unverified_bounty",
+                risk_level="high" if is_quarantined else "medium",
                 source_evidence=f"GitHub Search API item #{item['number']}",
+                verified_funded_usd=None,
+                funding_status="unverified",
+                security_status="quarantined" if is_quarantined else "untrusted",
+                payment_provider="unknown",
             )
             if self.add_opportunity(opp):
-                added.append(opp)
-        self.save()
-        return added
-
-    def fetch_remoteok_jobs(self, limit: int = 15) -> list[Opportunity]:
-        """Fetch public remote job/contract listings from RemoteOK public JSON feed."""
-        url = "https://remoteok.com/api"
-        headers = {"User-Agent": "AutoRevenue-Hunter/0.2"}
-        data = _http_get_json(url, headers=headers)
-        added: list[Opportunity] = []
-        now_iso = datetime.now(timezone.utc).isoformat()
-        count = 0
-        for item in data:
-            if not isinstance(item, dict) or "position" not in item:
-                continue
-            if count >= limit:
-                break
-            count += 1
-            tags = [str(t).lower() for t in item.get("tags", [])]
-            opp = Opportunity(
-                id=f"rok-{item.get('id', count)}",
-                platform="remoteok_public",
-                source_url=item.get("url", ""),
-                collected_at=now_iso,
-                description=f"{item.get('position', '')} — {item.get('company', '')}",
-                budget_usd=None,
-                skills=tags or ["general"],
-                deliverable="Remote contract / employment",
-                deadline=None,
-                est_cost_usd=0.0,
-                platform_fee_pct=0.0,
-                human_interventions_required=2,
-                eligibility_requirements="Direct application / interview",
-                verification_status="verified_public",
-                risk_level="medium",
-                source_evidence="RemoteOK public API",
-            )
-            if opp.source_url and self.add_opportunity(opp):
                 added.append(opp)
         self.save()
         return added

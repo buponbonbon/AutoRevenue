@@ -53,6 +53,7 @@ class TestOpportunityEngine(unittest.TestCase):
             deadline=None, est_cost_usd=0.0, platform_fee_pct=20.0,
             human_interventions_required=1, eligibility_requirements="Seller account",
             verification_status="verified_public", risk_level="low", source_evidence="test",
+            verified_funded_usd=30.0, funding_status="verified_funded", security_status="safe",
         )
         res = ev.evaluate(opp_ok, {"image_processing"}, authorized_platforms={"fiverr"})
         self.assertEqual(res.status, "READY")
