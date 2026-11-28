@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Freshly roasted specialty coffee and artisan pastries delivered daily in Ho Chi Minh City." />
+  <title>Saigon Roast &amp; Crumb — Specialty Coffee &amp; Bakery</title>
+  <style>
+    :root { --bg: #faf7f2; --fg: #1f2937; --accent: #92400e; --card: #ffffff; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--fg); line-height: 1.6; }
+    header { padding: 1.25rem 2rem; display: flex; justify-content: space-between; align-items: center; max-width: 1040px; margin: auto; }
+    nav a { margin-left: 1.25rem; text-decoration: none; color: var(--fg); font-weight: 500; }
+    .hero { max-width: 1040px; margin: 2rem auto; padding: 3rem 2rem; background: var(--card); border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.05); }
+    .hero h1 { font-size: 2.25rem; margin-top: 0; color: var(--accent); }
+    .btn { display: inline-block; background: var(--accent); color: #fff; padding: 0.75rem 1.5rem; border-radius: 8px; text-decoration: none; font-weight: 600; margin-top: 1rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; max-width: 1040px; margin: 2rem auto; padding: 0 2rem; }
+    .card { background: var(--card); padding: 1.5rem; border-radius: 10px; box-shadow: 0 1px 6px rgba(0,0,0,0.04); }
+    footer { text-align: center; padding: 2rem; color: #6b7280; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Saigon Roast &amp; Crumb</strong>
+    <nav>
+      <a href="#menu">Menu</a>
+      <a href="#about">About</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero">
+      <h1>Small-Batch Vietnamese Coffee, Roasted Daily</h1>
+      <p>Single-origin Da Lat Arabica and Dak Lak Robusta paired with handmade sourdough pastries.</p>
+      <a class="btn" href="#contact">Order for Pickup</a>
+    </section>
+    <section id="menu" class="grid">
+      <div class="card"><h3>Da Lat Pour Over</h3><p>Floral, bright citrus notes. Brewed fresh to order.</p></div>
+      <div class="card"><h3>Traditional Ca Phe Sua Da</h3><p>Bold Dak Lak roast with house-made condensed milk.</p></div>
+      <div class="card"><h3>Almond Croissant</h3><p>Twice-baked butter pastry with toasted almond cream.</p></div>
+    </section>
+    <section id="about" class="hero" style="margin-top: 1.5rem; padding: 2rem;">
+      <h2>About Our Roastery</h2>
+      <p>Static showcase template for small businesses. Ready for Cloudflare Pages (0 VND) with customizable menu, branding, and contact details.</p>
+    </section>
+  </main>
+  <footer id="contact">Open daily 7:00 – 21:00 | District 1, Ho Chi Minh City</footer>
+</body>
+</html>

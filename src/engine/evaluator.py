@@ -42,6 +42,9 @@ class OpportunityEvaluator:
         if opp.security_status == "quarantined":
             return EvaluationResult(opp.id, "REJECTED", ["Quarantined due to security risk"], None, False)
 
+        if opp.security_status != "safe":
+            return EvaluationResult(opp.id, "NEEDS_VERIFICATION", ["External data is untrusted; security_status != safe"], None, False)
+
         if opp.est_cost_usd > 0:
             reasons.append("Violates 0 VND additional capital constraint")
 

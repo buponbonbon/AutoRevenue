@@ -108,6 +108,17 @@ class OpportunityHunter:
             return
         raw = json.loads(self.storage_path.read_text(encoding="utf-8"))
         for item in raw:
+            # Enforce quarantine & never trust legacy verified_bounty labels
+            url_lower = str(item.get("source_url", "")).lower()
+            if any(owner in url_lower for owner in QUARANTINED_OWNERS):
+                item["security_status"] = "quarantined"
+                item["risk_level"] = "high"
+            elif "security_status" not in item:
+                item["security_status"] = "untrusted"
+            if item.get("verification_status") == "verified_bounty":
+                item["verification_status"] = "unverified_bounty"
+                item["funding_status"] = "unverified"
+                item["verified_funded_usd"] = None
             opp = Opportunity(**item)
             key = f"{opp.platform}:{opp.source_url}"
             if key not in self._seen_keys:

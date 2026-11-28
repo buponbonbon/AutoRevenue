@@ -19,6 +19,10 @@
     "risk_level": "high",
     "source_evidence": "GitHub Search API item #63",
     "expires_at": null,
+    "verified_funded_usd": null,
+    "funding_status": "unknown",
+    "security_status": "untrusted",
+    "payment_provider": "unknown",
     "metadata": {}
   },
   {
@@ -41,6 +45,10 @@
     "risk_level": "high",
     "source_evidence": "GitHub Search API item #62",
     "expires_at": null,
+    "verified_funded_usd": null,
+    "funding_status": "unknown",
+    "security_status": "untrusted",
+    "payment_provider": "unknown",
     "metadata": {}
   },
   {
@@ -63,6 +71,10 @@
     "risk_level": "high",
     "source_evidence": "GitHub Search API item #29",
     "expires_at": null,
+    "verified_funded_usd": null,
+    "funding_status": "unknown",
+    "security_status": "untrusted",
+    "payment_provider": "unknown",
     "metadata": {}
   },
   {
@@ -85,6 +97,10 @@
     "risk_level": "high",
     "source_evidence": "GitHub Search API item #28",
     "expires_at": null,
+    "verified_funded_usd": null,
+    "funding_status": "unknown",
+    "security_status": "untrusted",
+    "payment_provider": "unknown",
     "metadata": {}
   },
   {
@@ -103,10 +119,14 @@
     "platform_fee_pct": 0.0,
     "human_interventions_required": 1,
     "eligibility_requirements": "GitHub account + maintainer acceptance",
-    "verification_status": "verified_bounty",
-    "risk_level": "medium",
+    "verification_status": "unverified_bounty",
+    "risk_level": "high",
     "source_evidence": "GitHub Search API item #2",
     "expires_at": null,
+    "verified_funded_usd": null,
+    "funding_status": "unverified",
+    "security_status": "quarantined",
+    "payment_provider": "unknown",
     "metadata": {}
   },
   {
@@ -125,10 +145,14 @@
     "platform_fee_pct": 0.0,
     "human_interventions_required": 1,
     "eligibility_requirements": "GitHub account + maintainer acceptance",
-    "verification_status": "verified_bounty",
-    "risk_level": "medium",
+    "verification_status": "unverified_bounty",
+    "risk_level": "high",
     "source_evidence": "GitHub Search API item #1",
     "expires_at": null,
+    "verified_funded_usd": null,
+    "funding_status": "unverified",
+    "security_status": "quarantined",
+    "payment_provider": "unknown",
     "metadata": {}
   },
   {
@@ -147,10 +171,14 @@
     "platform_fee_pct": 0.0,
     "human_interventions_required": 1,
     "eligibility_requirements": "GitHub account + maintainer acceptance",
-    "verification_status": "verified_bounty",
-    "risk_level": "medium",
+    "verification_status": "unverified_bounty",
+    "risk_level": "high",
     "source_evidence": "GitHub Search API item #2",
     "expires_at": null,
+    "verified_funded_usd": null,
+    "funding_status": "unverified",
+    "security_status": "quarantined",
+    "payment_provider": "unknown",
     "metadata": {}
   },
   {
@@ -169,10 +197,14 @@
     "platform_fee_pct": 0.0,
     "human_interventions_required": 1,
     "eligibility_requirements": "GitHub account + maintainer acceptance",
-    "verification_status": "verified_bounty",
-    "risk_level": "medium",
+    "verification_status": "unverified_bounty",
+    "risk_level": "high",
     "source_evidence": "GitHub Search API item #1",
     "expires_at": null,
+    "verified_funded_usd": null,
+    "funding_status": "unverified",
+    "security_status": "quarantined",
+    "payment_provider": "unknown",
     "metadata": {}
   },
   {
@@ -195,6 +227,10 @@
     "risk_level": "high",
     "source_evidence": "GitHub Search API item #5905",
     "expires_at": null,
+    "verified_funded_usd": null,
+    "funding_status": "unknown",
+    "security_status": "untrusted",
+    "payment_provider": "unknown",
     "metadata": {}
   },
   {
@@ -217,6 +253,10 @@
     "risk_level": "high",
     "source_evidence": "GitHub Search API item #5904",
     "expires_at": null,
+    "verified_funded_usd": null,
+    "funding_status": "unknown",
+    "security_status": "untrusted",
+    "payment_provider": "unknown",
     "metadata": {}
   },
   {
@@ -239,6 +279,10 @@
     "risk_level": "high",
     "source_evidence": "GitHub Search API item #5903",
     "expires_at": null,
+    "verified_funded_usd": null,
+    "funding_status": "unknown",
+    "security_status": "untrusted",
+    "payment_provider": "unknown",
     "metadata": {}
   },
   {
@@ -261,6 +305,10 @@
     "risk_level": "high",
     "source_evidence": "GitHub Search API item #109",
     "expires_at": null,
+    "verified_funded_usd": null,
+    "funding_status": "unknown",
+    "security_status": "untrusted",
+    "payment_provider": "unknown",
     "metadata": {}
   },
   {
@@ -283,6 +331,10 @@
     "risk_level": "high",
     "source_evidence": "GitHub Search API item #108",
     "expires_at": null,
+    "verified_funded_usd": null,
+    "funding_status": "unknown",
+    "security_status": "untrusted",
+    "payment_provider": "unknown",
     "metadata": {}
   },
   {
@@ -305,6 +357,10 @@
     "risk_level": "high",
     "source_evidence": "GitHub Search API item #1",
     "expires_at": null,
+    "verified_funded_usd": null,
+    "funding_status": "unknown",
+    "security_status": "untrusted",
+    "payment_provider": "unknown",
     "metadata": {}
   },
   {
@@ -327,6 +383,10 @@
     "risk_level": "high",
     "source_evidence": "GitHub Search API item #26",
     "expires_at": null,
+    "verified_funded_usd": null,
+    "funding_status": "unknown",
+    "security_status": "untrusted",
+    "payment_provider": "unknown",
     "metadata": {}
   },
   {
@@ -349,6 +409,10 @@
     "risk_level": "medium",
     "source_evidence": "RemoteOK public API",
     "expires_at": null,
+    "verified_funded_usd": null,
+    "funding_status": "unknown",
+    "security_status": "untrusted",
+    "payment_provider": "unknown",
     "metadata": {}
   },
   {
@@ -371,6 +435,10 @@
     "risk_level": "medium",
     "source_evidence": "RemoteOK public API",
     "expires_at": null,
+    "verified_funded_usd": null,
+    "funding_status": "unknown",
+    "security_status": "untrusted",
+    "payment_provider": "unknown",
     "metadata": {}
   },
   {
@@ -393,6 +461,10 @@
     "risk_level": "medium",
     "source_evidence": "RemoteOK public API",
     "expires_at": null,
+    "verified_funded_usd": null,
+    "funding_status": "unknown",
+    "security_status": "untrusted",
+    "payment_provider": "unknown",
     "metadata": {}
   },
   {
@@ -415,6 +487,10 @@
     "risk_level": "medium",
     "source_evidence": "RemoteOK public API",
     "expires_at": null,
+    "verified_funded_usd": null,
+    "funding_status": "unknown",
+    "security_status": "untrusted",
+    "payment_provider": "unknown",
     "metadata": {}
   },
   {
@@ -437,6 +513,10 @@
     "risk_level": "medium",
     "source_evidence": "RemoteOK public API",
     "expires_at": null,
+    "verified_funded_usd": null,
+    "funding_status": "unknown",
+    "security_status": "untrusted",
+    "payment_provider": "unknown",
     "metadata": {}
   },
   {
@@ -459,6 +539,10 @@
     "risk_level": "medium",
     "source_evidence": "RemoteOK public API",
     "expires_at": null,
+    "verified_funded_usd": null,
+    "funding_status": "unknown",
+    "security_status": "untrusted",
+    "payment_provider": "unknown",
     "metadata": {}
   },
   {
@@ -481,6 +565,10 @@
     "risk_level": "medium",
     "source_evidence": "RemoteOK public API",
     "expires_at": null,
+    "verified_funded_usd": null,
+    "funding_status": "unknown",
+    "security_status": "untrusted",
+    "payment_provider": "unknown",
     "metadata": {}
   },
   {
@@ -503,6 +591,10 @@
     "risk_level": "medium",
     "source_evidence": "RemoteOK public API",
     "expires_at": null,
+    "verified_funded_usd": null,
+    "funding_status": "unknown",
+    "security_status": "untrusted",
+    "payment_provider": "unknown",
     "metadata": {}
   },
   {
@@ -525,6 +617,10 @@
     "risk_level": "medium",
     "source_evidence": "RemoteOK public API",
     "expires_at": null,
+    "verified_funded_usd": null,
+    "funding_status": "unknown",
+    "security_status": "untrusted",
+    "payment_provider": "unknown",
     "metadata": {}
   },
   {
@@ -547,6 +643,10 @@
     "risk_level": "medium",
     "source_evidence": "RemoteOK public API",
     "expires_at": null,
+    "verified_funded_usd": null,
+    "funding_status": "unknown",
+    "security_status": "untrusted",
+    "payment_provider": "unknown",
     "metadata": {}
   },
   {
@@ -569,6 +669,10 @@
     "risk_level": "medium",
     "source_evidence": "RemoteOK public API",
     "expires_at": null,
+    "verified_funded_usd": null,
+    "funding_status": "unknown",
+    "security_status": "untrusted",
+    "payment_provider": "unknown",
     "metadata": {}
   },
   {
@@ -591,6 +695,10 @@
     "risk_level": "medium",
     "source_evidence": "RemoteOK public API",
     "expires_at": null,
+    "verified_funded_usd": null,
+    "funding_status": "unknown",
+    "security_status": "untrusted",
+    "payment_provider": "unknown",
     "metadata": {}
   },
   {
@@ -613,6 +721,10 @@
     "risk_level": "medium",
     "source_evidence": "RemoteOK public API",
     "expires_at": null,
+    "verified_funded_usd": null,
+    "funding_status": "unknown",
+    "security_status": "untrusted",
+    "payment_provider": "unknown",
     "metadata": {}
   },
   {
@@ -635,6 +747,10 @@
     "risk_level": "medium",
     "source_evidence": "RemoteOK public API",
     "expires_at": null,
+    "verified_funded_usd": null,
+    "funding_status": "unknown",
+    "security_status": "untrusted",
+    "payment_provider": "unknown",
     "metadata": {}
   },
   {
@@ -657,6 +773,10 @@
     "risk_level": "medium",
     "source_evidence": "RemoteOK public API",
     "expires_at": null,
+    "verified_funded_usd": null,
+    "funding_status": "unknown",
+    "security_status": "untrusted",
+    "payment_provider": "unknown",
     "metadata": {}
   }
 ]
