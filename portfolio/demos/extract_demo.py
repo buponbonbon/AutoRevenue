@@ -1,28 +1,78 @@
-"""Portfolio Demo 1: Reproducible Product Data Extractor (HTML/JSON -> UTF-8 BOM CSV)."""
+"""Portfolio 3: Real HTML Product/Table Parser with Deduplication, Validation & CSV/JSON Export."""
 
 from __future__ import annotations
 
 import csv
 import json
+from html.parser import HTMLParser
 from pathlib import Path
 
 
-def extract_products_to_csv(records: list[dict[str, object]], output_csv: Path) -> Path:
-    """Write normalized product records to a UTF-8 BOM CSV file."""
-    output_csv.parent.mkdir(parents=True, exist_ok=True)
-    fieldnames = ["id", "title", "price_usd", "category"]
-    with output_csv.open("w", encoding="utf-8-sig", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=fieldnames)
+class ProductHTMLParser(HTMLParser):
+    """Parse <article class='product' data-id='...'> blocks from HTML pages."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.products: list[dict[str, str]] = []
+        self._current: dict[str, str] | None = None
+        self._capture_tag: str | None = None
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        attr_map = dict(attrs)
+        if tag == "article" and "product" in (attr_map.get("class") or ""):
+            self._current = {"id": attr_map.get("data-id") or "", "title": "", "price": ""}
+        elif self._current is not None and tag in ("h2", "span"):
+            self._capture_tag = tag
+
+    def handle_data(self, data: str) -> None:
+        if self._current is not None and self._capture_tag:
+            text = data.strip()
+            if self._capture_tag == "h2":
+                self._current["title"] += text
+            elif self._capture_tag == "span":
+                self._current["price"] += text
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == self._capture_tag:
+            self._capture_tag = None
+        if tag == "article" and self._current is not None:
+            if self._current["id"] and self._current["title"]:
+                self.products.append(self._current)
+            self._current = None
+
+
+def parse_and_dedup_pages(html_pages: list[str]) -> list[dict[str, str]]:
+    """Parse multiple paginated HTML strings and deduplicate by product id."""
+    seen: set[str] = set()
+    results: list[dict[str, str]] = []
+    for page in html_pages:
+        parser = ProductHTMLParser()
+        parser.feed(page)
+        for item in parser.products:
+            if item["id"] not in seen:
+                seen.add(item["id"])
+                results.append(item)
+    return results
+
+
+def export_csv_and_json(records: list[dict[str, str]], out_dir: Path) -> tuple[Path, Path]:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    csv_path = out_dir / "sample_output.csv"
+    json_path = out_dir / "sample_output.json"
+    with csv_path.open("w", encoding="utf-8-sig", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=["id", "title", "price"])
         writer.writeheader()
-        for rec in records:
-            writer.writerow({k: rec.get(k, "") for k in fieldnames})
-    return output_csv
+        writer.writerows(records)
+    json_path.write_text(json.dumps(records, indent=2, ensure_ascii=False), encoding="utf-8")
+    return csv_path, json_path
 
 
 if __name__ == "__main__":
-    sample = [
-        {"id": "SKU-001", "title": "Arabica Coffee 250g", "price_usd": 12.50, "category": "Beverage"},
-        {"id": "SKU-002", "title": "Ceramic Pour-Over Dripper", "price_usd": 24.00, "category": "Equipment"},
+    pages = [
+        '<article class="product" data-id="P1"><h2>Arabica Beans</h2><span>$12.50</span></article>',
+        '<article class="product" data-id="P1"><h2>Arabica Beans</h2><span>$12.50</span></article>'
+        '<article class="product" data-id="P2"><h2>Pour-Over Dripper</h2><span>$24.00</span></article>',
     ]
-    out = extract_products_to_csv(sample, Path(__file__).parent / "sample_output.csv")
-    print(f"Generated {out} ({out.stat().st_size} bytes)")
+    rows = parse_and_dedup_pages(pages)
+    c, j = export_csv_and_json(rows, Path(__file__).parent)
+    print(f"Parsed {len(rows)} unique products -> {c.name}, {j.name}")

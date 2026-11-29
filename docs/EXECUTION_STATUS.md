@@ -1,10 +1,10 @@
-# Execution Status — AutoRevenue (Turn 16)
+# Execution Status — AutoRevenue (Turn 17)
 
-- **Last Updated:** 2026-11-29 (Turn 16)
-- **Current Gate:** `Pre-M0` (Contra onboarding package + 4 portfolio demos + 2 core services ready)
-- **Platform Statuses (`docs/PLATFORM_COMPLIANCE.md`):**
-  - **Contra:** `VIABLE_ZERO_UPFRONT` (Free plan, VND Local Bank Transfer with $2 fee).
-  - **Payhip & ACCESSTRADE VN:** `VIABLE_ZERO_UPFRONT`.
-  - **Fiverr:** `PENDING_ACCOUNT_CHECK` (some new sellers may face ID verification fee).
-  - **Upwork & Freelancer.com:** `BLOCKED_UPFRONT_COST`.
-- **Financial Status:** Additional Capital: `0 VND` | Revenue: `0 VND` | Net Profit: `0 VND` | Bank VND: `0 VND`.
+- **Last Updated:** 2026-11-29 (Turn 17)
+- **Current Gate:** `M0` Partial (Contra account logged in & KYC/payout verified; Profile Completion `22%`, Discovery Score `24`)
+- **Contra MCP:** Official endpoint `https://contra.com/mcp` (OAuth required).
+- **Portfolio Demos Upgraded & Tested:**
+  - `portfolio/demos/rag_demo.py`: TF-IDF + Cosine Similarity retrieval with abstention & citations.
+  - `portfolio/demos/extract_demo.py`: HTML `<article class="product">` parser with pagination, deduplication, and CSV/JSON export.
+- **Jobs Evaluated:** 3 visible Contra Free jobs (Kinnser/WellSky rejected for PHI/HIPAA/BAA; 2 design jobs unsupported).
+- **Financial Status:** Additional Capital: `0 VND` | Proposals Sent: `0` | Real Orders: `0` | Revenue: `0 VND` | Bank VND: `0 VND`.
