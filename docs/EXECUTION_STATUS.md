@@ -1,7 +1,7 @@
 # Execution Status — AutoRevenue (Turn 17)
 
 - **Last Updated:** 2026-11-29 (Turn 17)
-- **Current Gate:** `M0` Partial (Contra account logged in & KYC/payout verified; Profile Completion `22%`, Discovery Score `24`)
+- **Current Gate:** `M0` Partial (Contra logged in, KYC/payout verified, Profile Completion **`22% -> 33%`**, `$25-$50/hr`, Bio/Timezone/Languages saved; Discovery Score `24` / `0 pts`)
 - **Contra MCP:** Official endpoint `https://contra.com/mcp` (OAuth required).
 - **Portfolio Demos Upgraded & Tested:**
   - `portfolio/demos/rag_demo.py`: TF-IDF + Cosine Similarity retrieval with abstention & citations.
