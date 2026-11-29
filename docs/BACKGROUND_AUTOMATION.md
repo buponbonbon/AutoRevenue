@@ -1,18 +1,8 @@
-# Background Execution & Automation Matrix — AutoRevenue
+# Token-Efficient Event-Driven Architecture — AutoRevenue
 
-**Verified Date:** 2026-11-29
+**Updated:** 2026-11-29
 
-## 1. Active Local Daemon Schedule (Verified)
-- **Task ID:** `88e8daf9-878c-4dda-bd98-55b9b01dd1a4/task-505`
-- **Schedule:** `0 * * * *` (Hourly, `IsDaemon=True`, read-only)
-- **Scope:** Read `AGENTS.md` & `docs/EXECUTION_STATUS.md`, check Contra jobs/messages (read-only), update status. Zero spending, zero binding contracts.
-
-## 2. Execution Reality Matrix (Cases A–F)
-| State | Local `schedule` Daemon | Remote Agents (Cloud) |
-|---|---|---|
-| **A. Antigravity open (idle)** | **Runs** | Runs (if enabled on account) |
-| **B. Antigravity minimized** | **Runs** | Runs |
-| **C. Antigravity closed** | **Stops** | Runs (cloud sandbox) |
-| **D. PC Sleep** | **Stops** | Runs |
-| **E. PC Shut Down** | **Stops** | Runs |
-| **F. Cloud Remote Agent** | N/A | Requires Remote Project setup in Antigravity |
+## 1. Zero-Token Polling Principle
+- **Cancelled:** Hourly LLM daemon (`task-505`) was cancelled to avoid wasting AI quota on empty polls.
+- **Replaced With:** `scripts/event_poller.py` + SQLite (`data/state.db`) for deterministic deduplication and filtering with **0 LLM calls** when `status == "NO_EVENTS"`.
+- **AI Trigger Condition:** AI is invoked ONLY when `NEW_EVENTS` > 0 (new qualifying job, client reply, valid order, or complex error).
