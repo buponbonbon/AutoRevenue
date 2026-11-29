@@ -3,9 +3,9 @@
 All future coding agents, autonomous sessions, and project contributors MUST read this file and `docs/EXECUTION_STATUS.md` before performing any work.
 
 ## 1. Mission & Strategic Scope
-Build and operate **AutoRevenue**, an **Autonomous Digital Agency & Multi-Channel Revenue Engine** capable of discovering, producing, distributing, and monetizing legitimate digital work (software/data utilities, graphic design/SVG assets, image processing, web development, digital products, and compliant freelance/productized services) with **0 VND** additional initial capital and the lowest achievable level of human intervention.
+Build and operate **AutoRevenue**, an **Autonomous Digital Agency & Multi-Channel Revenue Engine** capable of discovering, producing, distributing, and monetizing legitimate digital work with **0 VND** additional initial capital and the lowest achievable level of human intervention.
 
-SafeSeed is **one experiment (`EXP-001`)** within the Software & Data Studio, not the permanent identity of AutoRevenue.
+**Turn 10+ Priority:** Direct freelance execution (finding real jobs, preparing/submitting proposals within platform rules, delivering client work, and earning real profit) is the **#1 priority**. Internal template/SafeSeed/module development is paused unless directly required by a paid client order.
 
 ## 2. Non-Negotiable Constraints
 - **Zero Additional Capital:** Maximum authorized additional expenditure is **0 VND**. Do not purchase domains, hosting, ads, paid APIs, or subscriptions, or activate trials that auto-charge.
