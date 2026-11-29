@@ -5,7 +5,10 @@ All monetary values are initialized at 0 until genuine, verified transactions oc
 | Metric | Actual Value | Notes |
 |---|---:|---|
 | Total additional capital deployed | 0 VND | Hard cap: 0 VND |
-| Gross realized revenue ($R$) | 0 VND | No transactions yet |
+| Gross realized revenue (Fiat $R_{\text{fiat}}$) | 0 VND | No transactions yet |
+| Crypto rewards received (valued at receipt) | 0 VND | Separate from bank-settled VND |
+| Network / conversion / withdrawal fees | 0 VND | |
+| Actual VND settled in bank | 0 VND | Crypto wallet balance != bank VND |
 | Net cash received | 0 VND | |
 | Platform fees ($C_{\text{platform}}$) | 0 VND | |
 | Refunds and chargebacks ($C_{\text{refund}}$) | 0 VND | |

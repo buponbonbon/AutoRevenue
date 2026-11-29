@@ -8,4 +8,4 @@
 | **Payhip** | Digital Storefront | Yes (EU/UK VAT only) | Yes (via PayPal) | **$0** (Instant) | 5% (Free Forever) + ~2.9%+$0.30 PayPal | 2. Automatable delivery after 1-time setup |
 | **Fiverr** | Freelance / Inbound | Yes | Yes (PayPal/Payoneer) | $1–$20 (14-day clearance) | 20% flat commission | 3. Requires human account & order handling |
 | **Upwork (MCP)** | Freelance | Yes (`mcp.upwork.com/mcp`) | Yes (Local bank/Payoneer) | $100+ | 10% service fee + Connects | 3. Official MCP drafts proposals; **human confirmation mandatory** |
-| **Adobe Stock** | Stock Assets | Yes (must label Generative AI; >=4MP JPEG sRGB) | Yes (PayPal/Payoneer) | $25 | Royalty ~33% | 2. Manual/batch upload after 1-time KYC |
+| **Crypto Off-Ramp (VN)** | Digital Asset Conversion | Law 71/2025/QH15 (eff. Jan 1, 2026) + Res 05/2025/NQ-CP | Must use licensed VN providers for VND conversion; strict AML/source-of-funds logs required | Varies | 3. Owner controls private keys/KYC; agent read-only address only |
