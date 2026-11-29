@@ -19,7 +19,7 @@ All monetary values are initialized at 0 until genuine, verified transactions oc
 | Net operating profit ($P_{\text{net}}$) | 0 VND | |
 | Number of paying customers | 0 | |
 | Number of genuine transactions | 0 | |
-| Number of owner interventions | 0 | |
-| Estimated owner time | ~17 min | Synced with HUMAN_INTERVENTION_LOG.md (Turn 01–06 prompt/git) |
+| Number of owner interventions | 3 | Turn 01-16 prompt/git + Upwork KYC check |
+| Estimated owner time | ~32 min | Synced with HUMAN_INTERVENTION_LOG.md |
 | Operational failures | 0 | |
 | Current revenue validation gate | Pre-R0 | In V0/V1 |

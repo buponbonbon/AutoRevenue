@@ -1,12 +1,13 @@
-# Platform Compliance & 0-VND Upfront Verification (Turn 15)
+# Platform Compliance & 0-VND Verification (Turn 16 — Source-Backed)
 
-| Platform | Category | Upfront Cost? | Vietnam Payout? | Status | Notes |
-|---|---|---|---|---|---|
-| **Upwork** | Freelance | **Yes (Connects)** | Yes (Bank/Payoneer) | `BLOCKED_UPFRONT_COST` | Profile approved, but requires buying Connects to apply |
-| **Freelancer.com** | Freelance | **Yes ($20 min balance)** | Yes (Bank/PayPal) | `BLOCKED_UPFRONT_COST` | Bidding form hidden below $20 USD balance |
-| **Algora.io** | Bounties | N/A | N/A | `DISCONTINUED` | `/bounties` is 404; pivoted to full-time recruiting |
-| **Contra** | Freelance | $0 (Free plan) | **No native Stripe VN** | `HIGH_FRICTION_VN` | Client pays $15–$29 fee; payout requires non-VN Stripe or USDC |
-| **Fiverr** | Freelance (Inbound) | **$0** | **Yes (PayPal/Payoneer)** | `VERIFIED_ZERO_UPFRONT` | 20% fee deducted ONLY after order completion; 14-day clearance |
-| **Payhip** | Digital Store | **$0** (Free Forever) | **Yes (PayPal)** | `VERIFIED_ZERO_UPFRONT` | 5% fee + PayPal VN (4.40%+$0.30); $0 payout threshold |
-| **Redbubble** | Royalty POD | **$0** | **Yes (PayPal/Payoneer)** | `VERIFIED_ZERO_UPFRONT` | $10 min payout; Standard tier 50% fee; no raw AI spam |
-| **ACCESSTRADE VN** | Affiliate | **$0** | **Yes (VN Bank)** | `VERIFIED_ZERO_UPFRONT` | 200,000 VND min; paid 18th & 25th monthly |
+**Verification Date:** 2026-11-29
+
+| Platform | Official Source | Vietnam Payout & Fees | Status |
+|---|---|---|---|
+| **Contra** | https://help.contra.com/en/articles/9322941-how-to-process-payouts-on-contra | **Supported:** Vietnam, VND Local Bank Transfer (**$2 withdrawal fee**). Free plan ($0/mo) allows applying to matched jobs. | `VIABLE_ZERO_UPFRONT` |
+| **Fiverr** | https://help.fiverr.com/hc/en-us/articles/6348992414097-Verifying-your-identity-as-a-new-freelancer | 20% fee; Payoneer/PayPal VN. *Note: some new sellers may face identity verification fees.* | `PENDING_ACCOUNT_CHECK` |
+| **Upwork** | Owner live check (Turn 15) | Profile approved, but requires buying Connects before applying. | `BLOCKED_UPFRONT_COST` |
+| **Freelancer.com** | https://www.freelancer.com/feesandcharges | Requires **$20 USD minimum balance** before bidding. | `BLOCKED_UPFRONT_COST` |
+| **Payhip** | https://help.payhip.com/article/366-connect-your-xendit-account | Free Forever (5% + PayPal VN 4.40%+$0.30). Xendit available in SEA; PayPal $0 threshold. | `VIABLE_ZERO_UPFRONT` |
+| **Redbubble** | https://help.redbubble.com/ | $10 min payout via PayPal (Payoneer not verified). No raw AI spam. | `PENDING_PAYOUT_VERIFY` |
+| **ACCESSTRADE VN** | https://accesstrade.vn/ | $0 upfront; 200,000 VND min direct bank transfer (18th & 25th). | `VIABLE_ZERO_UPFRONT` |
