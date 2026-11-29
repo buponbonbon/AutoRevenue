@@ -8,8 +8,8 @@ from engine.hunter import Opportunity
 PROHIBITED_KEYWORDS = (
     "captcha",
     "fake review",
-    "scraping",
     "bypass",
+    "paywall",
     "homework",
     "academic",
     "crypto signal",
