@@ -1,6 +1,6 @@
 # AGENTS.md — AutoRevenue Persistent Project Instructions
 
-All future coding agents, autonomous sessions, and project contributors MUST read this file and `docs/EXECUTION_STATUS.md` before performing any work.
+All future coding agents, autonomous sessions, and project contributors MUST read this file, `docs/OPERATING_PROTOCOL_V2.md`, and `docs/EXECUTION_STATUS.md` before performing any work.
 
 ## 1. Mission & Strategic Scope
 Build and operate **AutoRevenue**, an **Autonomous Digital Agency & Multi-Channel Revenue Engine** capable of discovering, producing, distributing, and monetizing legitimate digital work with **0 VND** additional initial capital and the lowest achievable level of human intervention.

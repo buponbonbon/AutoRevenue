@@ -1,9 +1,8 @@
-# Execution Status — AutoRevenue
+# Execution Status — AutoRevenue (Protocol V2.0)
 
-- **Last Updated:** 2026-11-29 (Turn 13)
-- **Active Channels Evaluated (0 VND Cap):**
-  1. **Direct Freelance** (Fiverr / Upwork MCP — Turn 10–11)
-  2. **Digital Products** (Payhip + `dist/autorevenue-web-templates-v1.zip` — Turn 06–09)
-  3. **Royalty POD** (Redbubble / TeePublic — 0 VND upfront, $10 min payout) & **Affiliate** (ACCESSTRADE VN — 0 VND upfront, 200,000 VND min bank payout)
-- **Rejected:** Traditional Dropshipping (Shopify + CJdropshipping/AliExpress) due to subscription fees and working-capital payout-hold gap.
-- **Financial Status:** Additional Capital: `0 VND` | Real Orders: `0` | Revenue: `0 VND` | Bank VND: `0 VND`.
+- **Last Updated:** 2026-11-29 (Turn 14)
+- **Current Gate:** `Pre-M0` (Commercial Activation pending 1-time owner onboarding)
+- **P1 (Freelance — 50%):** Found 5 real open Upwork jobs (`data/upwork_turn14_jobs.md`, up to $500 fixed) via browser; prepared 3 tailored proposals. Blocked at `B5` (Upwork account + OAuth 2.1 for `https://mcp.upwork.com/mcp` + Connects check).
+- **P2 (POD — 20%):** Created real 4500x5400 transparent RGBA PNG design (`demos/pod_design/code_ship_repeat_4500x5400.png`, 172,564 bytes) ready for Redbubble/TeePublic ($0 upfront).
+- **Financial Status:** Additional Capital: `0 VND` | Proposals Sent: `0` | Real Orders: `0` | Revenue: `0 VND` | Bank VND: `0 VND`.
+- **Next Action:** Owner completes 1-time onboarding on **Upwork** (or **Fiverr** / **Payhip** / **Redbubble**) to unlock Gate `M0` & `M1`.
