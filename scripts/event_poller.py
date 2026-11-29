@@ -67,5 +67,4 @@ def process_events(db_path: Path, candidates: list[dict[str, str]]) -> dict[str,
 
 
 if __name__ == "__main__":
-    res = process_events(Path("data/state.db"), [])
-    print(res["status"], "new_count=", res["new_count"])
+    print("SOURCE_NOT_CONNECTED: No authenticated commercial webhook/API feed configured yet.")
