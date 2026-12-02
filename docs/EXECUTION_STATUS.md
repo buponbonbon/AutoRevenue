@@ -1,17 +1,9 @@
-# Execution Status — AutoRevenue (Turn 17 Completed)
+# Execution Status — AutoRevenue (Turn 20)
 
-- **Last Updated:** 2026-11-29 (Turn 17 Continuation)
-- **Current Gate:** **`M1` (Market Contact)** — Contra Commercial Activation & Live Services Published at **0 VND**
-- **Contra Profile (`khang_tran_ql8106m5`):**
-  - **Profile Completion:** **`100%`** (up from `22%` -> `33%` -> `100%`)
-  - **Discovery Score:** **`24 pts`** (up from `0 pts`)
-  - **Cover Image & GitHub Link:** Uploaded `contra_cover.png` & added `https://github.com/buponbonbon`
-  - **Published Portfolio (4/4):**
-    1. `https://contra.com/p/OZZYBONs-web-gaze-guard-computer-vision-research?r=khang_tran_ql8106m5`
-    2. `https://contra.com/p/M7FcFENP-document-retrieval-and-cited-question-answering?r=khang_tran_ql8106m5`
-    3. `https://contra.com/p/UgZ2E63Z-python-html-data-extraction-and-deduplication?r=khang_tran_ql8106m5`
-    4. `https://contra.com/p/qObQrF6E-batch-e-commerce-image-processing`
-  - **Published Services (2/2):**
-    1. `https://contra.com/s/XkEqMZQm-python-automation-web-scraping-and-data-extraction` ($75)
-    2. `https://contra.com/s/UEUvE7k3-document-retrieval-cited-qanda-and-ai-automation` ($150)
-- **Financial Status:** Additional Capital: `0 VND` | Real Orders: `0` | Revenue: `0 VND` | Bank VND: `0 VND`.
+- **Last Updated:** 2026-12-02 (Turn 20)
+- **Current Gate:** **`M1` (Market Contact)** — Contra Profile **100%**, 4/4 Portfolios, 2/2 Services ($75 & $150), **1/1 Digital Product Published ($19, 24/7 auto-delivery)**:
+  - Product URL: `https://contra.com/products/7f8ogRy0-small-business-static-site-factory-and-3-html5-templates`
+  - Checkout URL: `https://contra.com/payment-link/PXruUs9Z-small-business-static-site-factory-and-3-html5-templates`
+- **Contra Bank Payout:** Approved (Tax info pending).
+- **Live Leads (`2026-12-02`):** 5 open buyer leads on PeoplePerHour (`data/peopleperhour_turn20_leads.md`, £30–$500); 0 new Python/AI jobs on Contra Free.
+- **Financial Status:** Additional Capital: `0 VND` | Orders: `0` | Revenue: `0 VND` | Net Profit: `0 VND` | Bank VND: `0 VND`.
