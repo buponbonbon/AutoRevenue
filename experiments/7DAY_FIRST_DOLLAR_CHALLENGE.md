@@ -13,3 +13,4 @@
   - **PeoplePerHour:** 5 live open buyer leads verified (`data/peopleperhour_turn20_leads.md`, £30–$500).
   - **Funnel:** Leads detected: 5 | Proposals sent: 0 | Orders: 0 | Revenue: 0 VND.
   - **Turn 22 Update:** PeoplePerHour account created by owner (`Complete application` pending: picture, title, skills, about, language; `0` proposal credits). `COMMERCIAL_TARGET_NOT_MET` (0 sent).
+  - **Turn 23 Update:** Scanned Contra (0 new messages/jobs) & HN Dec 2026 (88 comments): 1 `CONTACTABLE_NOW` / `APPROVAL_REQUIRED` worldwide contract (`We The Flywheel | Agentic QA Engineer`, requires owner personal form submission). Sent: 0 | Orders: 0 | Revenue: 0 VND.
