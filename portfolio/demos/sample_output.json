@@ -1,0 +1,12 @@
+[
+  {
+    "id": "P1",
+    "title": "Arabica Beans",
+    "price": "$12.50"
+  },
+  {
+    "id": "P2",
+    "title": "Pour-Over Dripper",
+    "price": "$24.00"
+  }
+]

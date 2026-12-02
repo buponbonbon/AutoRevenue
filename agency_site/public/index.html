@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="AutoRevenue Solutions — Practical custom software, CSV/Excel automation, and data extraction." />
+  <title>AutoRevenue Solutions — Practical Custom Software</title>
+  <style>
+    :root { --bg: #f8fafc; --fg: #0f172a; --muted: #475569; --accent: #0284c7; --card: #ffffff; --border: #e2e8f0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--fg); line-height: 1.6; }
+    header { max-width: 1040px; margin: 0 auto; padding: 1.25rem 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+    nav a { margin-left: 1rem; text-decoration: none; color: var(--fg); font-weight: 500; font-size: 0.95rem; }
+    .lang-btn { background: var(--card); border: 1px solid var(--border); padding: 0.35rem 0.75rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    main { max-width: 1040px; margin: 0 auto; padding: 0 1.5rem 3rem; }
+    .hero { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 2.5rem 2rem; margin-bottom: 2rem; }
+    .hero h1 { margin-top: 0; font-size: 2rem; color: var(--fg); }
+    .btn { display: inline-block; background: var(--accent); color: #fff; padding: 0.7rem 1.35rem; border-radius: 8px; text-decoration: none; font-weight: 600; margin-right: 0.75rem; margin-top: 0.75rem; }
+    .btn-sec { background: var(--card); color: var(--accent); border: 1px solid var(--accent); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.25rem; margin-bottom: 2rem; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1.5rem; }
+    .price { font-weight: 700; color: var(--accent); font-size: 1.15rem; }
+    textarea { width: 100%; height: 110px; font-family: monospace; font-size: 0.85rem; padding: 0.65rem; border: 1px solid var(--border); border-radius: 8px; }
+    footer { max-width: 1040px; margin: 0 auto; padding: 1.5rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>AutoRevenue Solutions</strong>
+    <nav>
+      <a href="#offers">Offers</a>
+      <a href="#demo">Live CSV Demo</a>
+      <a href="#process">Process</a>
+      <button class="lang-btn" onclick="toggleLang()" id="langBtn">VI</button>
+    </nav>
+  </header>
+  <main>
+    <section class="hero">
+      <h1 id="heroTitle">Automate repetitive work with practical custom software</h1>
+      <p id="heroSub" style="color: var(--muted);">Independent software &amp; data automation studio. Clear scope, tested deliverables, zero bloat.</p>
+      <a class="btn" href="https://contra.com/s/XkEqMZQm-python-automation-web-scraping-and-data-extraction" target="_blank" rel="noopener">Request a Quote ($75+ on Contra)</a>
+      <a class="btn btn-sec" href="https://contra.com/products/7f8ogRy0-small-business-static-site-factory-and-3-html5-templates" target="_blank" rel="noopener">Buy Static Site Factory ($19)</a>
+    </section>
+
+    <section id="offers" class="grid">
+      <div class="card">
+        <h3>Excel / CSV Cleanup</h3>
+        <p class="price">$25 – $50</p>
+        <p>Deduplicate rows, normalize formats, validate missing fields, and deliver a reusable Python script.</p>
+      </div>
+      <div class="card">
+        <h3>HTML / PDF Data Extraction</h3>
+        <p class="price">$30 – $75</p>
+        <p>Extract structured tables from authorized public pages or sample PDFs into clean CSV/JSON.</p>
+      </div>
+      <div class="card">
+        <h3>Python Fix &amp; Document Q&amp;A</h3>
+        <p class="price">$40 – $150</p>
+        <p>Fix reproducible Python bugs, build small API integrations, or set up cited local document retrieval.</p>
+      </div>
+    </section>
+
+    <section id="demo" class="card" style="margin-bottom: 2rem;">
+      <h3>Client-Side CSV Deduplicator (Synthetic Demo — Zero Upload)</h3>
+      <p style="color: var(--muted); font-size: 0.9rem;">Runs 100% in your browser. Do not paste confidential data.</p>
+      <textarea id="csvIn">id,email,item
+1,alice@example.test,Coffee
+1,alice@example.test,Coffee
+2,bob@example.test,Dripper</textarea>
+      <button class="btn" onclick="runCsvDemo()" style="border:none; cursor:pointer;">Deduplicate Locally</button>
+      <pre id="csvOut" style="background:#f1f5f9; padding:0.75rem; border-radius:6px; overflow-x:auto; font-size:0.85rem;"></pre>
+    </section>
+
+    <section id="process" class="card">
+      <h3>How It Works</h3>
+      <p>1. Describe your problem &rarr; 2. Confirm scope &amp; acceptance criteria &rarr; 3. Fixed quote &amp; Contra milestone &rarr; 4. Tested delivery.</p>
+    </section>
+  </main>
+  <footer>
+    AutoRevenue Solutions (Independent trade name, Ho Chi Minh City, Vietnam). Payments &amp; contracts handled via Contra.
+  </footer>
+  <script>
+    let lang = 'en';
+    function toggleLang() {
+      lang = lang === 'en' ? 'vi' : 'en';
+      document.getElementById('langBtn').textContent = lang === 'en' ? 'VI' : 'EN';
+      document.getElementById('heroTitle').textContent = lang === 'en'
+        ? 'Automate repetitive work with practical custom software'
+        : 'Giảm công việc thủ công bằng phần mềm vừa đúng nhu cầu';
+      document.getElementById('heroSub').textContent = lang === 'en'
+        ? 'Independent software & data automation studio. Clear scope, tested deliverables, zero bloat.'
+        : 'Giải pháp phần mềm nhỏ, đo được kết quả, giúp doanh nghiệp giảm thao tác lặp lại.';
+    }
+    function runCsvDemo() {
+      const raw = document.getElementById('csvIn').value.slice(0, 10000);
+      const lines = raw.split(/\r?\n/).filter(Boolean);
+      const seen = new Set();
+      const out = [];
+      for (const line of lines) {
+        if (!seen.has(line)) { seen.add(line); out.push(line); }
+      }
+      document.getElementById('csvOut').textContent = out.join('\n');
+    }
+  </script>
+</body>
+</html>

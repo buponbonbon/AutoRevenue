@@ -1,0 +1,16 @@
+AutoRevenue Commercial Template License v1.0
+[Owner Review Recommended Before Formal Legal Reliance]
+
+Copyright (c) 2026 AutoRevenue
+
+GRANT OF LICENSE:
+Upon authorized purchase, you are granted a non-exclusive, worldwide license to use,
+modify, and deploy the included HTML/CSS/JS templates for unlimited personal and
+commercial client websites.
+
+RESTRICTIONS:
+You may NOT resell, redistribute, or sublicense the unmodified template bundle as a
+competing template pack or stock asset.
+
+WARRANTY:
+THE TEMPLATES ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.

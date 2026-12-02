@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Launch your digital product or micro-SaaS in minutes." />
+  <title>{{BRAND_NAME}} — Digital Product Launch</title>
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; line-height: 1.6; }
+    .wrap { max-width: 900px; margin: 0 auto; padding: 3rem 1.5rem; text-align: center; }
+    h1 { font-size: 2.5rem; color: #38bdf8; }
+    .price { font-size: 2rem; font-weight: 700; margin: 1.5rem 0; }
+    .btn { display: inline-block; background: #38bdf8; color: #0f172a; padding: 0.85rem 1.75rem; border-radius: 8px; text-decoration: none; font-weight: 700; }
+    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-top: 2.5rem; text-align: left; }
+    .box { background: #1e293b; padding: 1.25rem; border-radius: 10px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>{{BRAND_NAME}}</h1>
+    <p>{{TAGLINE}}</p>
+    <div class="price">$15 One-Time</div>
+    <a class="btn" id="buy-btn" href="#" onclick="handleBuy(event)">Buy Now</a>
+    <p id="checkout-msg" style="color:#94a3b8; font-size:0.85rem; margin-top:0.5rem;"></p>
+    <div class="features">
+      <div class="box"><h3>Fast Load</h3><p>Single-file HTML/CSS with zero external dependencies.</p></div>
+      <div class="box"><h3>Mobile Ready</h3><p>Responsive grid layout tested across viewports.</p></div>
+      <div class="box"><h3>$0 Hosting</h3><p>Deploy free on Cloudflare Pages.</p></div>
+    </div>
+  </div>
+  <script>
+    // Configure your Payhip or Gumroad product URL below:
+    const CHECKOUT_URL = {{CHECKOUT_URL_JS}};
+    function handleBuy(e) {
+      e.preventDefault();
+      if (CHECKOUT_URL) { window.location.href = CHECKOUT_URL; return; }
+      document.getElementById("checkout-msg").textContent = "Demo mode: Set CHECKOUT_URL to your Payhip/Gumroad link before publishing.";
+    }
+  </script>
+</body>
+</html>
