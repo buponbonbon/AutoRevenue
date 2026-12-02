@@ -1,6 +1,8 @@
-# Execution Status — AutoRevenue (Turn 24)
+# Execution Status — AutoRevenue (Turn 25 — End of 3-Turn Sprint)
 
-- **Last Updated:** 2026-12-02 (Turn 24)
-- **Website v0 (`agency_site/public/index.html`):** **`WEBSITE_LOCAL_READY`** (bilingual VI/EN, 3 offers, client-side CSV demo, Contra CTAs, `agency_site/wrangler.jsonc` configured for Cloudflare Workers Static Assets Free at 0 VND). Public deploy pending owner Cloudflare OAuth.
-- **Contra Storefront:** Live ($19 Digital Product, $75 & $150 Services, Bank approved, Tax pending).
-- **Financial Status:** Additional Capital: `0 VND` | Orders: `0` | Revenue: `0 VND` | Bank VND: `0 VND`.
+- **Last Updated:** 2026-12-02 (Turn 25)
+- **Website (`agency_site/public/index.html`):** **`WEBSITE_LOCAL_READY`** (`wrangler@4.170.0` installed & verified; `wrangler whoami` -> not authenticated; awaiting 1-time `wrangler login` OAuth by owner).
+- **Contra Storefront (`M1`):** Live ($19 Digital Product, $75 & $150 Services, Bank approved, Tax pending).
+- **3-Turn Sprint (Turn 23–25) Result:**
+  - **Orders:** `0` | **Revenue:** `0 VND` | **Net Profit:** `0 VND` | **Bank VND:** `0 VND` | **Additional Capital:** `0 VND`.
+  - **Campaign Status:** Stopped per Turn 25 rule (no automatic Turn 26 with same strategy).
