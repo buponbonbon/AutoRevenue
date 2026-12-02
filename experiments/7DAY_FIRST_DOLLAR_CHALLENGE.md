@@ -12,3 +12,4 @@
   - **Contra Bank Payout:** Bank account verification approved; Tax info pending.
   - **PeoplePerHour:** 5 live open buyer leads verified (`data/peopleperhour_turn20_leads.md`, £30–$500).
   - **Funnel:** Leads detected: 5 | Proposals sent: 0 | Orders: 0 | Revenue: 0 VND.
+  - **Turn 22 Update:** PeoplePerHour account created by owner (`Complete application` pending: picture, title, skills, about, language; `0` proposal credits). `COMMERCIAL_TARGET_NOT_MET` (0 sent).
