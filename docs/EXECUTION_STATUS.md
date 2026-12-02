@@ -6,3 +6,7 @@
 - **3-Turn Sprint (Turn 23–25) Result:**
   - **Orders:** `0` | **Revenue:** `0 VND` | **Net Profit:** `0 VND` | **Bank VND:** `0 VND` | **Additional Capital:** `0 VND`.
   - **Campaign Status:** Stopped per Turn 25 rule (no automatic Turn 26 with same strategy).
+
+## Research track
+
+- P0 implements an offline scheduling pilot with four policies and seven development fixtures. See the [research plan and results](../research/README.md).

@@ -5,7 +5,9 @@ All future coding agents, autonomous sessions, and project contributors MUST rea
 ## 1. Mission & Strategic Scope
 Build and operate **AutoRevenue**, an **Autonomous Digital Agency & Multi-Channel Revenue Engine** capable of discovering, producing, distributing, and monetizing legitimate digital work with **0 VND** additional initial capital and the lowest achievable level of human intervention.
 
-**Turn 10+ Priority:** Direct freelance execution (finding real jobs, preparing/submitting proposals within platform rules, delivering client work, and earning real profit) is the **#1 priority**. Internal template/SafeSeed/module development is paused unless directly required by a paid client order.
+**Commercial track priority (Turn 10+):** Direct freelance execution (finding real jobs, preparing/submitting proposals within platform rules, delivering client work, and earning real profit) is the **#1 priority**. Internal template/SafeSeed/module development is paused unless directly required by a paid client order.
+
+**Research track priority (post-Turn 25):** Develop and evaluate the offline blocker-aware scheduler under [the research plan](research/README.md). Use synthetic or independent benchmark inputs and keep commercial records out of the experimental data. Track research progress by reproducible comparisons and verified outputs. The Turn 25 commercial sprint is closed.
 
 ## 2. Non-Negotiable Constraints
 - **Zero Additional Capital:** Maximum authorized additional expenditure is **0 VND**. Do not purchase domains, hosting, ads, paid APIs, or subscriptions, or activate trials that auto-charge.

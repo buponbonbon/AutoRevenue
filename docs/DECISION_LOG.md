@@ -4,3 +4,4 @@
 |---|---|---|---|---|---|
 | DEC-001 | 2026-11-28 | Reject Lemon Squeezy as payment/MoR platform | Closed to new sign-ups Nov 16, 2026; winding down March 31, 2027 | Gumroad, Payhip, Ko-fi | Yes |
 | DEC-002 | 2026-11-28 | Select Gumroad (primary) & Payhip (secondary) for Vietnam-based payouts | Gumroad supports direct VND bank payouts & acts as MoR with 0 VND upfront; Payhip Free Forever (5% + PayPal) | Stripe (requires US LLC), Upwork (high manual effort/fees) | Yes |
+| DEC-003 | 2026-12-02 | Start offline scheduling research on Turn 25 history. Target JAAMAS after evaluation gates. | Test whether shared blocker observations improve verified task value under hard resource budgets. Preserve the business implementation and its recorded outcomes. | TAAS for a stronger systems contribution or Journal of Scheduling for a stronger scheduling result | Yes |
