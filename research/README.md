@@ -91,3 +91,9 @@ Mục tiêu phát triển là kiểm tra bài toán điều phối. Kịch bản
 runs each task rather than extending waits in a fixed worker order. The
 locked 1,200-run comparison did not establish a global P95 win; exact
 pruning lowers solver CPU while preserving all selected placements.
+
+## Fail-stop local continuation study
+
+[Mechanism, proof, locked protocols, and held-out results](FAIL_STOP_CONTINUATION.md).
+The follow-on study isolates a tight failed-work booking charge and preserves
+the negative latency comparison as well as the independent CPU replication.
