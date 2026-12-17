@@ -34,3 +34,8 @@ v2 negative result.
   inconclusive, not permission to enable. Require measured representative
   event data to make a deployment decision. The study has no instance source
   that supplies real gateway failures or ordered success telemetry.
+
+After recording the CPU study, an analytic sensitivity calculation tightened
+the virtual lower bound by preserving the shared, in-flight common prefix.
+This used only replay metadata and verified the original rolling traces;
+it did not change any policy or rerun or remove a wall-clock row.

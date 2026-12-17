@@ -129,6 +129,9 @@ but cannot retroactively undo already admitted work.
   independent theory review, broader DAG slices and existing production
   policies. Fixed local CPU kernels cannot establish those claims.
 
+The separate [release-ceiling audit](RELEASE_CEILING.md) tests a lazy implementation
+and evaluates whether a credit-only policy can move the virtual P95 at all.
+
 ## Locked worker results (17 December 2026)
 
 Four local Python processes on one x86-64 cloud host, 12 held-out workflow

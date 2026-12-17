@@ -61,6 +61,8 @@ class ReleaseGateTests(unittest.TestCase):
                                         for m in ("rolling", "eager", "lazy"))
                 self.assertEqual(eager, lazy)
                 self.assertEqual(bool(rolling.pivotal), rolling.events != lazy.events)
+                self.assertLessEqual(rolling.pivot_floor_ns, lazy.span_ns)
+                self.assertLessEqual(rolling.pivot_floor_ns, rolling.span_ns)
 
     def test_tail_box_tight_against_exhaustive_unknown_latencies(self):
         for n in range(1, 5):
