@@ -81,12 +81,10 @@ class Result:
     events: tuple[Event, ...]
 
 
-def _validate(tasks: tuple[Task, ...], budget: Resources, world: World) -> None:
+def validate_tasks(tasks: tuple[Task, ...]) -> None:
     ids = {task.id for task in tasks}
-    if len(ids) != len(tasks) or ids != world.expected_artifacts.keys():
-        raise ValueError("Task IDs must be unique and match the evidence fixture")
-    if min(budget) < 0:
-        raise ValueError("Budget must be nonnegative")
+    if len(ids) != len(tasks):
+        raise ValueError("Task IDs must be unique")
     for task in tasks:
         if not set(task.parents) <= ids:
             raise ValueError(f"Unknown dependency for {task.id}")
@@ -99,7 +97,11 @@ def _validate(tasks: tuple[Task, ...], budget: Resources, world: World) -> None:
 
 
 def run(tasks: tuple[Task, ...], budget: Resources, world: World, policy: Policy) -> Result:
-    _validate(tasks, budget, world)
+    validate_tasks(tasks)
+    if {task.id for task in tasks} != world.expected_artifacts.keys():
+        raise ValueError("Task IDs must match the evidence fixture")
+    if min(budget) < 0:
+        raise ValueError("Budget must be nonnegative")
     parents = {task.id: set(task.parents) for task in tasks}
     children = {task.id: [] for task in tasks}
     for child in tasks:
