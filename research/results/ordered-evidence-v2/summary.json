@@ -1,0 +1,1099 @@
+{
+  "config": {
+    "layouts": 6,
+    "machine": "x86_64",
+    "ns_per_round": 2602,
+    "python": "3.12.16",
+    "revision": "2ad063fa93db9e6803c34b5644ca91d175d061a4",
+    "split": "evaluation",
+    "workers": 4
+  },
+  "summary": {
+    "all": {
+      "eager": {
+        "early_refunds": 0,
+        "failed_cpu_s": 2.986821742,
+        "max_exposure": 13200,
+        "max_failed_rounds": 8424,
+        "misses": 272,
+        "n": 360,
+        "p95_ms": 137.929856,
+        "total_cpu_s": 58.5939522,
+        "wasted_rounds": 780155,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.03897468713219587,
+            0.01256310028876384
+          ],
+          "p95": [
+            -0.08179301753954948,
+            0.22141254107239905
+          ]
+        }
+      },
+      "envelope": {
+        "early_refunds": 0,
+        "failed_cpu_s": 2.945322446,
+        "max_exposure": 13200,
+        "max_failed_rounds": 8424,
+        "misses": 270,
+        "n": 360,
+        "p95_ms": 120.761886,
+        "total_cpu_s": 57.174346587,
+        "wasted_rounds": 784082,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.01932981973146297,
+            0.03785358017027729
+          ],
+          "p95": [
+            -0.013505029865011453,
+            0.29132802569106464
+          ]
+        }
+      },
+      "pinned": {
+        "early_refunds": 0,
+        "failed_cpu_s": 2.828228132,
+        "max_exposure": 13200,
+        "max_failed_rounds": 10054,
+        "misses": 267,
+        "n": 360,
+        "p95_ms": 125.745335,
+        "total_cpu_s": 57.807826897,
+        "wasted_rounds": 777434,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.028075495721443522,
+            0.023570201477110198
+          ],
+          "p95": [
+            -0.02278155351294786,
+            0.28354944390996506
+          ]
+        }
+      },
+      "single": {
+        "early_refunds": 0,
+        "failed_cpu_s": 1.8184570679999998,
+        "max_exposure": 13200,
+        "max_failed_rounds": 10352,
+        "misses": 277,
+        "n": 360,
+        "p95_ms": 129.707196,
+        "total_cpu_s": 56.560392400999994,
+        "wasted_rounds": 506767,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.010733701544129115,
+            0.04950928720600789
+          ],
+          "p95": [
+            -0.08069739480176374,
+            0.2642477434170267
+          ]
+        }
+      },
+      "watermark": {
+        "early_refunds": 1385,
+        "failed_cpu_s": 2.384633887,
+        "max_exposure": 5198,
+        "max_failed_rounds": 4037,
+        "misses": 293,
+        "n": 360,
+        "p95_ms": 143.637605,
+        "total_cpu_s": 57.6689293,
+        "wasted_rounds": 628706
+      },
+      "watermark_wave": {
+        "early_refunds": 206,
+        "failed_cpu_s": 0.923726822,
+        "max_exposure": 5118,
+        "max_failed_rounds": 3832,
+        "misses": 336,
+        "n": 360,
+        "p95_ms": 131.877175,
+        "total_cpu_s": 67.82531340499999,
+        "wasted_rounds": 282596,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.17429109313336932,
+            -0.12606621591900313
+          ],
+          "p95": [
+            -0.1247789310497549,
+            0.23814117219650588
+          ]
+        }
+      },
+      "window": {
+        "early_refunds": 0,
+        "failed_cpu_s": 2.321623377,
+        "max_exposure": 5198,
+        "max_failed_rounds": 4014,
+        "misses": 287,
+        "n": 360,
+        "p95_ms": 140.007526,
+        "total_cpu_s": 57.019000211,
+        "wasted_rounds": 634238,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.00856745036017581,
+            0.03423565736306999
+          ],
+          "p95": [
+            -0.0841698873733675,
+            0.09184198169525293
+          ]
+        }
+      },
+      "window_rescue": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.643158438,
+        "max_exposure": 3300,
+        "max_failed_rounds": 3212,
+        "misses": 341,
+        "n": 360,
+        "p95_ms": 136.470868,
+        "total_cpu_s": 67.331399487,
+        "wasted_rounds": 198607,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.16377177958083067,
+            -0.12260228836635012
+          ],
+          "p95": [
+            -0.06917037469531073,
+            0.21145105741263137
+          ]
+        }
+      },
+      "window_wave": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.942326725,
+        "max_exposure": 5147,
+        "max_failed_rounds": 4266,
+        "misses": 336,
+        "n": 360,
+        "p95_ms": 142.390202,
+        "total_cpu_s": 67.733434604,
+        "wasted_rounds": 280869,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.1682738737014785,
+            -0.12557276435111464
+          ],
+          "p95": [
+            -0.10188980040873974,
+            0.20746300493450254
+          ]
+        }
+      }
+    },
+    "healthy": {
+      "eager": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.0,
+        "max_exposure": 13200,
+        "max_failed_rounds": 0,
+        "misses": 12,
+        "n": 72,
+        "p95_ms": 105.934661,
+        "total_cpu_s": 9.609549966000001,
+        "wasted_rounds": 0,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.0468647362512471,
+            0.02096890241712379
+          ],
+          "p95": [
+            -0.07138254731546645,
+            0.6780319905551035
+          ]
+        }
+      },
+      "envelope": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.0,
+        "max_exposure": 13200,
+        "max_failed_rounds": 0,
+        "misses": 18,
+        "n": 72,
+        "p95_ms": 101.825431,
+        "total_cpu_s": 9.419759018999999,
+        "wasted_rounds": 0,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.027927162656858906,
+            0.039709570216718504
+          ],
+          "p95": [
+            -0.01702169588647151,
+            0.4613348230904808
+          ]
+        }
+      },
+      "pinned": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.0,
+        "max_exposure": 13200,
+        "max_failed_rounds": 0,
+        "misses": 17,
+        "n": 72,
+        "p95_ms": 107.455057,
+        "total_cpu_s": 9.534425884000001,
+        "wasted_rounds": 0,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.03931932869684862,
+            0.028630884328886275
+          ],
+          "p95": [
+            -0.23624247994028102,
+            0.4737911928199139
+          ]
+        }
+      },
+      "single": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.0,
+        "max_exposure": 13200,
+        "max_failed_rounds": 0,
+        "misses": 21,
+        "n": 72,
+        "p95_ms": 106.123533,
+        "total_cpu_s": 9.47453323,
+        "wasted_rounds": 0,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.036862223915100856,
+            0.04124961864501775
+          ],
+          "p95": [
+            -0.2118969082637997,
+            0.4706813143885815
+          ]
+        }
+      },
+      "watermark": {
+        "early_refunds": 454,
+        "failed_cpu_s": 0.0,
+        "max_exposure": 5198,
+        "max_failed_rounds": 0,
+        "misses": 34,
+        "n": 72,
+        "p95_ms": 126.850805,
+        "total_cpu_s": 9.492707742,
+        "wasted_rounds": 0
+      },
+      "watermark_wave": {
+        "early_refunds": 103,
+        "failed_cpu_s": 0.0,
+        "max_exposure": 5118,
+        "max_failed_rounds": 0,
+        "misses": 60,
+        "n": 72,
+        "p95_ms": 140.055538,
+        "total_cpu_s": 12.472664221999999,
+        "wasted_rounds": 0,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.2736550663270423,
+            -0.19802480346111107
+          ],
+          "p95": [
+            -0.21880295379562276,
+            0.06584409409887071
+          ]
+        }
+      },
+      "window": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.0,
+        "max_exposure": 5198,
+        "max_failed_rounds": 0,
+        "misses": 29,
+        "n": 72,
+        "p95_ms": 130.201371,
+        "total_cpu_s": 9.472266948,
+        "wasted_rounds": 0,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.027877597539637144,
+            0.03178424317214201
+          ],
+          "p95": [
+            -0.11980522591276999,
+            0.05843286183092711
+          ]
+        }
+      },
+      "window_rescue": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.0,
+        "max_exposure": 3300,
+        "max_failed_rounds": 0,
+        "misses": 68,
+        "n": 72,
+        "p95_ms": 130.063396,
+        "total_cpu_s": 12.666030860000001,
+        "wasted_rounds": 0,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.2752170332666565,
+            -0.2220117454898609
+          ],
+          "p95": [
+            -0.31334999685606824,
+            0.12943670260638762
+          ]
+        }
+      },
+      "window_wave": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.0,
+        "max_exposure": 5139,
+        "max_failed_rounds": 0,
+        "misses": 60,
+        "n": 72,
+        "p95_ms": 164.003805,
+        "total_cpu_s": 12.535918868000001,
+        "wasted_rounds": 0,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.27786458979693696,
+            -0.2027732369441031
+          ],
+          "p95": [
+            -0.4212478038200991,
+            0.28248106882088697
+          ]
+        }
+      }
+    },
+    "late": {
+      "eager": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.8086194050000001,
+        "max_exposure": 10988,
+        "max_failed_rounds": 7542,
+        "misses": 67,
+        "n": 72,
+        "p95_ms": 129.954388,
+        "total_cpu_s": 12.517107217000001,
+        "wasted_rounds": 210449,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.06994759628113334,
+            0.014807084320695552
+          ],
+          "p95": [
+            -0.15452069572367044,
+            0.38698721113259316
+          ]
+        }
+      },
+      "envelope": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.7646791970000001,
+        "max_exposure": 13200,
+        "max_failed_rounds": 7177,
+        "misses": 61,
+        "n": 72,
+        "p95_ms": 126.198845,
+        "total_cpu_s": 12.19583654,
+        "wasted_rounds": 211642,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.04497108308701847,
+            0.03723217567579429
+          ],
+          "p95": [
+            -0.12532473288813006,
+            0.4851286657358438
+          ]
+        }
+      },
+      "pinned": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.760778905,
+        "max_exposure": 10988,
+        "max_failed_rounds": 7177,
+        "misses": 64,
+        "n": 72,
+        "p95_ms": 125.745335,
+        "total_cpu_s": 12.479993753999999,
+        "wasted_rounds": 206114,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.06192209704400309,
+            0.0022935537408086404
+          ],
+          "p95": [
+            -0.19311826932399168,
+            0.41101892421778174
+          ]
+        }
+      },
+      "single": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.236524216,
+        "max_exposure": 13200,
+        "max_failed_rounds": 2596,
+        "misses": 65,
+        "n": 72,
+        "p95_ms": 125.650567,
+        "total_cpu_s": 11.661738581,
+        "wasted_rounds": 63833,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.008982056452584875,
+            0.08972142573420716
+          ],
+          "p95": [
+            -0.242979956932997,
+            0.4336866116221243
+          ]
+        }
+      },
+      "watermark": {
+        "early_refunds": 188,
+        "failed_cpu_s": 0.646686378,
+        "max_exposure": 5198,
+        "max_failed_rounds": 3748,
+        "misses": 67,
+        "n": 72,
+        "p95_ms": 134.904679,
+        "total_cpu_s": 12.112798352,
+        "wasted_rounds": 165878
+      },
+      "watermark_wave": {
+        "early_refunds": 19,
+        "failed_cpu_s": 0.251883218,
+        "max_exposure": 4873,
+        "max_failed_rounds": 3201,
+        "misses": 69,
+        "n": 72,
+        "p95_ms": 126.784485,
+        "total_cpu_s": 13.753751554,
+        "wasted_rounds": 78887,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.1475045373282471,
+            -0.09031849351473342
+          ],
+          "p95": [
+            -0.36922840888850317,
+            0.4540953849654701
+          ]
+        }
+      },
+      "window": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.609723032,
+        "max_exposure": 5191,
+        "max_failed_rounds": 3857,
+        "misses": 64,
+        "n": 72,
+        "p95_ms": 122.093538,
+        "total_cpu_s": 11.912067299,
+        "wasted_rounds": 161979,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.019387791514617336,
+            0.05061797468433138
+          ],
+          "p95": [
+            -0.1069082146273328,
+            0.4103065489030602
+          ]
+        }
+      },
+      "window_rescue": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.179713123,
+        "max_exposure": 3300,
+        "max_failed_rounds": 1914,
+        "misses": 67,
+        "n": 72,
+        "p95_ms": 127.053221,
+        "total_cpu_s": 13.318257326000001,
+        "wasted_rounds": 55328,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.12332128009903243,
+            -0.05186013488551755
+          ],
+          "p95": [
+            -0.12235277305504344,
+            0.4079539787022728
+          ]
+        }
+      },
+      "window_wave": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.234273553,
+        "max_exposure": 4811,
+        "max_failed_rounds": 4266,
+        "misses": 68,
+        "n": 72,
+        "p95_ms": 142.390202,
+        "total_cpu_s": 14.009890768,
+        "wasted_rounds": 72373,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.16577201377017747,
+            -0.1011648925297598
+          ],
+          "p95": [
+            -0.20644364942173077,
+            0.23626158805618447
+          ]
+        }
+      }
+    },
+    "onset": {
+      "eager": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.826734316,
+        "max_exposure": 13200,
+        "max_failed_rounds": 8424,
+        "misses": 64,
+        "n": 72,
+        "p95_ms": 137.929856,
+        "total_cpu_s": 11.993996036,
+        "wasted_rounds": 214644,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.049929366714496104,
+            0.0708643334005934
+          ],
+          "p95": [
+            -0.2025477308959216,
+            0.459778155730475
+          ]
+        }
+      },
+      "envelope": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.835081847,
+        "max_exposure": 13200,
+        "max_failed_rounds": 8424,
+        "misses": 63,
+        "n": 72,
+        "p95_ms": 120.761886,
+        "total_cpu_s": 11.867677132,
+        "wasted_rounds": 209400,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.04659826251945609,
+            0.08245896225533134
+          ],
+          "p95": [
+            -0.1670503412529426,
+            0.4610278396861933
+          ]
+        }
+      },
+      "pinned": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.799704892,
+        "max_exposure": 13200,
+        "max_failed_rounds": 10054,
+        "misses": 62,
+        "n": 72,
+        "p95_ms": 140.1843,
+        "total_cpu_s": 12.112067861,
+        "wasted_rounds": 211279,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.062040523476404874,
+            0.050691697199391816
+          ],
+          "p95": [
+            -0.33311810182441304,
+            0.4795105685167027
+          ]
+        }
+      },
+      "single": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.766117377,
+        "max_exposure": 13200,
+        "max_failed_rounds": 10352,
+        "misses": 67,
+        "n": 72,
+        "p95_ms": 140.156948,
+        "total_cpu_s": 11.977391175000001,
+        "wasted_rounds": 202064,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.05518510300281432,
+            0.07986238492359488
+          ],
+          "p95": [
+            -0.27837994289235934,
+            0.3902539401600289
+          ]
+        }
+      },
+      "watermark": {
+        "early_refunds": 247,
+        "failed_cpu_s": 0.6622051880000001,
+        "max_exposure": 5191,
+        "max_failed_rounds": 4037,
+        "misses": 63,
+        "n": 72,
+        "p95_ms": 149.647342,
+        "total_cpu_s": 11.983848557,
+        "wasted_rounds": 166900
+      },
+      "watermark_wave": {
+        "early_refunds": 27,
+        "failed_cpu_s": 0.27614445,
+        "max_exposure": 4811,
+        "max_failed_rounds": 3832,
+        "misses": 72,
+        "n": 72,
+        "p95_ms": 139.002738,
+        "total_cpu_s": 14.050689081,
+        "wasted_rounds": 85211,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.1984225951051939,
+            -0.08080994590863722
+          ],
+          "p95": [
+            -0.2141479433904736,
+            0.29542666092522096
+          ]
+        }
+      },
+      "window": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.623226636,
+        "max_exposure": 5198,
+        "max_failed_rounds": 3822,
+        "misses": 63,
+        "n": 72,
+        "p95_ms": 142.546814,
+        "total_cpu_s": 11.7273245,
+        "wasted_rounds": 167774,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.027901879775888094,
+            0.08461176206113374
+          ],
+          "p95": [
+            -0.1597801127366908,
+            0.4031320916745824
+          ]
+        }
+      },
+      "window_rescue": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.152730565,
+        "max_exposure": 3300,
+        "max_failed_rounds": 2137,
+        "misses": 69,
+        "n": 72,
+        "p95_ms": 141.490093,
+        "total_cpu_s": 13.696685922,
+        "wasted_rounds": 48765,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.16189679157641135,
+            -0.07420971700961221
+          ],
+          "p95": [
+            -0.18728147277421048,
+            0.354717507804158
+          ]
+        }
+      },
+      "window_wave": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.290157945,
+        "max_exposure": 5147,
+        "max_failed_rounds": 3821,
+        "misses": 70,
+        "n": 72,
+        "p95_ms": 143.541331,
+        "total_cpu_s": 14.021905672,
+        "wasted_rounds": 79620,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.17337995190067923,
+            -0.1080716886542018
+          ],
+          "p95": [
+            -0.20019806185455669,
+            0.2400504981805165
+          ]
+        }
+      }
+    },
+    "short": {
+      "eager": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.671493992,
+        "max_exposure": 13200,
+        "max_failed_rounds": 6930,
+        "misses": 58,
+        "n": 72,
+        "p95_ms": 132.1244,
+        "total_cpu_s": 12.478346277999998,
+        "wasted_rounds": 178878,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.06088425895552485,
+            0.043761851463171464
+          ],
+          "p95": [
+            -0.3012274487342036,
+            0.316224132001347
+          ]
+        }
+      },
+      "envelope": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.653395521,
+        "max_exposure": 13086,
+        "max_failed_rounds": 6930,
+        "misses": 57,
+        "n": 72,
+        "p95_ms": 107.932015,
+        "total_cpu_s": 12.005591544000001,
+        "wasted_rounds": 177867,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.020383660846961305,
+            0.09426954173661284
+          ],
+          "p95": [
+            -0.18805256281602412,
+            0.6713472441720578
+          ]
+        }
+      },
+      "pinned": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.663640672,
+        "max_exposure": 13200,
+        "max_failed_rounds": 6930,
+        "misses": 54,
+        "n": 72,
+        "p95_ms": 115.693483,
+        "total_cpu_s": 12.068823527000001,
+        "wasted_rounds": 182939,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.02790643034681184,
+            0.08414399913574355
+          ],
+          "p95": [
+            -0.01472173205055971,
+            0.4650730496371316
+          ]
+        }
+      },
+      "single": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.21232889900000002,
+        "max_exposure": 13086,
+        "max_failed_rounds": 2596,
+        "misses": 53,
+        "n": 72,
+        "p95_ms": 118.725415,
+        "total_cpu_s": 11.661852212,
+        "wasted_rounds": 63480,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            0.010831158933543028,
+            0.11751857275642674
+          ],
+          "p95": [
+            -0.14152489272838809,
+            0.5967277953946901
+          ]
+        }
+      },
+      "watermark": {
+        "early_refunds": 184,
+        "failed_cpu_s": 0.5344770139999999,
+        "max_exposure": 5176,
+        "max_failed_rounds": 3526,
+        "misses": 58,
+        "n": 72,
+        "p95_ms": 127.094911,
+        "total_cpu_s": 12.375131145,
+        "wasted_rounds": 141662
+      },
+      "watermark_wave": {
+        "early_refunds": 25,
+        "failed_cpu_s": 0.2191336,
+        "max_exposure": 4811,
+        "max_failed_rounds": 3526,
+        "misses": 63,
+        "n": 72,
+        "p95_ms": 130.147507,
+        "total_cpu_s": 13.671151905999999,
+        "wasted_rounds": 63005,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.13258444286360815,
+            -0.052712284059057035
+          ],
+          "p95": [
+            -0.3054731627315497,
+            0.25802021217478144
+          ]
+        }
+      },
+      "window": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.5392479849999999,
+        "max_exposure": 5198,
+        "max_failed_rounds": 3526,
+        "misses": 59,
+        "n": 72,
+        "p95_ms": 149.947619,
+        "total_cpu_s": 12.300469289,
+        "wasted_rounds": 144960,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.04365567887684385,
+            0.05497822630658522
+          ],
+          "p95": [
+            -0.2575365804974029,
+            0.12700839118490803
+          ]
+        }
+      },
+      "window_rescue": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.179101327,
+        "max_exposure": 3300,
+        "max_failed_rounds": 3212,
+        "misses": 65,
+        "n": 72,
+        "p95_ms": 123.392919,
+        "total_cpu_s": 13.623760427999999,
+        "wasted_rounds": 51512,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.1402065811892207,
+            -0.046834070533640526
+          ],
+          "p95": [
+            -0.4524838041476913,
+            0.2730992592945136
+          ]
+        }
+      },
+      "window_wave": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.218265355,
+        "max_exposure": 4811,
+        "max_failed_rounds": 3526,
+        "misses": 67,
+        "n": 72,
+        "p95_ms": 150.522828,
+        "total_cpu_s": 13.654317795999999,
+        "wasted_rounds": 64480,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.13231783430180077,
+            -0.05790076750077111
+          ],
+          "p95": [
+            -0.3387954845633362,
+            0.2290376126807625
+          ]
+        }
+      }
+    },
+    "skew": {
+      "eager": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.6799740289999999,
+        "max_exposure": 13086,
+        "max_failed_rounds": 8228,
+        "misses": 71,
+        "n": 72,
+        "p95_ms": 160.009108,
+        "total_cpu_s": 11.994952703000001,
+        "wasted_rounds": 176184,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.06306733320982316,
+            0.010645369753979894
+          ],
+          "p95": [
+            -0.13967194579359588,
+            0.2982512325472151
+          ]
+        }
+      },
+      "envelope": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.692165881,
+        "max_exposure": 13200,
+        "max_failed_rounds": 7653,
+        "misses": 71,
+        "n": 72,
+        "p95_ms": 148.254904,
+        "total_cpu_s": 11.685482352000001,
+        "wasted_rounds": 185173,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.04397706207667973,
+            0.05308703660815062
+          ],
+          "p95": [
+            -0.1625712457289309,
+            0.3952133457613327
+          ]
+        }
+      },
+      "pinned": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.604103663,
+        "max_exposure": 13200,
+        "max_failed_rounds": 8228,
+        "misses": 70,
+        "n": 72,
+        "p95_ms": 164.189115,
+        "total_cpu_s": 11.612515871,
+        "wasted_rounds": 177102,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.03231026112644264,
+            0.048282605071732654
+          ],
+          "p95": [
+            -0.18370235137957736,
+            0.4001715366651788
+          ]
+        }
+      },
+      "single": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.603486576,
+        "max_exposure": 13200,
+        "max_failed_rounds": 8844,
+        "misses": 71,
+        "n": 72,
+        "p95_ms": 148.022325,
+        "total_cpu_s": 11.784877203,
+        "wasted_rounds": 177390,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.059117720558545916,
+            0.05835096709532572
+          ],
+          "p95": [
+            -0.1726972724370346,
+            0.4268575466458191
+          ]
+        }
+      },
+      "watermark": {
+        "early_refunds": 312,
+        "failed_cpu_s": 0.541265307,
+        "max_exposure": 5191,
+        "max_failed_rounds": 3677,
+        "misses": 71,
+        "n": 72,
+        "p95_ms": 181.492783,
+        "total_cpu_s": 11.704443504,
+        "wasted_rounds": 154266
+      },
+      "watermark_wave": {
+        "early_refunds": 32,
+        "failed_cpu_s": 0.17656555399999999,
+        "max_exposure": 4811,
+        "max_failed_rounds": 2382,
+        "misses": 72,
+        "n": 72,
+        "p95_ms": 139.686824,
+        "total_cpu_s": 13.877056642,
+        "wasted_rounds": 55493,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.20888509070814476,
+            -0.10246239713134653
+          ],
+          "p95": [
+            -0.23740467775943608,
+            0.5303106158083524
+          ]
+        }
+      },
+      "window": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.549425724,
+        "max_exposure": 5198,
+        "max_failed_rounds": 4014,
+        "misses": 72,
+        "n": 72,
+        "p95_ms": 158.763795,
+        "total_cpu_s": 11.606872175000001,
+        "wasted_rounds": 159525,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.03468839912150545,
+            0.05712014661425191
+          ],
+          "p95": [
+            -0.14680597995701694,
+            0.2588821354303852
+          ]
+        }
+      },
+      "window_rescue": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.131613423,
+        "max_exposure": 3300,
+        "max_failed_rounds": 2310,
+        "misses": 72,
+        "n": 72,
+        "p95_ms": 143.232502,
+        "total_cpu_s": 14.026664951,
+        "wasted_rounds": 43002,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.197150989728628,
+            -0.13310169598182542
+          ],
+          "p95": [
+            -0.15401968643350195,
+            0.3935566667309651
+          ]
+        }
+      },
+      "window_wave": {
+        "early_refunds": 0,
+        "failed_cpu_s": 0.199629872,
+        "max_exposure": 4811,
+        "max_failed_rounds": 4266,
+        "misses": 71,
+        "n": 72,
+        "p95_ms": 138.90573,
+        "total_cpu_s": 13.5114015,
+        "wasted_rounds": 64396,
+        "watermark_relative_delta_interval": {
+          "cpu": [
+            -0.17474241177236383,
+            -0.084180254146489
+          ],
+          "p95": [
+            -0.12350746468140539,
+            0.4594942955461132
+          ]
+        }
+      }
+    }
+  }
+}
