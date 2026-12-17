@@ -1,12 +1,35 @@
-# Blocker-aware scheduling cho quy trình tác tử
+# Lập lịch song song khi nhiều tác vụ phụ thuộc cùng một năng lực
 
-Bản thảo định hướng. Tên tiếng Anh tạm thời là **Shared Capability Blockers in Budgeted Agent Workflow Scheduling**. Xem [lịch sử các Turn](BRANCH_HISTORY.md) để truy nguyên nhu cầu thực tế.
+## Mục tiêu chính: The Journal of Supercomputing
 
-## Tạp chí mục tiêu
+Cập nhật 17/12/2026. [Phạm vi tạp chí](https://link.springer.com/journal/11227/aims-and-scope)
+phù hợp với hướng thuật toán và đánh giá hiệu năng của DAG song song. JAAMAS
+là mục tiêu cũ ở P0. Nghiên cứu chưa sẵn sàng nộp bài.
+
+**Chưa chạm trần.** Việc ghi nhớ và chia sẻ lỗi đơn thuần trùng với cơ chế
+circuit breaker. Hướng mới là xác định tập lớn nhất các tác vụ có thể chờ
+phản hồi mà không làm tăng thời gian hoàn tất so với xử lý lỗi ngay, khi giữ
+thứ tự worker, thời điểm báo đầu tiên và giả định tối đa một miền lỗi kéo dài.
+
+- [Định lý, phản ví dụ và lệnh tái lập](INCIDENT_ENVELOPES.md)
+- [So sánh với công trình liên quan](NOVELTY.md)
+- [Giao thức đã khóa](REPLAY_PROTOCOL.md) và [kết quả từng họ](results/incident-v1/families.csv)
+
+Trên 12 họ workflow độc lập với tập phát triển, chỉ cấu trúc DAG và thời lượng
+đến từ bản ghi thật. Miền lỗi và sự cố được mô phỏng. Mức giảm trung bình là
+**24,44% công chạy lỗi, tương đương 1,01% tổng công**. Khi gộp toàn bộ thời
+lượng thay vì cho mỗi họ trọng số bằng nhau, mức giảm tổng công chỉ còn 0,30%.
+Với ngân sách cố định, tỷ lệ tác vụ xác minh tăng từ 82,96% lên 84,17% nhưng
+có 23 lượt kém hơn. Quy tắc chỉ dùng độ trễ cho phép lúc hệ khỏe hòa trên tập
+chính. Lợi thế của thuật toán đầy đủ hiện nằm ở bảo đảm và phản ví dụ.
+
+## P0: bối cảnh và mục tiêu trước đây
+
+Bảng dưới đây lưu lựa chọn ngày 02/12/2026, không phải thứ tự ưu tiên hiện tại.
 
 | Mức ưu tiên | Tạp chí | SCImago 2025 | Điều kiện chọn |
 |---|---|---|---|
-| **Cao · nộp đầu tiên** | *Autonomous Agents and Multi-Agent Systems* (JAAMAS, Springer) | **Artificial Intelligence Q2**, SJR 0.716 | Trình bày đóng góp vào quyết định và điều phối của tác tử. Cần đánh giá trên workflow có công cụ và phân tích khi tín hiệu blocker thất bại. |
+| Mục tiêu cũ ở P0 | *Autonomous Agents and Multi-Agent Systems* (JAAMAS, Springer) | **Artificial Intelligence Q2**, SJR 0.716 | Trình bày đóng góp vào quyết định và điều phối của tác tử. Cần đánh giá trên workflow có công cụ và phân tích khi tín hiệu blocker thất bại. |
 | Dự phòng | *ACM Transactions on Autonomous and Adaptive Systems* (TAAS) | **Software Q2**, **Control and Systems Engineering Q2**, **Computer Science (miscellaneous) Q2**, SJR 0.719 | Chọn nếu câu chuyện mạnh nhất là cơ chế thích ứng và thiết kế hệ thống. Kiểm tra ACM Open hoặc phí/miễn phí ở đơn vị tác giả trước khi nộp. |
 | Dự phòng nếu nghiêng về lập lịch | *Journal of Scheduling* | **Artificial Intelligence Q2**, **Management Science and Operations Research Q2**, best quartile **Q1**, SJR 0.671 | Cần mô hình stochastic scheduling rõ, oracle và đánh giá gap. Cần xác nhận đơn vị của tác giả chấp nhận Q2 theo ngành vì best quartile là Q1. |
 
@@ -14,7 +37,7 @@ Các con số được đối chiếu ngày 02/12/2026 từ bản sao dữ liệ
 
 Nguồn xếp hạng và phạm vi [bản sao SCImago](https://github.com/ikashnitsky/sjrdata/blob/c3ed19f683b7385650d4f75e20202fd892297289/data-raw/sjr-journal/sjr_journals-2026.parquet), [cách lấy dữ liệu](https://github.com/ikashnitsky/sjrdata/blob/c3ed19f683b7385650d4f75e20202fd892297289/dev/sjr-get-data-download-read-yearly-backup.R), [JAAMAS trên SCImago](https://www.scimagojr.com/journalsearch.php?q=24157&tip=sid), [phạm vi JAAMAS](https://link.springer.com/journal/10458/aims-and-scope), [phạm vi TAAS](https://dl.acm.org/journal/taas), [chính sách xuất bản ACM](https://www.acm.org/publications/openaccess).
 
-## Novelty khả thi đến đâu?
+## Giả thuyết ban đầu của P0
 
 **Khả thi dưới dạng giả thuyết có thể bác bỏ. Chưa đủ bằng chứng để khẳng định cơ chế mới.** DAG, giới hạn ngân sách, fallback và xác thực đầu ra là cấu phần quen thuộc. Công thức điểm greedy trong báo cáo phù hợp làm heuristic. Đóng góp cần kiểm tra là một tín hiệu lỗi **dùng chung theo năng lực** có thể thay đổi quyết định cho nhiều nút trong DAG và làm tăng đầu ra đã xác minh với chi phí cố định.
 
@@ -50,7 +73,7 @@ Scheduler chạy tuần tự trên DAG. Mỗi task có các tuyến được kha
 
 Số trong bảng là điểm đầu ra đã xác minh. Đây là bảy fixture được thiết kế để thử cơ chế. Chúng dùng artifact tổng hợp với kiểm tra khớp chuỗi, ngân sách theo đơn vị mô phỏng, không gọi LLM và không đo doanh thu. Bảng chưa hỗ trợ suy luận thống kê hay kết luận về hiệu quả trên benchmark độc lập.
 
-## Lộ trình theo tiêu chí qua giai đoạn
+## Lộ trình P0 ban đầu (lưu để đối chiếu)
 
 | Giai đoạn | Công việc | Tiêu chí qua giai đoạn |
 |---|---|---|
@@ -58,6 +81,6 @@ Số trong bảng là điểm đầu ra đã xác minh. Đây là bảy fixture 
 | **P1 · Tuần 1–2** | Tìm prior art và lập bảng gần nhất. Mở rộng sang blocker tạm thời, tín hiệu sai, tuyến thay thế hợp lệ và chi phí chặn theo giới hạn trên. Xây oracle DP trên instance nhỏ với cùng thông tin quan sát, có thể báo riêng upper bound biết trước. | Chốt định nghĩa mô hình và điểm khác biệt với prior art. Freeze metric sơ cấp là giá trị đã xác minh tại ngân sách định trước. |
 | **P2 · Tuần 3–5** | Tạo 10–20 họ workflow một cách độc lập từ kịch bản thực tế và giữ riêng các họ phát triển/đánh giá. Thêm baseline FIFO hoặc critical-path có cùng fallback, policy chia sẻ blocker có thời hạn, và ablation. Mỗi policy chạy trên cùng instance và seed. | Freeze phiên bản và effect size có ý nghĩa trước khi mở tập đánh giá. Chọn số lần chạy theo biến thiên pilot và chi phí, không coi nhiều lần chạy cùng DAG là nhiều họ độc lập. |
 | **P3 · Tuần 6–8** | Đo chênh lệch cặp với khoảng tin cậy theo họ workflow, gap so với oracle, chi phí, blocker lặp, đầu ra không hợp lệ và can thiệp. Đánh giá theo mật độ DAG, độ tương quan blocker, chất lượng tín hiệu và ngân sách. Kiểm tra chuyển giao trên workflow dùng công cụ trong sandbox với verifier riêng. | Giữ claim nếu lợi ích xuất hiện trên tập giữ riêng trước baseline mạnh, vượt effect size đã chọn và không đánh đổi tính hợp lệ. Công bố cả trường hợp bất lợi. Nếu đạt lợi ích chỉ ở fixture thiết kế, thu hẹp hoặc đổi claim trước khi viết bài. |
-| **P4 · Tuần 9–10, có điều kiện** | Viết bản thảo tiếng Anh cho JAAMAS. Đóng băng artifact tái tạo, giấy phép, tài liệu tham chiếu, giới hạn, kiểm tra JCR nếu đơn vị yêu cầu và phương án xuất bản. | Nộp sau khi xác minh scope/quartile/phí và qua P3. |
+| **P4 · Tuần 9–10, có điều kiện** | Viết bản thảo theo tạp chí mục tiêu hiện hành. Đóng băng artifact tái tạo, giấy phép, tài liệu tham chiếu, giới hạn, kiểm tra JCR nếu đơn vị yêu cầu và phương án xuất bản. | Nộp sau khi xác minh scope/quartile/phí và qua P3. |
 
 Mục tiêu phát triển là kiểm tra bài toán điều phối. Kịch bản thử nghiệm có thể lấy cảm hứng từ hạn mức, quyền và lỗi môi trường trong lịch sử. Hồ sơ khách hàng, credential, giao dịch và lead của nhánh kinh doanh nằm ngoài artifact nghiên cứu.
