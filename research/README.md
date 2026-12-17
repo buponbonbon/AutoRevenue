@@ -84,3 +84,10 @@ Số trong bảng là điểm đầu ra đã xác minh. Đây là bảy fixture 
 | **P4 · Tuần 9–10, có điều kiện** | Viết bản thảo theo tạp chí mục tiêu hiện hành. Đóng băng artifact tái tạo, giấy phép, tài liệu tham chiếu, giới hạn, kiểm tra JCR nếu đơn vị yêu cầu và phương án xuất bản. | Nộp sau khi xác minh scope/quartile/phí và qua P3. |
 
 Mục tiêu phát triển là kiểm tra bài toán điều phối. Kịch bản thử nghiệm có thể lấy cảm hứng từ hạn mức, quyền và lỗi môi trường trong lịch sử. Hồ sơ khách hàng, credential, giao dịch và lead của nhánh kinh doanh nằm ngoài artifact nghiên cứu.
+
+## Follow-up: worker placement (2026-12-17)
+
+[Recovery-aware worker placement](WORKER_PLACEMENT.md) changes which slot
+runs each task rather than extending waits in a fixed worker order. The
+locked 1,200-run comparison did not establish a global P95 win; exact
+pruning lowers solver CPU while preserving all selected placements.

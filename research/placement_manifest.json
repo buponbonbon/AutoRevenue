@@ -1,0 +1,35 @@
+{
+  "revision": "2ad063fa93db9e6803c34b5644ca91d175d061a4",
+  "instances": [
+    {
+      "family": "rnaseq",
+      "split": "evaluation",
+      "path": "nextflow/legacy/rnaseq-dirt02-001.json",
+      "sha256": "9c2693dbd3142d39b2387e1de8a2a22fb379b18cf64278c3d6d9c0c13f303f2f"
+    },
+    {
+      "family": "sarek",
+      "split": "evaluation",
+      "path": "nextflow/legacy/sarek-dirt02-001.json",
+      "sha256": "41876ee0c232d1a704d6efa1bdfe6f6fe36fbee0413bbd8410235bb1cc9f10ed"
+    },
+    {
+      "family": "scrnaseq",
+      "split": "evaluation",
+      "path": "nextflow/legacy/scrnaseq-dirt02-001.json",
+      "sha256": "239ebbbe2bac33014d669e9cddfacc68580121c642f1ea4c67407561bf8cb1f4"
+    },
+    {
+      "family": "smrnaseq",
+      "split": "evaluation",
+      "path": "nextflow/legacy/smrnaseq-dirt02-001.json",
+      "sha256": "213199d697872af0715fbe53d37191d80b4383a31e5c2d4dfaa519d001eba2e1"
+    },
+    {
+      "family": "viralrecon",
+      "split": "evaluation",
+      "path": "nextflow/legacy/viralrecon-dirt02-001.json",
+      "sha256": "e73cd2795bcb7974f4d4cec6cad8f0987e1ea249f7420840b3f50628892d4ccb"
+    }
+  ]
+}
