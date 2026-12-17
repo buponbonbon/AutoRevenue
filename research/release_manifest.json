@@ -1,0 +1,53 @@
+{
+  "revision": "2ad063fa93db9e6803c34b5644ca91d175d061a4",
+  "instances": [
+    {
+      "family": "airrflow",
+      "split": "evaluation",
+      "path": "nextflow/legacy/airrflow-dirt02-001.json",
+      "sha256": "24681aba76d3eb37ed69de7d66d066ff11c24ac30c6c626c3b9dc052ac53e940"
+    },
+    {
+      "family": "atacseq",
+      "split": "evaluation",
+      "path": "nextflow/legacy/atacseq-dirt02-001.json",
+      "sha256": "856116cd4055f1a719f3f516f816de17e91cce9fd864c9147efc75f0a6c3d3c9"
+    },
+    {
+      "family": "bacass",
+      "split": "evaluation",
+      "path": "nextflow/legacy/bacass-dirt02-001.json",
+      "sha256": "49061ef8720720fae93a09d23d5117345c77f338c99d1fe848e7a42475b5a718"
+    },
+    {
+      "family": "chipseq",
+      "split": "evaluation",
+      "path": "nextflow/legacy/chipseq-dirt02-001.json",
+      "sha256": "95a4ab6986dcdb4bbc511c4c3b800a9af0ef48cbb04c827f41953c3b54db483c"
+    },
+    {
+      "family": "fetchngs",
+      "split": "evaluation",
+      "path": "nextflow/legacy/fetchngs-dirt02-001.json",
+      "sha256": "a0d7c814620093b4ca54750820a26a3ced23181be0072af3c06f40291724e928"
+    },
+    {
+      "family": "hic",
+      "split": "evaluation",
+      "path": "nextflow/legacy/hic-dirt02-001.json",
+      "sha256": "4480b6234863aff2bc3f1fb42a2ff8fd37c57d192458913cf52745abf5f1dafa"
+    },
+    {
+      "family": "mag",
+      "split": "evaluation",
+      "path": "nextflow/legacy/mag-dirt02-001.json",
+      "sha256": "29402b6f5dd63ac0961c4a10904a066fa300bc5e593cb7cde65603abbc3d62c8"
+    },
+    {
+      "family": "methylseq",
+      "split": "evaluation",
+      "path": "nextflow/legacy/methylseq-dirt02-001.json",
+      "sha256": "33d248c00692c8976daf872499c847fd09f670854525df484fcf81c7f0836057"
+    }
+  ]
+}
