@@ -1,0 +1,92 @@
+{
+  "affinity_separated": true,
+  "depth": 3,
+  "ipc_ns": 1211382,
+  "leaf_batch": true,
+  "machine": "x86_64",
+  "ns_per_round": 2575,
+  "profile": "varied",
+  "python": "3.12.16",
+  "repeats": 2,
+  "slack_factor": 1,
+  "summary": {
+    "families": 12,
+    "guard_relative_ci": {
+      "paced_sum": {
+        "controller_cpu_ms": [
+          -0.09350553044378362,
+          -0.011732167514461822
+        ],
+        "healthy_ms": [
+          -0.35316146697855677,
+          0.11334314898379638
+        ],
+        "packets": [
+          -0.09924005364327226,
+          -0.054970972423802666
+        ],
+        "total_cpu_ms": [
+          -0.029656505262992572,
+          0.006431431300127466
+        ],
+        "worst_late_ms": [
+          -0.20595616499460867,
+          0.12170849399051464
+        ]
+      },
+      "single": {
+        "controller_cpu_ms": [
+          -0.16599359384317403,
+          -0.06006661738032282
+        ],
+        "healthy_ms": [
+          -0.402877742040042,
+          0.05951842267357699
+        ],
+        "packets": [
+          -0.1997647849462365,
+          -0.12787766761888764
+        ],
+        "total_cpu_ms": [
+          -0.04806839390045159,
+          0.0003067850147790985
+        ],
+        "worst_late_ms": [
+          -0.19781953732888158,
+          0.1689192028762041
+        ]
+      }
+    },
+    "layouts": 72,
+    "totals": {
+      "guard_max": {
+        "controller_cpu_ms": 7572.576887,
+        "failed_rounds": 346150,
+        "healthy_ms": 100.3535645,
+        "packets": 14953,
+        "total_cpu_ms": 40460.604026,
+        "worker_cpu_ms": 32888.027139,
+        "worst_late_ms": 170.417692
+      },
+      "paced_sum": {
+        "controller_cpu_ms": 8002.265459,
+        "failed_rounds": 369232,
+        "healthy_ms": 99.9046085,
+        "packets": 16177,
+        "total_cpu_ms": 40934.033644,
+        "worker_cpu_ms": 32931.768185,
+        "worst_late_ms": 171.8597495
+      },
+      "single": {
+        "controller_cpu_ms": 8531.028485,
+        "failed_rounds": 360570,
+        "healthy_ms": 110.83108899999999,
+        "packets": 17855,
+        "total_cpu_ms": 41399.961318,
+        "worker_cpu_ms": 32868.932833,
+        "worst_late_ms": 172.71931849999999
+      }
+    }
+  },
+  "workers": 4
+}

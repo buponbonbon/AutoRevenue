@@ -1,0 +1,67 @@
+{
+  "url": "https://www.om-db.wi.tum.de/psplib/download_dataset.php?set=j60&mode=sm&format=zip",
+  "archive": "j60.sm.zip",
+  "sha256": "bdb4e04c7ea3991d95180dda9d8cb2d5498a5770f5b546515d65c9a932594eab",
+  "instances": [
+    {
+      "family": "j60-group-2",
+      "path": "j602_9.sm",
+      "sha256": "8cc3f12394ec851c11abc80601a7f155c2f242ee44f28250ddad7e0ea12690be"
+    },
+    {
+      "family": "j60-group-6",
+      "path": "j606_9.sm",
+      "sha256": "6a7b1621d44e36a29979ae36016f938893dffd29bafdc2e1ea27c20ca2d503e7"
+    },
+    {
+      "family": "j60-group-10",
+      "path": "j6010_9.sm",
+      "sha256": "4f7bd1113e56da6f7e9ce477f972e69583064bcf8105878e5c5b6a8d85afd994"
+    },
+    {
+      "family": "j60-group-14",
+      "path": "j6014_9.sm",
+      "sha256": "08f7fb027665a8bbc652613587a7baee6049ef9cca99b4c2f6c71b3e117c9952"
+    },
+    {
+      "family": "j60-group-18",
+      "path": "j6018_9.sm",
+      "sha256": "3387b579d91fe4371d74114677c52f478bfc62c1b3e2e5646129bccc50333c23"
+    },
+    {
+      "family": "j60-group-22",
+      "path": "j6022_9.sm",
+      "sha256": "a99d75c356e05aa7a000c2cd5e300b50485b45ce36293bb485679d60ccdb6949"
+    },
+    {
+      "family": "j60-group-26",
+      "path": "j6026_9.sm",
+      "sha256": "0d492cbb17c36b81e29a8e32d76d1d879dc47cc64e61f0c561c4abc3144a734e"
+    },
+    {
+      "family": "j60-group-30",
+      "path": "j6030_9.sm",
+      "sha256": "1294e804221f9a8cb13d6dff5105567b4874ac7746b97fa4bbada41b532f2bc0"
+    },
+    {
+      "family": "j60-group-34",
+      "path": "j6034_9.sm",
+      "sha256": "5f0a931b36b66efeea4a22ab3174e30c1965f12dd5e71111797a3c78f9575d6f"
+    },
+    {
+      "family": "j60-group-38",
+      "path": "j6038_9.sm",
+      "sha256": "9d3f3c527cae0770b5d8dc054d1e2e476088751e6e10a202c6cd5334e56f7eb9"
+    },
+    {
+      "family": "j60-group-42",
+      "path": "j6042_9.sm",
+      "sha256": "8494db646f38af342cce7e2fc7330fdeb46c685f8202d468df698726ee7cbd8c"
+    },
+    {
+      "family": "j60-group-46",
+      "path": "j6046_9.sm",
+      "sha256": "c72cc13dcb36fb304289116061891e8b1857adee4ba5ce59faf17093c793d4c9"
+    }
+  ]
+}
