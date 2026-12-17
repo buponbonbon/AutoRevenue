@@ -5,6 +5,8 @@ from concurrent.futures import Future
 
 from research.placement import Placement, choose, recovery_completion, snapshot
 from research.placement_bench import execute, fixture, shape
+from research.placement_certificate import envelope
+from dataclasses import replace
 from research.worker_bench import worker
 
 
@@ -57,6 +59,22 @@ class PlacementTests(unittest.TestCase):
                     ((4, 1, 12),), frozenset(), (13, 0))
             eager, exact = (choose(*args, mode) for mode in ("robust", "pruned"))
             self.assertEqual(eager, exact)
+
+    def test_box_corners_bound_random_mixed_duration_errors(self):
+        rng = random.Random(815)
+        data = sample(91)
+        picked = choose(data, (0, 1, 2, 3, 4), (0, 1, 2, 3), (), frozenset(), (0, 0), "pruned")
+        box = envelope(data, picked.placement, (), (0, 0), 11)
+        def jitter(t):
+            return rng.randrange(t * 89 // 100, (t * 111 + 99) // 100 + 1)
+        for _ in range(120):
+            realized = replace(data, duration=tuple(tuple(map(jitter, row)) for row in data.duration),
+                               feedback=jitter(data.feedback), tail=tuple(map(jitter, data.tail)))
+            result = snapshot(realized, picked.placement, (), frozenset(), (0, 0), scenarios=True)
+            self.assertLessEqual(box.nominal[0], result.healthy)
+            self.assertLessEqual(result.healthy, box.nominal[1])
+            self.assertLessEqual(box.worst_incident[0], max(result.incidents))
+            self.assertLessEqual(max(result.incidents), box.worst_incident[1])
 
     def test_masked_worker_never_used_and_cap_is_shared(self):
         data = sample(91)
