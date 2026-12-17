@@ -50,6 +50,14 @@ class PlacementTests(unittest.TestCase):
             strict += max(robust.incidents) < max(expected.incidents)
         self.assertGreater(strict, 0)
 
+    def test_pruning_preserves_every_tie_and_worker_assignment(self):
+        for seed in range(125, 205):
+            data = sample(seed)
+            args = (data, (0, 1, 2, 3, 4), (0, 2, 3),
+                    ((4, 1, 12),), frozenset(), (13, 0))
+            eager, exact = (choose(*args, mode) for mode in ("robust", "pruned"))
+            self.assertEqual(eager, exact)
+
     def test_masked_worker_never_used_and_cap_is_shared(self):
         data = sample(91)
         masked = choose(data, (0, 1, 2), (0, 1, 2, 3), (), frozenset((0,)), (0, 0), "robust")

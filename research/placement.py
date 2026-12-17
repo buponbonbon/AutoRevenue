@@ -85,6 +85,24 @@ def snapshot(
     return Wave(pairs, healthy, tuple(incident), tuple(used))
 
 
+def optimistic_recovery(
+    data: Placement, pairs: tuple[Pair, ...], running: tuple[tuple[int, int, int], ...],
+) -> tuple[int, ...]:
+    """Ignore contention among retries, but not first report/worker availability."""
+    active = (*running, *((i, w, data.duration[i][w]) for i, w in pairs))
+    occupied = {w: t for _, w, t in active}
+    scores = []
+    for domain in sorted(set(data.domains)):
+        survivors = tuple(w for w, d in enumerate(data.domains) if d != domain)
+        scores.append(max((
+            (t + data.tail[i] if data.domains[w] != domain else
+             min(max(t + data.feedback, occupied.get(v, 0)) + data.duration[i][v]
+                 for v in survivors) + data.tail[i])
+            for i, w, t in active
+        ), default=0))
+    return tuple(scores)
+
+
 def choose(
     data: Placement, ready: tuple[int, ...], free: tuple[int, ...],
     running: tuple[tuple[int, int, int], ...], disabled: frozenset[int],
@@ -95,7 +113,7 @@ def choose(
     Robust and mean use the very same alternatives and exact scenario score.
     The latter is a strong matched baseline, not an invocation of HEFT.
     """
-    if policy not in ("nominal", "spread", "mean", "robust"):
+    if policy not in ("nominal", "spread", "mean", "robust", "pruned"):
         raise ValueError("Unknown placement policy")
     free = tuple(w for w in free if data.domains[w] not in disabled)
     if not ready or not free:
@@ -131,13 +149,26 @@ def choose(
         return min(guarded, key=lambda wave: (
             max(wave.reserved), wave.healthy, route_work(wave), wave.placement
         ))
+    def robustness(wave):
+        return (max(wave.incidents, default=wave.healthy), sum(wave.incidents),
+                wave.healthy, route_work(wave), wave.placement)
+
+    if policy == "pruned":
+        best = snapshot(data, normal.placement, running, disabled, exposure, scenarios=True)
+        for wave in guarded:
+            if wave == normal:
+                continue
+            lower = optimistic_recovery(data, wave.placement, running)
+            if (max(lower), sum(lower)) > robustness(best)[:2]:
+                continue
+            exact = snapshot(data, wave.placement, running, disabled, exposure, scenarios=True)
+            if robustness(exact) < robustness(best):
+                best = exact
+        return best
     evaluated = [snapshot(data, wave.placement, running, disabled, exposure, scenarios=True)
                  for wave in guarded]
     if policy == "robust":
-        return min(evaluated, key=lambda wave: (
-            max(wave.incidents, default=wave.healthy), sum(wave.incidents),
-            wave.healthy, route_work(wave), wave.placement
-        ))
+        return min(evaluated, key=robustness)
     return min(evaluated, key=lambda wave: (
         len(wave.incidents) * wave.healthy + sum(wave.incidents),
         wave.healthy, route_work(wave), wave.placement
