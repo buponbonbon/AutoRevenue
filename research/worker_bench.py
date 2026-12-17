@@ -19,6 +19,7 @@ from pathlib import Path
 from research.dual import decide, Exposure, one_route_deadline, protected_horizon, select_wave
 from research.envelope import compile_envelope, list_plan, Plan
 from research.replay import MANIFEST, read_graph
+from research.release_gate import PivotalExposure
 from research.scheduler import Resources, Route, Task
 
 
@@ -26,6 +27,7 @@ POLICIES = ("eager", "pinned", "envelope", "single", "window", "watermark",
             "window_rescue", "window_wave", "watermark_wave")
 WINDOW = ("window", "window_rescue", "window_wave", "watermark", "watermark_wave")
 WATERMARK = ("watermark", "watermark_wave")
+FAST = {"fast_window": "rolling", "fast_credit": "eager", "lazy_credit": "lazy"}
 WAVE = ("window_wave", "watermark_wave")
 CASES = ("healthy", "short", "late", "onset", "skew")
 # Workers inherit neither the scenario from a global nor any material secrets.
@@ -110,6 +112,7 @@ class Outcome:
     peak_exposure: int
     failed_primaries: int
     early_refunds: int
+    ledger_refreshes: int
 
 
 @dataclass(frozen=True)
@@ -137,7 +140,7 @@ def freeze(plan: Plan, ns_per_round: int, cap: int) -> Frozen:
 
 
 def run(pool, plan: Plan, jobs, frozen: Frozen, policy: str) -> Outcome:
-    assert policy in POLICIES
+    assert policy in (*POLICIES, *FAST)
     tasks = plan.tasks
     graph_parents = [len(p) for p in plan.predecessors]
     ready = {i for i, num in enumerate(graph_parents) if num == 0}
@@ -147,7 +150,11 @@ def run(pool, plan: Plan, jobs, frozen: Frozen, policy: str) -> Outcome:
     status = defaultdict(lambda: "unknown")
     live = defaultdict(dict)
     active = defaultdict(int)
-    ledgers = defaultdict(lambda: Exposure(frozen.cap, policy in WATERMARK))
+    ledgers = defaultdict(
+        lambda: PivotalExposure(frozen.cap, FAST[policy])
+        if policy in FAST else Exposure(frozen.cap, policy in WATERMARK)
+    )
+    capped = policy in WINDOW or policy in FAST
     peak = 0
     failures = early_refunds = 0
     worker_cpu = failed_cpu = failed_rounds = bypassed = max_live = 0
@@ -161,7 +168,7 @@ def run(pool, plan: Plan, jobs, frozen: Frozen, policy: str) -> Outcome:
         return (3 * tasks[i].routes[0].cost.effort + 1) // 2
 
     def book(d):
-        return ledgers[d].used if policy in WINDOW else active[d]
+        return ledgers[d].used if capped else active[d]
 
     while len(verified) < len(tasks):
         # Observe all complete reports before scheduling any same-loop launches.
@@ -175,7 +182,7 @@ def run(pool, plan: Plan, jobs, frozen: Frozen, policy: str) -> Outcome:
             if r == 0:
                 del live[d][i]
                 active[d] -= charge(i)
-                if policy in WINDOW:
+                if capped:
                     before = ledgers[d].used
                     ledgers[d].observe(seq, result is not None)
                     if before - ledgers[d].used > charge(i):
@@ -234,10 +241,12 @@ def run(pool, plan: Plan, jobs, frozen: Frozen, policy: str) -> Outcome:
                     w = frozen.nominal_gate[i]
                     wake_at = w if wake_at is None else min(w, wake_at)
                     continue
-            elif policy in WINDOW:
+            elif capped:
                 risk = charge(i)
-                if policy in ("window", "watermark"):
-                    if book(d) + risk > frozen.cap:
+                if policy in (*FAST, "window", "watermark"):
+                    permitted = (ledgers[d].may_admit(risk) if policy in FAST
+                                 else book(d) + risk <= frozen.cap)
+                    if not permitted:
                         if live[d]:
                             continue
                         route = 1
@@ -266,9 +275,9 @@ def run(pool, plan: Plan, jobs, frozen: Frozen, policy: str) -> Outcome:
             if not route:
                 live[d][i] = t + frozen.primary[i]
                 active[d] += charge(i)
-                if policy in WINDOW:
+                if capped:
                     seq = ledgers[d].admit(charge(i))
-                peak = max(peak, book(d) if policy in WINDOW else active[d])
+                peak = max(peak, book(d) if capped else active[d])
             elif i not in retry:
                 bypassed += 1
             ready.remove(i)
@@ -290,10 +299,11 @@ def run(pool, plan: Plan, jobs, frozen: Frozen, policy: str) -> Outcome:
             raise RuntimeError("Workers could not make progress")
     wall_ns = time.monotonic_ns() - start
     control = time.process_time_ns() - c0
-    if policy in WINDOW and (peak > frozen.cap or failed_rounds > frozen.cap):
+    if capped and (peak > frozen.cap or failed_rounds > frozen.cap):
         raise RuntimeError("Pre-feedback exposure exceeded")
     return Outcome(wall_ns / 1e6, (worker_cpu + control) / 1e6, failed_cpu / 1e6, worker_cpu / 1e6,
-                   control / 1e6, failed_rounds, bypassed, max_live, wall_ns > frozen.horizon, peak, failures, early_refunds)
+                   control / 1e6, failed_rounds, bypassed, max_live, wall_ns > frozen.horizon, peak, failures, early_refunds,
+                   sum(ledger.refreshes for ledger in ledgers.values()) if policy in FAST else 0)
 
 
 def graph_for(name: str, root: Path, limit: int) -> tuple:
@@ -324,7 +334,7 @@ def quantile(values, fraction):
     return values[math.ceil(fraction * len(values)) - 1]
 
 
-def summarize(rows, policies, draws=1500):
+def summarize(rows, policies, draws=1500, focal="watermark"):
     """Percentile interval from matched whole layout blocks within each family."""
     indexed = defaultdict(dict)
     for row in rows:
@@ -363,7 +373,6 @@ def summarize(rows, policies, draws=1500):
             )
             for policy in policies
         }
-        focal = "watermark"
         if focal in policies:
             for policy in policies:
                 if policy == focal:
@@ -374,7 +383,7 @@ def summarize(rows, policies, draws=1500):
                                / quantile([d[policy]["wall_ms"] for d in batch], .95) - 1)
                     cpu.append(sum(d[focal]["total_cpu_ms"] for d in batch)
                                / sum(d[policy]["total_cpu_ms"] for d in batch) - 1)
-                summary[policy]["watermark_relative_delta_interval"] = {
+                summary[policy][focal + "_relative_delta_interval"] = {
                     "p95": [quantile(lat, .025), quantile(lat, .975)],
                     "cpu": [quantile(cpu, .025), quantile(cpu, .975)],
                 }
