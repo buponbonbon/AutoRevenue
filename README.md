@@ -2,11 +2,13 @@
 
 **AutoRevenue** is an autonomous, zero-additional-capital (`0 VND`) digital business engine governed by `AGENTS.md` and `docs/OPERATING_PROTOCOL_V2.md`.
 
-## Research Track — Budgeted Agent Workflow Scheduling
+## Research Track: fault-aware parallel workflow scheduling
 
-The research track tests whether observations of shared capability blockers improve verified workflow completion under a hard budget. The first submission target is *Autonomous Agents and Multi-Agent Systems* (SCImago 2025, Artificial Intelligence Q2), contingent on the evaluation and publication gates.
+The primary journal target is [The Journal of Supercomputing](https://link.springer.com/journal/11227/aims-and-scope). The offline study asks which launches can safely wait for a shared failure report. On 12 WfInstances workflow families with simulated single-domain outages, the mean reduction was 24.44% of **failed** effort, or 1.01% of **total** effort, versus immediate shared recovery. No claim of a production speedup.
 
-Run the offline development pilot with `python -m research.pilot --summary`. See the [research plan](research/README.md) and [Turn-by-Turn history](research/BRANCH_HISTORY.md).
+[Method, limitations and replay commands](research/INCIDENT_ENVELOPES.md) · [Prior art](research/NOVELTY.md) · [Vietnamese research plan](research/README.md) · [Turn history](research/BRANCH_HISTORY.md)
+
+The original sequential pilot remains available with `python -m research.pilot --summary`.
 
 ## Commercial Status (Turn 25)
 

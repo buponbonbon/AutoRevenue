@@ -46,4 +46,3 @@ families never enter the primary estimate. The seven P0 fixtures remain separate
   The seeds, widths, placements and incidents are repeated measures.
 - All replays run locally with no external side effects. Never use business
   records, raw traces in Git, stored authentication, or observed order values.
-

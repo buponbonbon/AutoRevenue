@@ -155,4 +155,3 @@ def execute(
         raise RuntimeError("Admission policy deadlocked")
     return Replay(frozenset(verified), value, used, failed, max((a.end for a in attempts), default=0),
                   tuple(attempts))
-

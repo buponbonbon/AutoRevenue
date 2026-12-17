@@ -169,4 +169,3 @@ def compile_envelope(plan: Plan) -> Envelope:
                 limit[f][p] = min(limit[f][p], limit[f][i] - actual)
                 static[f][p] = min(static[f][p], static[f][i] - base)
     return Envelope(exposed, pinned, frozenset(conservative), frozenset(gates), deadlines)
-

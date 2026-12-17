@@ -141,4 +141,3 @@ class TestIncidentEnvelopes(unittest.TestCase):
                            for f, ref in refs.items()):
                         union.update(gates)
             self.assertEqual(env.gates, union)
-
