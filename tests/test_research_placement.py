@@ -1,0 +1,77 @@
+import itertools
+import random
+import unittest
+from concurrent.futures import Future
+
+from research.placement import Placement, choose, recovery_completion, snapshot
+from research.placement_bench import execute, fixture, shape
+from research.worker_bench import worker
+
+
+class ImmediatePool:
+    def submit(self, executor, arg):
+        f = Future()
+        f.set_result(executor(arg))
+        return f
+
+
+def sample(seed):
+    rng = random.Random(seed)
+    duration = tuple(tuple(rng.randrange(1, 32) for _ in range(4)) for _ in range(5))
+    tail = tuple(rng.randrange(30) for _ in range(5))
+    return Placement(duration, tail, duration, (0, 0, 1, 1), 64, 8)
+
+
+class PlacementTests(unittest.TestCase):
+    def test_recovery_matches_discrete_time_oracle_with_idle(self):
+        # One recovery worker may be faster for both jobs. Idling can be
+        # needed if one early-release job would delay a critical later job.
+        data = Placement(((3, 10), (1, 10)), (1, 9), ((3, 10), (1, 10)), (0, 1), 90, 4)
+        for born in ((0, 0), (0, 2), (2, 0)):
+            finishes = []
+            for a, b in itertools.product(range(13), repeat=2):
+                if a < born[0] or b < born[1] or not (a + 3 <= b or b + 1 <= a):
+                    continue
+                finishes.append(max(a + 4, b + 10))
+            actual = recovery_completion(data, ((0, 0),), tuple(enumerate(born)), 0)
+            self.assertEqual(actual, min(finishes))
+
+    def test_minimax_defends_same_wave_without_sacrificing_best_cardinality(self):
+        strict = 0
+        for seed in range(100):
+            data = sample(seed)
+            snapshot_args = (data, (0, 1, 2, 3, 4), (0, 1, 2, 3), (), frozenset(), (0, 0))
+            baseline, expected, robust = (choose(*snapshot_args, p) for p in ("nominal", "mean", "robust"))
+            self.assertEqual(len(robust.placement), len(baseline.placement))
+            self.assertEqual(len(robust.placement), len(expected.placement))
+            self.assertLessEqual(robust.healthy * 100, 108 * baseline.healthy)
+            self.assertLessEqual(max(robust.incidents), max(expected.incidents))
+            self.assertLessEqual(max(robust.reserved), data.cap)
+            strict += max(robust.incidents) < max(expected.incidents)
+        self.assertGreater(strict, 0)
+
+    def test_masked_worker_never_used_and_cap_is_shared(self):
+        data = sample(91)
+        masked = choose(data, (0, 1, 2), (0, 1, 2, 3), (), frozenset((0,)), (0, 0), "robust")
+        self.assertTrue(masked.placement)
+        self.assertEqual(masked.incidents, ())
+        self.assertTrue(all(w >= 2 for _, w in masked.placement))
+        for policy in ("nominal", "spread", "mean", "robust"):
+            book = choose(data, (0, 1, 2, 3), (0, 1, 2, 3), (), frozenset(), (63, 63), policy)
+            self.assertLessEqual(max(book.reserved), 64)
+
+    def test_full_coordinator_does_not_unlock_until_verified_or_risk_more_than_cap(self):
+        graph = (("a", 4, ()), ("b", 5, ("a",)), ("c", 3, ()), ("d", 5, ("b", "c")))
+        prepared = fixture(graph, 41, 2300)
+        for policy in ("nominal", "spread", "mean", "robust"):
+            r = execute([ImmediatePool() for _ in range(4)], prepared, "initial1", 41, policy)
+            self.assertEqual(r.completed, 4)
+            self.assertLessEqual(r.max_domain_charge, prepared.data.cap)
+            self.assertLessEqual(r.failed_rounds, prepared.data.cap)
+
+    def test_synthetic_shapes_obey_ancestry_and_are_deterministic(self):
+        for name in ("lane", "join", "layers", "mixed", "fork"):
+            rows = shape(name, 36, 300)
+            self.assertEqual(rows, shape(name, 36, 300))
+            for task, _, parents in rows:
+                self.assertTrue(all(int(p) < int(task) for p in parents))
