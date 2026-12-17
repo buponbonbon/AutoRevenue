@@ -97,3 +97,10 @@ pruning lowers solver CPU while preserving all selected placements.
 [Mechanism, proof, locked protocols, and held-out results](FAIL_STOP_CONTINUATION.md).
 The follow-on study isolates a tight failed-work booking charge and preserves
 the negative latency comparison as well as the independent CPU replication.
+
+## Verification-frontier acceptance lab
+
+[Acceptance run design](WITNESS_ACCEPTANCE_PROTOCOL.md) ·
+[Development results and methods](WITNESS_FRONTIER.md). This isolated
+offline lab preserves the no-go evidence; it did not consume the two
+reserved holdout panels.

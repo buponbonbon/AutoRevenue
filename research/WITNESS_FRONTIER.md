@@ -83,3 +83,39 @@ with the same certificate accounting and original nominal first heads.
   clocks, but public DAG samples and synthetic faults are not deployment
   evidence. PSPLIB's original purpose is project scheduling
   ([Kolisch and Sprecher](https://doi.org/10.1016/S0377-2217(96)00170-1)).
+
+## Development evidence (not held-out)
+
+Every measured pilot is available losslessly: [A](results/witness_frontier/development-a.json.gz), [B](results/witness_frontier/development-b.json.gz), [C](results/witness_frontier/development-c.json.gz), [D](results/witness_frontier/development-d.json.gz). [Numeric contrasts, descriptive intervals and replay options](results/witness_frontier/development-summary.json).
+
+| Pilot | Candidate | Fault P95 (ms) | Fastest required control (ms) | P95 change | Healthy change vs fastest | CPU change vs lowest |
+|---|---|---:|---:|---:|---:|---:|
+| A | coupon | 111.99 | 90.24 | +24.10% | +9.83% | -0.82% |
+| A | closed_cut | 81.49 | 90.24 | -9.69% | +21.12% | -2.97% |
+| B | coupon | 149.74 | 131.23 | +14.10% | +18.07% | +1.05% |
+| B | closed_cut | 150.28 | 131.23 | +14.52% | +5.48% | -0.73% |
+| C | cert_fixed | 194.26 | 171.36 | +13.36% | +14.28% | +4.01% |
+| C | cert_fuse | 182.19 | 171.36 | +6.32% | +14.45% | +0.92% |
+| C | cert_closed | 184.55 | 171.36 | +7.70% | +2.91% | +3.60% |
+| D | cert_fixed | 209.99 | 185.23 | +13.37% | +12.10% | +1.73% |
+| D | cert_dp | 201.32 | 185.23 | +8.69% | -3.96% | +2.80% |
+| D | fixed_alias | 183.96 | 185.23 | -0.68% | +14.18% | -1.59% |
+
+The comparisons above use 1,600 paired resamples only as developmental diagnostics; the different pilots are not pooled.
+Pilot D includes `fixed_alias`, a second label for the identical fixed-max logic, as a diagnostic of timing dispersion; it is not a new comparator or optimization.
+Historical J60 groups in pilots C/D were reused only for development; no J30 or J60 observations were treated as fresh confirmation.
+
+A/B share the original pilot runtime; the subsequent certifying variants add stronger full-process CPU clock checks. Exact kernel runtimes depend on the host and no between-pilot differences are attributed to an algorithm.
+
+Reproduce the final developmental design for pilot D on the same historical data with:
+
+```sh
+python -m research.witness_frontier_bench ../data ../witness-dev-d.json --historical-j60 --groups 10 --layouts 66,67,68 --repeats 2 --arms single,fixed_max,paced_sum,guard_max,paced_max,cert_fixed,cert_dp,fixed_alias
+python -m research.witness_frontier_stats ../witness-dev-d.json --focal cert_dp --draws 1600
+```
+
+Other development commands plus input-source hashes are documented in the summary and the historical [development loaders](continuation_bench.py).
+
+**Decision: no-go for enrollment.** No candidate passed the development point gate. Neither J90 nor J120 was opened or measured. No primary P95 or acceptance claim follows from these runs.
+
+Total retained local worker observations: **5,000**. No cap or artifact invariant violations were recorded by the harness.
