@@ -51,8 +51,8 @@ def parse(text: str):
     return tuple((str(i), 1000 * length[i], tuple(parents[i])) for i in sorted(length) if i not in dummy)
 
 
-def load(root, *, download=False):
-    source = json.loads(MANIFEST.read_bytes())
+def load(root, *, download=False, manifest=MANIFEST):
+    source = json.loads(manifest.read_bytes())
     path = root / source["archive"]
     if not path.exists() and download:
         with urlopen(source["url"], timeout=40) as reply:
@@ -67,7 +67,7 @@ def load(root, *, download=False):
     with ZipFile(path) as z:
         for item in source["instances"]:
             name = item["path"]
-            if re.fullmatch(r"j30[0-9]+_[0-9]+\.sm", name) is None:
+            if re.fullmatch(r"j(?:30|60)[0-9]+_[0-9]+\.sm", name) is None:
                 raise ValueError("Expected one declared single-mode project file")
             raw = z.read(name)
             if hashlib.sha256(raw).hexdigest() != item["sha256"]:

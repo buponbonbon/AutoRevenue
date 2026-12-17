@@ -230,7 +230,8 @@ def source_graphs(root, panel, download=False):
     return rows
 
 
-def collect(root, panel, profile, depth, slack_factor, leaf_batch, repeats, download=False):
+def collect(root, panel, profile, depth, slack_factor, leaf_batch, repeats, download=False, *,
+            dataset=None, cases=CASES, modes=POLICIES, layout_ids=None):
     context = mp.get_context("spawn")
     stop = tuple(context.Event() for _ in range(2))
     recalls = tuple(context.Event() for _ in DOMAINS)
@@ -255,10 +256,11 @@ def collect(root, panel, profile, depth, slack_factor, leaf_batch, repeats, down
         mils = round(stats.median(kernel))
         transport = round(stats.median(ipc))
         layouts = (60, 61, 62) if panel == "development" else (75, 76, 77, 78, 79, 80)
-        for family, source, graph in source_graphs(root, panel, download):
-            for layout, case, rep in itertools.product(layouts, CASES, range(repeats)):
+        data = source_graphs(root, panel, download) if dataset is None else dataset
+        for family, source, graph in data:
+            for layout, case, rep in itertools.product(layouts if layout_ids is None else layout_ids, cases, range(repeats)):
                 work = resized(fixture(graph, layout, mils), layout, mils, transport, profile)
-                for mode in sorted(POLICIES, key=lambda p: _hash("continuation-order", family, layout, case, rep, p)):
+                for mode in sorted(modes, key=lambda p: _hash("continuation-order", family, layout, case, rep, p)):
                     outcome = execute(pools, stop, work, mode, case, layout, transport, depth=depth,
                                       slack_factor=slack_factor, leaf_batch=leaf_batch, recalls=recalls)
                     rows.append(dict(family=family, source=source, layout=layout, case=case, policy=mode,
