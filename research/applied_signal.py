@@ -14,7 +14,7 @@ def worker(c, beat, onset, fault, stall):
     def control():
         while not stop.is_set():
             t=time.monotonic_ns()
-            if not (t>=onset and (fault or (stall and t<onset+8_000_000))):
+            if not (t>=onset.value and (fault or (stall and t<onset.value+8_000_000))):
                 a=time.thread_time_ns()
                 beat.value=t
                 meter[0]+=time.thread_time_ns()-a
@@ -26,7 +26,7 @@ def worker(c, beat, onset, fault, stall):
     try:
         while (job:=c.recv()) is not None:
             i,n=job
-            rejected=fault and time.monotonic_ns()>=onset
+            rejected=fault and time.monotonic_ns()>=onset.value
             out=digest(n)
             if rejected: time.sleep(.010)
             c.send((i,None if rejected else out))
@@ -39,16 +39,18 @@ def eligible(mode,suspect,n):
 
 def run(tasks, mode, case):
     ctx=mp.get_context('spawn')
-    onset=time.monotonic_ns()+150_000_000
+    clock=ctx.Value("q",2**62,lock=False)
     conns=[]; beats=[]; ps=[]
     fault=int(case[-1]) if case.startswith('fault') else -1
     for w in range(2):
         a,b=ctx.Pipe()
         beat=ctx.Value('q',0,lock=False)
-        p=ctx.Process(target=worker,args=(b,beat,onset,w==fault,case=='stall' and w==0))
+        p=ctx.Process(target=worker,args=(b,beat,clock,w==fault,case=='stall' and w==0))
         p.start();b.close();conns.append(a);beats.append(beat);ps.append(p)
     try:
         assert [c.recv() for c in conns]==['ready','ready']
+        onset=time.monotonic_ns()+12_000_000
+        clock.value=onset
         while time.monotonic_ns()<onset-10_000_000: time.sleep(.0005)
         # Require meaningful matched setup, not an already-faulted start.
         start=time.monotonic_ns()
