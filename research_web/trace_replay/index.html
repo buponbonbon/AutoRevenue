@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="vi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>AutoRevenue · Trace Replay Lab</title>
+<link rel="stylesheet" href="style.css"><script src="data.js" defer></script><script src="replay.js" defer></script><script src="gate.js" defer></script>
+</head><body>
+<a href="#main" class="skip">Bỏ qua đến nội dung</a>
+<header class="hero"><div class="wrap">
+<div class="mast"><span class="brand">AutoRevenue <span class="slash">/</span> Research</span><span class="badge">● NGOẠI TUYẾN</span></div>
+<p class="eyebrow">AS-REPLAY-01 / DEMO NGHIÊN CỨU</p>
+<h1>Trace Replay Lab</h1>
+<p class="intro">Một quyết định, ba nguồn bằng chứng. Phát lại từng mốc để xem bộ điều phối có thể biết gì <strong>trước</strong> khi đề xuất chuyển việc.</p>
+<div class="warn">Dữ liệu tổng hợp · worker CPU cục bộ · không thực thi khuyến nghị</div>
+</div></header>
+<main id="main" class="wrap">
+<section class="controls card" aria-labelledby="choose"><div><h2 id="choose">01 / Chọn ca và mốc thời gian</h2><label for="case">Ca phát lại</label><select id="case"></select></div>
+<div class="seek"><label for="cursor">Mốc quan sát <output for="cursor" id="clock">20 ms</output></label>
+<div class="track"><button id="play" type="button">Phát</button><input type="range" id="cursor" min="0" max="30" value="20" step="1"></div></div>
+<fieldset><legend>Nguồn nhìn thấy</legend><label><input id="logsrc" type="checkbox" checked> Log</label><label><input id="sersrc" type="checkbox" checked> Tiến độ</label><label><input id="dagsrc" type="checkbox" checked> DAG</label></fieldset></section>
+<section class="evidence" aria-label="Ba nguồn quan sát">
+<article class="card"><p class="eyebrow ink">01 / LOG CHỮ</p><h2>Tín hiệu từ cổng nhận việc</h2><ul id="logs" class="feed"></ul></article>
+<article class="card"><p class="eyebrow ink">02 / CHUỖI THỜI GIAN</p><h2>Tiến độ worker</h2><div id="chart"></div><p id="samples" class="muted"></p></article>
+<article class="card"><p class="eyebrow ink">03 / ĐỒ THỊ WORKFLOW</p><h2>Độ dư trên DAG</h2><div id="dag"></div><p id="slack" class="muted"></p></article>
+</section>
+<section class="decision card" aria-labelledby="action-title"><div><p class="eyebrow ink">ĐỀ XUẤT PHÁT LẠI · KHÔNG THỰC THI</p><h2 id="action-title">Ghép bằng chứng</h2><div id="decision"></div><ul id="reasons"></ul></div>
+<div><h3>So sánh cùng mốc</h3><table><thead><tr><th scope="col">Quy tắc</th><th scope="col">Khuyến nghị</th></tr></thead><tbody id="comparators"></tbody></table>
+<details><summary>Hiện nhãn đối chiếu thí nghiệm</summary><p id="truth"></p></details></div></section>
+<section class="card study" aria-labelledby="summary-title"><p class="eyebrow ink">TẬP EVALUATION · KẾT QUẢ KHÓA TRƯỚC</p><h2 id="summary-title">Khi nào phối hợp nguồn có ích?</h2>
+<p id="study" class="muted"></p><table><thead><tr><th scope="col">Quy tắc / mất nguồn</th><th scope="col">Lỗi</th><th scope="col">Báo nhầm</th><th scope="col">Bỏ sót</th></tr></thead><tbody id="measure"></tbody></table>
+<p class="muted">Nhãn đúng/sai là proxy (từ chối kéo dài và slack danh nghĩa ≤4 tick), không phải P95 workflow hay kết quả triển khai.</p></section>
+<noscript><p>Cần bật JavaScript để phát lại dữ liệu đã đóng gói. Không có yêu cầu mạng.</p></noscript>
+<section class="card study" aria-labelledby="gate-title">
+<p class="eyebrow ink">CÔNG CỤ QUYẾT ĐỊNH · SO SÁNH GHÉP CẶP</p>
+<h2 id="gate-title">Có nên bật tín hiệu lỗi sớm?</h2>
+<label for="gate-source">Chọn loại bằng chứng</label>
+<select id="gate-source"><option value="measured">PR #10: worker thật, lỗi tiêm, bật/tắt detector</option><option value="proxy">Phát lại đa nguồn: chỉ có độ đúng khuyến nghị</option></select>
+<div id="gate-result" role="status"></div>
+<details><summary>Bài tập kiểm tra cách đọc</summary><p>Flow không gửi tín hiệu nhưng bản replay khuyến nghị đổi worker đúng. Có thể kết luận P95 giảm không?</p><details><summary>Đáp án</summary><p>Không. Nhãn proxy không đo thời gian hoàn tất hay CPU. Cần đo ghép cặp khi có và không có cơ chế, cùng tải và điều kiện lỗi.</p></details></details>
+<p>Đối chiếu: AS-CONFIRM-01, <code>research/SIGNAL_CONFIRM_REPORT.md</code>. Không khuyến nghị triển khai ngoài điều kiện đo.</p>
+</section></main><footer class="wrap">AutoRevenue / AS-REPLAY-01 · Chỉ đọc, không upload hoặc kết nối worker</footer></body></html>

@@ -1,0 +1,75 @@
+{
+  "n_eval": 192,
+  "n_groups": 24,
+  "deadline_ms": 20,
+  "metrics": {
+    "log": {
+      "wrong": 43,
+      "false_positive": 43,
+      "false_negative": 0,
+      "error_pct": 22.395833333333332
+    },
+    "series": {
+      "wrong": 5,
+      "false_positive": 5,
+      "false_negative": 0,
+      "error_pct": 2.6041666666666665
+    },
+    "simple": {
+      "wrong": 45,
+      "false_positive": 45,
+      "false_negative": 0,
+      "error_pct": 23.4375
+    },
+    "fusion": {
+      "wrong": 3,
+      "false_positive": 3,
+      "false_negative": 0,
+      "error_pct": 1.5625
+    },
+    "no_log": {
+      "wrong": 10,
+      "false_positive": 0,
+      "false_negative": 10,
+      "error_pct": 5.208333333333333
+    },
+    "no_series": {
+      "wrong": 13,
+      "false_positive": 13,
+      "false_negative": 0,
+      "error_pct": 6.770833333333333
+    },
+    "no_dag": {
+      "wrong": 14,
+      "false_positive": 14,
+      "false_negative": 0,
+      "error_pct": 7.291666666666667
+    }
+  },
+  "contrasts": {
+    "log": {
+      "delta_pct": -20.833333333333332,
+      "paired95": [
+        -27.083333333333332,
+        -14.583333333333334
+      ]
+    },
+    "series": {
+      "delta_pct": -1.0416666666666665,
+      "paired95": [
+        -2.6041666666666665,
+        0.0
+      ]
+    },
+    "simple": {
+      "delta_pct": -21.875,
+      "paired95": [
+        -28.645833333333332,
+        -15.625
+      ]
+    }
+  },
+  "gate": false,
+  "median_capture_cpu_ms": 12.54862,
+  "capture_wall_p95_ms": 35.315
+}
