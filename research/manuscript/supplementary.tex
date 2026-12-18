@@ -697,5 +697,29 @@ Progress first&231&263&253&235&251\\\bottomrule
 \end{tabular}
 \end{table}
 Table~\ref{tab:order} samples the replay. Both orders matched all $192\times31$ binary outputs at integer times from 0 through 30~ms. Repeated times share traces and provide no additional independent observations.
+\subsection{Source encoding and transport measurements}
+We generated eight traces in each of 64 new groups (36--99), using the same four cases twice. We verified the binary output against the original rule at each integer millisecond from 0 to 30 under all four source masks (63,488 comparisons). Masking removes a stream before evaluation. Insufficient progress means fewer than two samples in the trailing 10~ms. The log window for counting waits is 12~ms. When neither source qualifies the binary output is zero. With known availability, one bit from each source is also necessary since either predicate can change the answer when the other is true.
+
+For timing we froze inputs at 20~ms and filtered nonurgent tasks before transmission, leaving 160 and 152 requests in two batches of 256 traces each. One server process emulated both sources on one host. Separate encoders used only their own inputs. Each request used a four-byte length, one mode byte and two bytes per trace index. Each reply included a four-byte length. Thus the separate scheme used $9+2n+\lceil n/2\rceil$ application bytes for $n$ eligible traces. A single joint encoder used $9+2n+\lceil n/8\rceil$. TCP headers, instrumentation queries, setup, capture and graph filtering are excluded.
+
+\begin{table}[ht]
+\caption{Batch measurements on local TCP. Entries pair sets 1 and 2. CPU is mean combined process CPU per batch. The final four rows are a separate exploratory run.}\label{tab:transport}
+\centering\small
+\begin{tabular}{lrrr}\toprule
+Method & Bytes & P95 (ms) & CPU (ms)\\\midrule
+Raw JSON &153293 / 141268 &6.000 / 4.429&4.749 / 3.791\\
+Logs first &142519 / 129719 &5.830 / 3.751&4.192 / 3.106\\
+Progress first &123546 / 117437 &4.983 / 3.832&3.745 / 3.009\\
+Separate summaries &409 / 389&1.069 / 0.843&0.848 / 0.697\\
+Joint bit &349 / 332&1.192 / 0.858&0.883 / 0.717\\\midrule
+Four counters or flags &969 / 921&0.657 / 1.118&0.549 / 0.652\\
+Byte per source &649 / 617&0.765 / 1.105&0.663 / 0.736\\
+Separate summaries &409 / 389&1.331 / 1.140&0.880 / 0.752\\
+Joint bit &349 / 332&0.877 / 1.613&0.665 / 0.882\\\bottomrule
+\end{tabular}
+\end{table}
+
+For Table~\ref{tab:transport} we warmed each method once and randomized order within 100 cycles per batch. P95 is the 95th ordered duration. The separate scheme passed the locked thresholds against each raw strategy in both sets (10\% fewer bytes, 5\% lower P95 and at most 3\% CPU increase). The follow-up counter baseline computes both summaries in one evidence pass, sending log presence, wait count, sample count and stall status. Separate encoding calls the extractor twice. The CPU contrast therefore includes implementation differences. Timings describe repeated execution of fixed batches. They neither establish a speed advantage over compact alternatives nor measure a workflow intervention.
+
 \reftitle{References}\bibliography{references}
 \end{document}

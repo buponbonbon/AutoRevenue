@@ -12,3 +12,4 @@
 - P0 implements an offline scheduling pilot with four policies and seven development fixtures. See the [research plan and results](../research/README.md).
 - 2026-12-17: [Parallel replay](../research/INCIDENT_ENVELOPES.md) passed the internal development gate. Target: The Journal of Supercomputing. No submission, deployment or change to commercial status.
 - Applied Sciences working draft adds a retrospective access-order audit on the 192 evaluation traces. No journal submission.
+- AS-ACCESS-02 compared local transport for 512 new synthetic traces. The raw-comparison gate passed, the compact alternatives used less CPU. No multi-host or workflow speed claim.
