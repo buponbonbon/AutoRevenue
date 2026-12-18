@@ -1,31 +1,21 @@
-\documentclass[applsci,article,submit,pdftex,moreauthors]{Definitions/mdpi}
-\usepackage{xurl,placeins}
+\documentclass[pdflatex,sn-basic,Numbered]{sn-jnl}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xurl}
 \newcommand{\pp}{\,\text{pp}}
-\setlength{\emergencystretch}{2em}
-\firstpage{1}
-\pubvolume{1}
-\issuenum{1}
-\articlenumber{0}
-\pubyear{2026}
-\copyrightyear{2026}
-\datereceived{ }
-\daterevised{ }
-\dateaccepted{ }
-\datepublished{ }
-\hreflink{https://doi.org/}
-\Title{When Is Another Observation Worth Its Cost? Scheduling Retry Checks under Delayed Feedback}
-\TitleCitation{Scheduling Retry Checks under Delayed Feedback}
-\Author{Working draft --- author details pending}
-\AuthorNames{Author details pending}
-\AuthorCitation{Authors pending}
-\address{Affiliation pending}
-\corres{Correspondence pending}
-\abstract{A coordinator deciding whether to retry a task can request more observations in parallel or wait for a worker reply. Waiting can make the next observation unavailable. We derive the sharp worst-case fraction of log evidence retained under chronological observation budgets and give a pricing algorithm for two batches. In a replay of 126 HTTP windows on five Linux guests sharing one host, a larger schedule library completed 76.51\% of attempts versus 62.55\% for an optimized restriction. Equal weighting of eight routes reversed this ranking. We then examined the cost of worker diagnostics. Across 128 synthetic workflows, polling for admission refusals increased CPU use by 12.52\%. The one-sided 95\% upper bound on the reduction in within-workflow tail latency was 4.49\%. In a separate retrospective analysis of 192 traces, reading logs first reduced logical source accesses from 304 to 233 while preserving every binary rerouting recommendation at 20~ms. On 512 new traces, separate two-bit summaries preserved binary recommendations. They reduced payload but cost more CPU than a compact counter baseline. When workers could reject before execution, immediate refusal reduced pooled workflow P95 by 20.85\% against an artificially delayed failure report.}
-\keyword{distributed workflows; retry scheduling; monitoring; sequential testing; feedback delays}
-\setlength{\headheight}{20pt}
 \begin{document}
+\title[Testing with expiring observations]{The Cost of Limited Feedback in Sequential Testing with Expiring Observations}
+\author{Author details pending}
+\abstract{How much statistical evidence is lost when a monitor must schedule observations before it knows which ones will matter? We study passive binary observations that expire if left unmeasured. For a fixed decision tree, the reciprocal of a chronological fractional path cover is the sharp worst-case fraction of optimal log evidence retained under read and round limits. The same cover governs the worst-case increase in expected incident count at a fixed error threshold. The converse permits tests that use incomplete observations. For two batches we combine a chronological sweep with tree knapsack pricing. An exact certificate at depth eight gives a retained fraction of $7/128$ with ten reads in preorder. In a replay of HTTP incidents, the schedule library with higher mean completion under the observed route frequencies ranked lower under equal weighting. This reversal illustrates why a guarantee for rare paths and an estimate of average performance answer different design questions.}
+\keywords{Sequential testing, fractional covers, column generation, adaptive queries, remote monitoring}
+\maketitle
+
 \section{Introduction}
-A coordinator evaluating a retry policy needs the outcome at the instant selected by the policy's diagnostics. Polling one signal at a time lets the coordinator follow that route exactly. Across many concurrent incidents this requires repeated exchanges with workers. A worker that can execute the entire policy locally can instead return the answer in one reply. We study the more restrictive interface in which a worker accepts observation lists and the coordinator alone branches on results.
+Consider a monitor that must reserve measurement times before a diagnostic result arrives. A measurement skipped at its scheduled time is never made. Even an unlimited buffer cannot reconstruct an unmeasured event. How many additional incidents must the monitor observe to obtain the evidence available to a fully adaptive policy?
+
+This question depends on the observation contract. If a worker can execute the policy locally, it can return just the selected outcome. If continuous collection is permitted, a short buffer can remove the deadline at the cost of acquiring every observation. We study the remaining case in which only the coordinator may branch and the collection budget applies before storage. A service accepting only prebooked measurements is a motivating interface. We have no evidence that a specific production system mandates these restrictions. Our experiments quantify the cost of imposing them.
 
 Consider a remote monitor that accepts a list of observation times and sends one reply after the last check. The next list can depend on that reply. A time that has already passed is unavailable. Two resources then matter separately. Each read consumes measurement capacity, and each round consumes an opportunity to use feedback. Collecting extra bits in the first round can be counterproductive if the reply arrives after another useful signal has expired.
 
@@ -156,7 +146,7 @@ Below $s=1/3$, choose one of four sibling pairs uniformly and read the union of 
 \subsection{Finding schedules without enumerating path sets}
 The dual assigns nonnegative prices to paths. A pricing call finds the schedule of greatest price weighted by completion probability. For two batches, fix a first budget $c$ and sweep the last time available in the first batch. A node beyond that cut starts a subtree eligible for $b-c$ second reads. Only one such subtree is reached. An earlier internal node costs one first read and splits the remaining first budget between its children. An earlier terminal contributes its price times $s$, a later one its price times $s^2$. Updating ancestors as the cut moves takes $O(nqb^3)$ arithmetic operations per pricing call on $n$ nodes of depth $q$. The full optimization may require many calls.
 
-We cross-checked 576 pricing queries and 72 small cover programs against enumeration. At depth seven with nine reads, 153 iterations bounded the reliable fraction within $10^{-8}$ at 0.107143 in preorder. At depth ten (1,023 nodes) the median of five single pricing calls was 237 ms. Appendix C separates these timings from full optimization.
+We cross-checked 576 pricing queries and 72 small cover programs against enumeration. At depth seven with nine reads, 153 iterations bounded the reliable fraction within $10^{-8}$ at 0.107143 in preorder. At depth eight with ten reads, the master problem converged in 283 iterations. We verified the value $7/128$ by rational reconstruction and integer pricing. At depth ten (1,023 nodes) the median of five single pricing calls was 237 ms. Appendix C separates these timings from full optimization.
 
 \subsection{When does a second request still arrive in time?}
 A received reply may be too late to act on. Consider two batches without packet loss. The first starts on time. If it ends at slot $t$ and the remaining route needs a subtree rooted at slot $j$, the next request has $(j-t)\Delta$ time to arrive. Here $\Delta$ is the slot duration. Let $F_k$ be the probability that feedback and delivery of the next request together take at most $k\Delta$, independently of the incident and request contents. A late list is rejected in full. There is no deadline to report a bit once acquired.
@@ -289,7 +279,7 @@ After two single reads, the next diagnostic and both possible retry bits fit in 
 
 In a secondary stress test the measured ordering agreed with the predicted switches at all three sampled survival levels (Figure~\ref{fig:loss}). At $s=0.4$ the mixture completed 11.43\% of incidents, versus 10.17\% for the single pair and 10.63\% for the balanced cover. Yet the single pair completed 926 outcomes per second against 787 for the mixture. When incidents are scarce the fraction matters. With a backlog the shorter plan can be preferable.
 
-In two earlier workflow studies (Supplementary Appendix E), verified-value gains of 0.048 and 0.011 percentage points missed a 0.10-point target. A separate controlled HTTP experiment gained 0.338 points with two calibration checks under irreversible recovery (Supplementary Appendix H). These studies measure verified output value. The deadline experiment below measures whether the monitor recovers a selected bit in time.
+
 
 \subsection{Deadline experiment on five Linux guests}
 We calibrated Proposition~1 on earlier Seattle delays. To compare distributions at a common scale, we set each panel's training median to 30 ms and capped delays at 120 ms. The primary slot duration was 20 ms. The resulting lottery uses A and B with probability 0.429 each and the first sibling pair with probability 0.142. Across 3,396,121 later Seattle delays the minimum path completion probability rose from 21.97\% to 42.49\% (paired difference 20.51 percentage points, 95\% source bootstrap interval 19.09--20.59). This cleared the five-point target with a positive lower endpoint. On 2,156,490 PlanetLab delays it rose from 22.88\% to 42.90\%. These are probabilities integrated over the empirical delay distributions.
@@ -319,47 +309,14 @@ We compared two signals available before the first request. First, we tailored t
 
 Second, we used the round-trip time (RTT) of the triggering miss when already logged. We replayed consecutive measurements on each directed link, using its own RTT at the last check of a batch as a proxy for feedback time. With a modeled slot equal to the readiness threshold, conditioning the full library on the trigger raised expected completion by 2.32 percentage points on PlanetLab and only 0.05 on Seattle. These archive calculations preserve the association between routing and delay. The spacing between checks is hypothetical. Supplementary Appendix G gives the controls and timing sensitivity.
 
-\subsection{When does a diagnostic justify its cost?}
-A completed observation has operational value only if acting on it improves the outcome enough to justify its cost. We therefore examined two separate questions using local CPU workers. Both studies used synthetic tasks. Neither directly estimates the runtime effect of the preceding HTTP schedules.
-
-\paragraph{Workflow latency.}
-We ran 8,192 trials across 128 new directed acyclic graphs (DAGs) from four families. A factorial design crossed task ordering with polling for admission refusals. Holding critical-path scheduling and retries fixed, we compared polling enabled versus disabled. We averaged the log ratios of within-DAG failure P95 times and transformed the mean back to a percentage reduction. Each P95 was the maximum of eight failure runs. The estimated reduction was 0.32\% (two-sided 95\% interval $[-4.86,5.25]$\%). The prespecified one-sided 95\% upper bound of 4.49\% excluded a 5\% benefit under this design. Total CPU use rose 12.52\% ($[10.76,14.44]$\%).
-
-\paragraph{Recommendation errors.}
-In a separate offline replay at 20~ms, a rule combining repeated log warnings and stalled progress made 3 errors on 192 evaluation traces. A simple OR rule made 45, while progress alone with DAG context made 5. Against the latter, the error difference was $-1.04$ percentage points (paired 95\% interval $[-2.60,0.00]$). This missed the five-point target. The reference label itself used DAG slack. No task was rerouted. Supplementary Appendix H details the controls.
-
-\subsection{Which source should the monitor read first?}
-Multisource troubleshooting already combines logs and measurements \cite{eadro23}. Separating evidence retrieval from diagnosis is also central to EviRCA \cite{evirca26}. Our narrower question is how many source reads a frozen recommendation requires once the graph is known. We use short-circuit evaluation on stored data. Both sources remain available at the same timestamp.
-
-At 20~ms, 40 of 192 traces fail the urgency condition. Reading both sources for the other 152 costs 304 lookups. Starting with logs eliminates 71 progress reads, whereas starting with progress eliminates 51 log reads. For positive per-read costs $c_L$ and $c_P$, prefer logs first exactly when
-\[
-152c_L+81c_P < 101c_L+152c_P
-\quad\Longleftrightarrow\quad c_L/c_P < 71/51.
-\]
-At equal costs, logs first saves 23.36\% against the graph-filtered baseline. At 10~ms progress first instead costs 231 reads versus 239. The preferred order can change even with fixed prices. This exploratory comparison preserves the binary decision, including its errors. It assumes serial access to stored observations and excludes collection and round-trip costs. Appendix H gives the stopping conditions.
-
-\subsection{How much information must each source return?}
-Ordering predicates can save lookups \cite{zong2026cost}. A different option is to compute a summary at each source before transmission. We apply the distinguishability argument used in functional compression \cite{malak22,rezwan22} to a monitor that must also operate when either source is absent.
-
-For an urgent task let the log states be absent, observed with fewer than two recent waits, exactly two waits, and at least three waits. Let the progress states be insufficient samples, changing, stalled with two or three samples, and stalled with at least four. With rows and columns in these orders the rerouting rule is
-\[
-D=\begin{pmatrix}0&0&0&1\\0&0&0&0\\0&0&1&1\\1&0&1&1\end{pmatrix}.
-\]
-Every pair of rows differs in some column. If a log encoder merged them, the coordinator would give a wrong answer for at least one input in that column. The same argument holds for columns. Hence two bits per source are necessary and sufficient for separate deterministic fixed-width messages on the full product of states. With both sources known to be available, the remaining rule is an AND of two predicates and one bit per source suffices. Missing data thus change the communication requirement even when the output remains binary. A joint encoder can send the final bit directly.
-
-We tested these boundaries on 512 newly captured synthetic traces over persistent loopback TCP. In two batches the separate summaries required 409 and 389 application bytes, including requests and framing. The joint bit required 349 and 332. Both preserved every recommendation. In a follow-up, sending four counter and status bytes per eligible trace used more bytes but less CPU in both batches. This trade-off matters when the coordinator can choose where to evaluate the rule. Supplementary Appendix H reports the timing protocol and all comparisons.
-
-\subsection{Can a worker reject a task before wasting work?}
-Unreliable failure detectors raise questions of trust \cite{impact2014}, and misleading scheduler inputs have been studied in remote estimation \cite{xu2021hint}. We tested a narrow availability question. Can a local worker refuse an assignment immediately when its admission gate is closed, while the coordinator relies only on verified outcomes? We kept scheduling priorities fixed and compared this change with waiting for a failed attempt, with or without periodic admission hints. This experiment changes the worker interface. The earlier polling study held that interface fixed.
-
-A 32-graph pilot was inconclusive. In a separately specified repetition on 128 new synthetic graphs, immediate refusal without polling lowered pooled workflow P95 from 17.93 to 14.19~ms against delayed failure alone (20.85\%, paired 95\% interval 14.54--24.52\%). Against delayed failure with polling the reduction was 19.02\% (14.24--24.05\%). Healthy P95 changed by $+0.90$\% and $-2.78$\%, respectively, and total CPU by $-1.21$\% and $-5.47$\%. Every trial assigned the late fault finished before its 17~ms onset. All were retained. Only early faults exercised rejection, and delayed rejection included an imposed 5--8~ms penalty.
-
-With a fabricated refusal hint on one healthy lane, P95 rose from 12.87 to 14.50~ms under polling with delayed failure. The corresponding change without polling under immediate refusal was 12.51 to 12.68~ms. These are descriptive stress results. Removing the advisory channel removes its influence by construction. The experiment assumes honest terminal outcomes and cannot establish protection against a compromised worker (Supplementary Appendix H).
-
 \section{Discussion}
-For an operator, the two studies separate the cost of obtaining a signal from its value for a decision. A progress counter already available at the worker is a useful baseline before adding log collection. The small difference against that baseline leaves the value of collecting both sources unresolved.
+\paragraph{Choose the interface first.}
+The local and snapshot controls in Table~\ref{tab:rpc} are design alternatives. If policy delegation is permitted, local execution avoids the coordinator round trip. With inexpensive continuous acquisition, retention can be simpler still. The cover quantifies what is lost when neither permission is available.
 
-If every route must be observed, the relevant read cost is the full-coverage threshold, provided feedback arrives on time. For archive means, the gain from using partial transcripts can exceed that from changing schedules. For live monitoring, the operator must decide how much coverage to reserve for infrequent routes.
+\paragraph{Choose the objective before choosing a schedule.}
+For a fixed path distribution, maximizing mean completion weights the path rates by their frequencies. A maximin lottery instead protects the least covered path. On the forward replay, holding within-path rates and the relative frequencies of the other paths fixed, the larger library wins only when the share of path 8 exceeds approximately 41.76\% (Supplementary Appendix G). This post hoc crossing is conditional on the measured delays. A floor calibrated under one delay law needs revalidation after a shift.
+
+The converse in Theorem~2 constructs difficult incident laws. It does not say that incomplete transcripts are uninformative for a particular archive. A prefix can be predictive when outcomes share structure, even if the selected path rarely completes. For estimating an archive mean, validate the scoring rule and the schedule together. For a distribution-free evidence bound, use the cover under the stated observation model.
 
 A probe that changes queues or cache contents violates the passive model. A service that already stores all observations can eliminate expiration by allowing a single download. Our archive estimates concern readiness at a recorded instant. They cannot identify the effect of sending a retry or repair missing telemetry.
 
@@ -368,16 +325,10 @@ Pricing avoids subset enumeration for two batches under independent loss. The ge
 \section{Conclusions}
 For the stated passive model a chronological path cover determines the sharp worst-case evidence fraction. Reply loss changes which schedule attains the guarantee. With no expiration, one speculative read saved an exchange while preserving every decision. When observations expire, the timing distribution and the objective both matter. At the same calibrated floor, the larger library improved recovery on the observed mix of routes. Its advantage depended on the frequency of one route. A worker able to branch locally avoids the feedback constraint altogether.
 
-\supplementary{The supplementary file contains proofs, experimental protocols, sensitivity analyses and the diagnostic replay in Appendices A--H.}
-\authorcontributions{Pending author confirmation.}
-\funding{Pending author confirmation.}
-\institutionalreview{No human or animal experiments were performed.}
-\informedconsent{Not applicable.}
-\conflictsofinterest{Pending author confirmation.}
-
-\dataavailability{The public monitoring and latency archives are pinned in the references. The research artifact includes the compiler, fitted schedules, numerical witnesses, guest image builder, per-block measurements and evaluation code. The workflow protocols, archived measurements and offline replay interface are identified by revision \texttt{0e46d6e} of \url{https://github.com/buponbonbon/AutoRevenue}. The HTTP study uses a separate research branch. The admission study is documented in \texttt{research/manuscript/INTEGRITY.md} on branch \texttt{research/applsci-manuscript}. An archival release identifier is pending.}
+\section*{Declarations}
+\textbf{Data and code availability.} The references identify the monitoring and latency archives. The accompanying source includes the pricing solver, depth-eight certificate and checker. A permanent archive for the remaining replay artifacts is pending.
 \par\textbf{Human participants.} This analysis uses archived system measurements and simulated workflows. It includes no participant study.
 \par\textbf{Use of AI tools.} OpenAI Codex assisted with mathematical development, implementation, data analysis, vector diagrams and drafting. Author verification and the final disclosure are pending.
 % Complete names, affiliations, contributions, funding and competing interests before submission.
-\reftitle{References}\bibliography{references}
+\bibliography{references}
 \end{document}

@@ -1,3 +1,13 @@
+# Computing · focused research draft
+
+Read [main.pdf](main.pdf) and [supplementary.pdf](supplementary.pdf). Use a fresh build directory with the two TeX roots, sn-jnl.cls, sn-basic.bst, references.bib and figures. Run latexmk -pdf for each root. This is the Springer Nature general template, pending verification against Computing. No submission. Author details, disclosures and a permanent replay archive remain open.
+
+Run python verify_depth.py from this directory to check the saved depth-eight certificate with Python 3.11+, NumPy, SciPy and SymPy. In a disposable copy run OPENBLAS_NUM_THREADS=1 python depth.py to regenerate depth8.json. Solver versions may change the chosen optimal basis. The verifier recovers rational weights on the saved support and checks feasible schedules and an integer-valued upper bound.
+
+The earlier MDPI version remains at commit 9f60024. Its workflow, admission and compression files remain for provenance only. Its quantitative claims do not enter the new manuscript. Earlier bibliography entries remain available in references.bib. The editorial change restricts the article to expiring passive observations, statistical efficiency and the price of using a restricted interface.
+
+## Historical notes for the prior draft only
+
 # Applied Sciences working draft
 
 Read [main.pdf](main.pdf) and [supplementary.pdf](supplementary.pdf). The journal submit template prints “submitted to” automatically. No submission has taken place. Author identity, affiliation, correspondence, funding, contributions, competing interests, AI disclosure and archival release need author verification.

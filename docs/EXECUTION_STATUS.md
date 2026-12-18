@@ -14,3 +14,4 @@
 - Applied Sciences working draft adds a retrospective access-order audit on the 192 evaluation traces. No journal submission.
 - AS-ACCESS-02 compared local transport for 512 new synthetic traces. The raw-comparison gate passed, the compact alternatives used less CPU. No multi-host or workflow speed claim.
 - AS-INTEGRITY-01/02 measured 7,680 synthetic local workflow runs. The pilot was inconclusive. The extension passed internal gates for immediate rejection relative to injected delayed failure. Only early failures were exercised in the primary contrast. See research/manuscript/INTEGRITY.md.
+- Computing alternative isolates the monitoring study and verifies 7/128 at depth eight using rational weights. No journal submission.

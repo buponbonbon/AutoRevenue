@@ -1,30 +1,17 @@
-\documentclass[applsci,article,submit,pdftex,moreauthors]{Definitions/mdpi}
-\usepackage{xurl,placeins}
+\documentclass[pdflatex,sn-basic,Numbered]{sn-jnl}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xurl}
+\usepackage{placeins}
 \newcommand{\pp}{\,\text{pp}}
-\setlength{\emergencystretch}{2em}
-\firstpage{1}
-\pubvolume{1}
-\issuenum{1}
-\articlenumber{0}
-\pubyear{2026}
-\copyrightyear{2026}
-\datereceived{ }
-\daterevised{ }
-\dateaccepted{ }
-\datepublished{ }
-\hreflink{https://doi.org/}
-\Title{Supplementary Material for When Is Another Observation Worth Its Cost? Scheduling Retry Checks under Delayed Feedback}
-\TitleCitation{Scheduling Retry Checks under Delayed Feedback}
-\Author{Working draft --- author details pending}
-\AuthorNames{Author details pending}
-\AuthorCitation{Authors pending}
-\address{Affiliation pending}
-\corres{Correspondence pending}
-\abstract{Appendices A--C give the estimators, feedback bounds, proofs and pricing algorithm. Appendices D and E document the four-level and two-read archive studies. Appendix F reports concurrent TCP measurements and injected failures. Appendix G proves the deadline result, describes the virtual cluster and examines how the forward comparison depends on the frequency of each route. Appendix H connects measurement decisions to the value of verified workflow outputs and reports controlled and external comparisons.}
-\keyword{distributed workflows; retry scheduling; monitoring; sequential testing; feedback delays}
-\setlength{\headheight}{20pt}
 \begin{document}
-\appendix
+\title{Supplementary information for The Cost of Limited Feedback in Sequential Testing with Expiring Observations}
+\author{Author details pending}
+\abstract{Appendices A--C derive the statistical bounds and verify the pricing algorithm. Appendices D--G report archive estimates, controls, latency measurements and route sensitivity.}
+\maketitle
+\begin{appendices}
 \renewcommand*{\theHtable}{app.\Alph{section}.\arabic{table}}
 \renewcommand*{\theHfigure}{app.\Alph{section}.\arabic{figure}}
 
@@ -234,7 +221,10 @@ For each first capacity $1\le c<b$ and time cut $t$, define $F_v(k)$ analogously
 
 Advance the cut one node at a time in chronological order. Only that node and its ancestors change. At most $q$ tables of size $O(b)$ each need $O(b^2)$ work per table. Across $n$ cuts and fewer than $b$ capacities this gives $O(nqb^3)$ arithmetic operations and $O(nb)$ scalar entries, excluding bit masks stored to decode witnesses. The implementation starts with one column per singleton path. Normalize the restricted primal weights to sum to one and take the minimum completion probability as a lower bound. Normalize the dual likewise and price its best response to get an upper bound. Add this column until the bounds differ by at most $10^{-8}$ or 256 iterations are reached. These are numerical bounds subject to solver precision.
 
-The small audit used level and preorder, depths one through four, budgets from depth to the smaller of twice depth and node count, and $s=1,0.8,0.6$. Each of 72 programs was also solved by subset enumeration, with eight random price checks per case. In preorder at $s=1$ and $b=q+2$, depths 5, 6 and 7 took 47, 89 and 153 iterations (0.10, 0.45 and 2.18 seconds) with fractions 0.384615, 0.205479 and 0.107143. Median single-call times over five different price vectors at depths 4 through 10 were 0.23, 0.83, 3.00, 9.64, 29.01, 86.22 and 237.17 ms. The largest tree has 512 paths. Only pricing was timed above depth seven.
+The small audit used level and preorder, depths one through four, budgets from depth to the smaller of twice depth and node count, and $s=1,0.8,0.6$. Each of 72 programs was also solved by subset enumeration, with eight random price checks per case. In preorder at $s=1$ and $b=q+2$, depths 5, 6 and 7 took 47, 89 and 153 iterations (0.10, 0.45 and 2.18 seconds) with fractions 0.384615, 0.205479 and 0.107143. Median single-call times over five different price vectors at depths 4 through 10 were 0.23, 0.83, 3.00, 9.64, 29.01, 86.22 and 237.17 ms. The largest tree has 512 paths. Above depth eight we measured single calls only.
+
+\paragraph{An exact depth-eight certificate.}
+In a separate run with 255 nodes in preorder, 128 paths, ten reads, two batches and reliable replies, the master and pricing loop took 25.55 seconds on one host (283 iterations, stopping gap $10^{-8}$). To verify the result independently of floating-point tolerances, retain the generated schedules with mass above $10^{-10}$ and form their binary path incidence matrix $A$ with paths as rows. Solving $Ax=(7/128)\mathbf{1}$ over the rationals gives nonnegative weights summing to one. The checker reconstructs the two observation lists for every retained schedule and checks the read cap. Conversely, pricing with unit weight on every path gives seven. The recurrence uses only small integer sums and maxima in this case. Thus any mixture covers at most seven paths in expectation, so its minimum coverage is at most $7/128$. The two certificates agree. The solver time excludes rational verification and is a single measurement.
 
 \section{Implementation and four-level replay}
 \subsection{Trace construction}
@@ -606,145 +596,6 @@ PlanetLab &0.25&39.69&39.69&59.28&59.28\\
 Table~\ref{tab:links} uses 135,981 Seattle windows on 9,542 directed pairs and 51,405 PlanetLab windows on 51,405 pairs. Path 8 accounts for 101,845 and 50,481 windows respectively. At the reference spacing, adding the signal to the full library gained 0.046 points on Seattle and 2.324 on PlanetLab. Resampling senders 10,000 times gave central 95\% intervals $[0.040,0.052]$ and $[2.274,2.378]$. Resampling receivers separately gave $[0.040,0.052]$ and $[2.277,2.375]$. Neither analysis captures all dependence between links. With the signal held fixed, expanding the library gained 14.79 and 1.21 points. The original pooled HTTP lotteries without refitting achieved 77.51\% and 93.66\% for the full library and 57.47\% and 64.33\% for the restriction under different calibration constraints. A refit can therefore lose to the transferred schedule. The results quantify a replay model, without running the monitor on the original network nodes.
 
 \FloatBarrier
-\section{When does a measurement change the workflow outcome?}
-\label{app:workflow}
-A calibration read helps evaluate a frozen policy on an earlier incident. A diagnostic during execution consumes resources that could otherwise produce a verified output. This distinction explains why an increase in path completion need not produce a comparable increase in workflow value. We examine both decisions on small serial graphs.
-
-\subsection{Which decisions are held fixed?}
-Workflow engines and circuit breakers already support conditional retries, recovery state and temporary exclusion \citep{eberle2009retry,zivkovic2013retries,dagman,hystrix}. Agent systems can schedule dependent calls \citep{kim2024llmcompiler}, select models and tools \citep{su2025toolorchestra} or expose recovery logic in a graph \citep{sarker2026graphbit}. SyncMind studies adaptation to changes in a shared environment \citep{guo2025syncmind}, AIR addresses containment and recovery \citep{xiao2026air}, and AgentXRay reconstructs workflows for inspection \citep{shi2026agentxray}. R$^3$DAO can insert a diagnostic or reconstruct a graph \citep{liu2026r3dao}. BRACE controls access to a replanner \citep{liu2026brace}. In our comparisons the graph, charges, verifier and continuation solver are fixed across policies.
-
-Acquisition rules can account for feature interactions, possible future observations and retrospective missingness \citep{valancius2024aco,norcliffe2025stochastic,kobayashi2026measure}. Costly expert observations and robust decision rules motivate comparing the net payoff and regret of buying information \citep{reyzin2026expert,yamao2026robust}. In a resource-constrained schedule \citep{hartmann2022updated,ortoolsrcpsp}, paying the fee can itself make a downstream task infeasible.
-
-\subsection{A bound on the value of a diagnostic}
-For verified tasks $D$ and budget vector $b$, let $\mathcal A(D,b)$ contain each affordable deterministic route $a$ to a ready, unverified task $i$. Its cost is $c_a$ and its verified value is $v_i$. The best continuation without further retry is
-\[
- V(D,b)=\max\left(\{0\}\cup
- \{v_i+V(D\cup\{i\},b-c_a):(i,a)\in\mathcal A(D,b)\}\right).
-\]
-Every transition adds one task, so backward induction over subsets is exact. Write $F$ for skipping the one uncertain retry and $S,L$ for total continuation values after success and failure. Both outcomes pay the retry cost and only success unlocks the target. Thus $L\le F$. For success probability $p$, the best immediate value is $\max\{F,pS+(1-p)L\}$. When $L<F<S$, a free perfect signal chooses retry on success and skip on failure. Subtracting the best immediate value from $pS+(1-p)F$ gives
-\[
- \min\{p(S-F),(1-p)(F-L)\}.
-\]
-Otherwise one action weakly dominates and the information gain is zero. A noisy paid signal cannot exceed this ceiling under the same law, since perfect information can simulate the signal and a fee can only restrict feasible continuations.
-
-A binary diagnostic has true- and false-positive probabilities $s$ and $f$. We compare four maps from its result to skip or retry with the two immediate choices. Post-test continuations use the reduced budget. Their joint branch weights are $ps,(1-p)f,p(1-s),(1-p)(1-f)$. Each pairwise payoff difference is affine in each parameter separately. Moving one coordinate at a time to an endpoint therefore attains the maximum regret of any fixed pure strategy at one of eight corners of a box for $(p,s,f)$. Marginal Wilson intervals \citep{wilson1927} do not guarantee simultaneous coverage. In a 384-context sensitivity analysis, a shift of 0.25 toward lower success, lower sensitivity and more false positives produced violations of the nominal regret bound in 10.94\% of cases. None occurred inside the fitted box.
-
-\subsection{Static inspection and transfer}
-Value buys a diagnostic when its expected net payoff exceeds the best immediate choice (Direct). Margin buys near the break-even probability, with its width tuned on development workflows. The selected width was 0.10 probability units on three development graphs. We froze it for both evaluations. The executable suite covers 4,608 local data-processing cases in eight graph families. A verifier checks actual outputs. We used 192 labelled calibration observations per reliability regime and 12 matched draws per cell, varying input size, budget, reliability and fee. Planned charges use calibrated CPU costs, and 3.12\% of measured Value runs exceeded the nominal estimate. The trace suite uses 42 WfInstances records in 14 groups \citep{coleman2022wfcommons,wfinstances}. Recorded durations price the residual tasks. Each residual window contains three to ten tasks. Budget shares range from 35\% to 90\% of residual work. A retry costs 40\% of the anchor runtime, and a diagnostic costs 5\% or 25\%. Cache faults, likelihoods and fees are injected. Repeated draws within a workflow share its cost structure. We resample topology families or trace groups for the paired intervals in Table~\ref{tab:primary}.
-
-\begin{table}[tb]
-\caption{Paired changes in normalized value. Values and grouped percentile intervals are in percentage points.}
-\label{tab:primary}
-\centering
-\begin{tabular}{@{}p{.42\linewidth}rr@{}}
-\toprule
-Setting and comparison & Change & 95\% interval\\
-\midrule
-Executable, vs Direct & $+0.673$ & $[0.256,1.227]$\\
-Executable, vs Margin & $+0.121$ & $[0.036,0.206]$\\
-Trace replay, vs Direct & $+0.023$ & $[0.003,0.053]$\\
-Trace replay, vs Margin & $+0.022$ & $[0.004,0.051]$\\
-Trace replay, selected, vs Direct & $+0.728$ & $[0.226,1.293]$\\
-Trace replay, selected, vs Margin & $+0.251$ & $[0.025,0.504]$\\
-\bottomrule
-\end{tabular}
-\end{table}
-
-The two full-suite improvements over Margin missed the prespecified 0.50-point threshold. Only 2.86\% of 3,984 trace contexts had a positive free-information ceiling. The selected rows condition on 101 contexts where Value chose inspection before seeing the diagnostic. They characterize a small opportunity set.
-
-\subsection{Calibration with interval-valued recovery times}
-Retaining the incumbent under uncertainty is an established policy improvement principle \citep{thomas2015highconfidence,laroche2019spibb}. Here we assume a single irreversible recovery at cell $R$, with an overflow cell for late recovery. For each of $K$ frozen candidates, $g_j(r)$ is its expected verified gain relative to the incumbent conditional on $R=r$, normalized by available value. Replay integrates diagnostic noise and charges under both policies. If independent calibration records locate $R_i$ in $[L_i,U_i]$, a simultaneous lower bound for one workflow at error level $\alpha$ is
-\[
- B_j=\frac{1}{n}\sum_i\min_{r\in[L_i,U_i]} g_j(r)
- -(\max g_j-\min g_j)\sqrt{\frac{\log(K/\alpha)}{2n}}.
-\]
-Each minimum is bounded above by the realized conditional gain. The sample endpoint is attainable by choosing an individual minimizing cell in each bracket. Hoeffding's inequality and a union bound over candidates give the penalty. Switch only if the best bound is positive. For exact observations in $m\ge2$ cells the same argument on the $2^m-2$ nontrivial subsets gives a total variation radius $\min\{1,\sqrt{\log((2^m-2)/\alpha)/(2n)}\}$ around the histogram. Moving mass from the highest to the lowest gain first minimizes expected gain within this radius. An exchange of any out-of-order transfers can only reduce the objective.
-
-With 192 bracketed observations per regime and four ticks between checks, the interval rule switched in 100 of 960 simulated contexts. Substituting midpoints led to 384 switches including 12 with negative expected gain. In archived Upptime events \citep{upptimemonitor}, 245 of 261 issues yielded a usable bracket across 55 endpoints. Median width was 32.9 minutes and only one bracket was at most five minutes wide. These recorded transitions may conceal relapses. The recurrent model in Appendix A allows such relapses. The guarantee applies to one workflow and one fixed recording schedule. Choosing a cadence after calibration or screening many workflows requires further error control.
-
-\subsection{Timing controls and verified output}
-The temporal planner can idle, perform ready work, inspect or retry once. An action advances the clock and uses its modeled budget. With known exogenous dynamics, backward induction over verified tasks, time, remaining spending and diagnostic history gives the best feasible continuation. For recovery and relapse probabilities $u$ and $d$ per tick, readiness probability $p$ evolves to $u+(1-u-d)p$ without a new observation. At a diagnostic reply the planner updates this probability using its signal likelihoods. A retry samples readiness at launch. Against a productive four-tick cooldown the planner gained 0.875 percentage points on 17,280 simulated pairs. Two controlled HTTP pilots of 24 pairs each gave 15.75 versus 16.00 verified points and 15.375 versus 15.375. In 92 selected same-commit job reruns, delay bins also failed to improve held-out Brier loss over pooling (0.163 versus 0.160). Observed rerun delays confound recovery with queue and operator decisions.
-
-We isolated measurement placement by fixing the second check at tick 8. For each possible first tick from 1 through 7, we formed three recovery brackets and scored the best of three frozen candidates by replacing the sample average in $B_j$ with its expectation under an independent fitted histogram. We chose the schedule before drawing new calibration records. All schedules used the same candidate bank and the same penalty rule. On 960 separate simulated contexts the first check chosen for workflow payoff gained 0.879 points over cooldown, compared with 0.710 for maximum bracket entropy, 0.734 for minimum expected width and 0.547 for a common first check at tick 4. The paired advantages over entropy and width were 0.169 and 0.145 points, with family intervals $[0.107,0.237]$ and $[0.104,0.191]$.
-
-A prespecified HTTP experiment used 128 fitting draws and 192 calibration thresholds per regime. Both schedules made two checks per incident. Four matched runs on each of 960 new workflows shared recovery times and input records, with balanced execution order. Each run began with an HTTP 503. Four local workers ran the operations on a 9 ms grid. An independent reference verified returned bytes. Only outputs verified before the wall-clock deadline earned credit. All paired runs remained in the analysis, including one transport failure and one late artifact. The targeted schedule recovered 46.826\% of available value versus 46.488\% for ticks 4 and 8. The gain of 0.338 points cleared the 0.10-point target (95\% interval $[0.195,0.519]$, 10,000 resamples of ten families conditional on calibration). Of 3,840 pairs, 123 improved, 3,688 tied and 29 declined. The policies differed on 94 of 960 workflows before execution. Conditioning on those workflows gave a 3.547-point advantage across 376 pairs. One of four regime means was negative. This experiment used controlled failures and irreversible recovery. It estimates a different quantity from path completion in Appendix G.
-
-\subsection{External intervention benchmark}
-Forecasting failures from partial traces \citep{sengar2026failureforecasting} and injecting permanent or intermittent tool faults \citep{iannillo2026mcpinjector} address intervention and robustness under different scoring rules. For a matched comparison we used the archived TraceTriage OpenROAD splits, predictions and charges \citep{lei2026tracetriage}. A validation-fitted gate may veto the cross-node Qwen call and continue execution. It cannot add a stop. A stop earns remaining runtime on a failure and loses that time on a success. We deduct invocation charges and one millisecond per prefix for the gate, averaging equally across ten designs after averaging seeds.
-
-On validation data we considered groups within design, by stage, or by stage split at the median elapsed time. For stop indicator $a$, success indicator $y$ and remaining runtime $r$, skipping the call saves $c-a(1-2y)r$ before gate overhead. Fitting uses the conservative floor $c-\max\{0,(1-2y)r\}$, independent of the unobserved stop decision. A group must have at least 32 runs and a positive Bonferroni-adjusted one-sided run-bootstrap lower limit on its mean floor. We use $c=0.010$ seconds during fitting and archived charges for evaluation.
-
-On 8,264 test prefixes, Net rose from 67.1159 to 67.1356 seconds per prefix (paired gain 0.0197 seconds, 95\% run-cluster interval $[0.0045,0.0496]$, 10,000 resamples). The gate skipped 2,608 calls and reduced false stops from 0.0289\% to 0.0038\%, while failure recall fell from 94.58\% to 85.37\%. Charging for skipped calls reduced the gain to 0.0141 seconds with interval $[-0.0010,0.0440]$. The improvement depends on which costs can be avoided.
-
-\FloatBarrier
-
-
-\subsection{Admission monitoring and offline recommendations}
-The confirmation protocol (AS-CONFIRM-01) used two reused CPU workers and 32 workflows per family, with 32--48 tasks per graph. Each policy ran four replicates each of healthy, slow but accepting, early refusal and late refusal conditions. Polling every 1.5~ms with jitter deferred assignments on refusals at most 6~ms old. The secondary ordering used task IDs. With 10,000 paired bootstrap draws stratified by family, the estimated change in healthy P95 was $-0.03$\% (95\% interval $[-6.14,7.88]$\%). Pooled failure P95 was 85.36~ms with polling and 84.21~ms without it. Pooling weights the tail differently from averaging within-graph log ratios.
-
-AS-REPLAY-01 reserved 12 development groups and evaluated 24 other groups, each with four scenarios and two repeats. A positive reference required persistent refusal and nominal slack of at most four ticks. Only events visible by 20~ms were available. The combined rule used stricter fallback thresholds with missing sources. Removing logs yielded ten missed positives. Removing progress yielded thirteen false alarms. Treating all tasks as urgent yielded fourteen false alarms. The paired intervals resample groups. The offline viewer exposes the event timeline and separates the reference label from inputs. These errors measure agreement with a constructed rule.
-
-\subsection{Conditional access to archived sources}
-The comparison concerns only whether to reroute. A nonurgent graph always rules out rerouting. If any log record has appeared and fewer than two waits occurred in the last 12~ms, neither the joint rule nor its log-only fallback can trigger. With no log record, progress must still be queried. Conversely, two or more counter samples in the last 10~ms showing a change rule out both the joint rule and its progress-only fallback. For all remaining cases we evaluate the original rule with both sources. Thus early exits preserve the binary output even when a source is missing. They need not preserve the distinction between unknown and stay.
-
-\begin{table}[ht]
-\caption{Logical lookups summed over 192 evaluation traces. At each time, graph filtering alone requires 304 reads.}\label{tab:order}
-\centering
-\begin{tabular}{lrrrrr}\toprule
-Time (ms)&10&15&20&25&30\\\midrule
-Logs first&239&266&233&229&230\\
-Progress first&231&263&253&235&251\\\bottomrule
-\end{tabular}
-\end{table}
-Table~\ref{tab:order} samples the replay. Both orders matched all $192\times31$ binary outputs at integer times from 0 through 30~ms. Repeated times share traces and provide no additional independent observations.
-\subsection{Source encoding and transport measurements}
-We generated eight traces in each of 64 new groups (36--99), using the same four cases twice. We verified the binary output against the original rule at each integer millisecond from 0 to 30 under all four source masks (63,488 comparisons). Masking removes a stream before evaluation. Insufficient progress means fewer than two samples in the trailing 10~ms. The log window for counting waits is 12~ms. When neither source qualifies the binary output is zero. With known availability, one bit from each source is also necessary since either predicate can change the answer when the other is true.
-
-For timing we froze inputs at 20~ms and filtered nonurgent tasks before transmission, leaving 160 and 152 requests in two batches of 256 traces each. One server process emulated both sources on one host. Separate encoders used only their own inputs. Each request used a four-byte length, one mode byte and two bytes per trace index. Each reply included a four-byte length. Thus the separate scheme used $9+2n+\lceil n/2\rceil$ application bytes for $n$ eligible traces. A single joint encoder used $9+2n+\lceil n/8\rceil$. TCP headers, instrumentation queries, setup, capture and graph filtering are excluded.
-
-\begin{table}[ht]
-\caption{Batch measurements on local TCP. Entries pair sets 1 and 2. CPU is mean combined process CPU per batch. The final four rows are a separate exploratory run.}\label{tab:transport}
-\centering\small
-\begin{tabular}{lrrr}\toprule
-Method & Bytes & P95 (ms) & CPU (ms)\\\midrule
-Raw JSON &153293 / 141268 &6.000 / 4.429&4.749 / 3.791\\
-Logs first &142519 / 129719 &5.830 / 3.751&4.192 / 3.106\\
-Progress first &123546 / 117437 &4.983 / 3.832&3.745 / 3.009\\
-Separate summaries &409 / 389&1.069 / 0.843&0.848 / 0.697\\
-Joint bit &349 / 332&1.192 / 0.858&0.883 / 0.717\\\midrule
-Four counters or flags &969 / 921&0.657 / 1.118&0.549 / 0.652\\
-Byte per source &649 / 617&0.765 / 1.105&0.663 / 0.736\\
-Separate summaries &409 / 389&1.331 / 1.140&0.880 / 0.752\\
-Joint bit &349 / 332&0.877 / 1.613&0.665 / 0.882\\\bottomrule
-\end{tabular}
-\end{table}
-
-For Table~\ref{tab:transport} we warmed each method once and randomized order within 100 cycles per batch. P95 is the 95th ordered duration. The separate scheme passed the locked thresholds against each raw strategy in both sets (10\% fewer bytes, 5\% lower P95 and at most 3\% CPU increase). The follow-up counter baseline computes both summaries in one evidence pass, sending log presence, wait count, sample count and stall status. Separate encoding calls the extractor twice. The CPU contrast therefore includes implementation differences. Timings describe repeated execution of fixed batches. They neither establish a speed advantage over compact alternatives nor measure a workflow intervention.
-
-\subsection{Trusted admission and untrusted advice}
-An admission hint can influence availability even if it cannot change the result of a task. We used two local CPU processes, four graph families, 32--48 tasks per graph and two assignments of the affected lane. Each block randomized four policies. All prioritized retries and then the longest remaining path. The controller released children only after checking a digest against a precomputed reference. A terminal refusal closed that lane and put its task back in the ready set. Hints alone could only defer dispatch.
-
-We crossed polling with the point at which a worker reports rejected work. In the delayed condition, a rejected attempt consumed its hash computation and an imposed 5--8~ms delay. In the immediate condition a trusted worker returned the refusal before hashing. Both charged the attempted task against the rejection budget. This comparison requires an admission decision available before work starts. A failure revealed only during execution cannot benefit from this mechanism.
-
-We used onset times of 5 and 17~ms for early and late refusals. In separate stress cases a healthy lane falsely signaled refusal from 5~ms onward, or an early refusal was hidden or timestamped 10~ms in the past. The controller ignored reports older than 6~ms. Perturbations were confined to the advisory field of a synthetic worker. Both the admission decision and terminal result remained trusted.
-
-The pilot used 32 graphs (1,536 executions). Without polling, immediate refusal reduced the pooled failure P95 by an estimated 26.45\% against terminal only and 16.00\% against periodic hints. The respective paired 95\% intervals were $[-3.78,49.60]$\% and $[-15.32,51.70]$\%. Both missed the positive lower-bound criterion. We locked a larger repetition on 128 disjoint graphs (6,144 executions) before collecting further data. Table~\ref{tab:integrity} reports this repetition alone.
-
-\begin{table}[ht]
-\caption{Nearest-rank workflow P95 in ms on one host. False denotes a false refusal on a healthy lane. Pool includes every early and late trial, even if completion preceded fault onset.}\label{tab:integrity}
-\centering\footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{lrrrrrrr}\toprule
-Policy & Healthy & Early & Late & False & Hidden & Stale & Pool\\\midrule
-Terminal only & 12.40 & 19.34 & 11.67 & 12.54 & 19.89 & 19.69 & 17.93\\
-Periodic hints & 12.87 & 19.44 & 12.16 & 14.50 & 19.32 & 19.88 & 17.53\\
-Immediate refusal & 12.51 & 15.14 & 11.96 & 12.68 & 14.69 & 15.51 & 14.19\\
-Immediate with hints & 12.74 & 15.49 & 12.13 & 14.15 & 15.21 & 15.59 & 14.63\\
-\bottomrule
-\end{tabular}
-\end{table}
-
-The comparison uses the ratio of pooled quantiles, distinct from the average log ratio in the earlier confirmation study. We resampled graphs within families 10,000 times and retained both assignments and all arms together. A positive lower bound and at least 5\% estimated reduction against each original policy were required. Point increases in healthy P95 and total CPU across all scenarios had to remain below or equal to 3\%. No security conclusion follows from a timing difference alone. In particular, simultaneous false signals on both lanes could prevent dispatch indefinitely without a separate liveness rule.
-
-\reftitle{References}\bibliography{references}
+\end{appendices}
+\bibliography{references}
 \end{document}
