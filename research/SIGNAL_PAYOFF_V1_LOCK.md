@@ -1,0 +1,14 @@
+# AS-PAYOFF-v1 — khóa pilot phát triển
+
+Giữ [hai bộ tiêu chí nghiệm thu](APPLIED_SCIENCES_PROTOCOL.md) và đề cương v1 đã duyệt. Baseline PR #8 chỉ là dữ liệu trước đó. Không mở J90/J120. Khóa cả mã phân tích trước lượt đầu.
+
+## Mẫu và quy tắc
+12 DAG CPU tổng hợp mới, 40 tác vụ/DAG; sáu cấu trúc hẹp và sáu rộng, độ dài tác vụ ngẫu nhiên theo seed 20261220. Hai worker cục bộ, kiểm digest và cha trước khi nhận, một job/worker; trần 2200 vòng hỏng/lane, chỉ đóng sau terminal. Mỗi nhóm có bốn cấu hình khỏe, vòng điều khiển chậm nhưng vẫn nhận việc, từ chối sớm và từ chối muộn (lane đổi theo nhóm/lượt), năm lặp, bốn nhánh xáo thứ tự có seed; 960 hàng. Jitter theo nhóm. Thời điểm tiêm lỗi chỉ phục vụ fixture và hậu kiểm.
+
+Nhãn nhóm khóa trước: tính critical-work fraction = trọng lượng đường dài nhất / tổng trọng lượng (vòng hash danh nghĩa); ≥0,35 là đáng, ≤0,27 là không đáng, ở giữa là chưa chắc. Ngoài nhãn nhóm, tại thời điểm điều phối chỉ chủ động hỏi khi quan sát có tác vụ gần đường găng đang sẵn sàng (đuôi ≥80% đuôi dài nhất còn lại) và có luồng việc chưa được giải quyết ≥4 ms kể từ release; không dùng nhãn lỗi, thời điểm lỗi hoặc kết quả tương lai. Đây là proxy sơ cấp cho slack, không phải mô hình tối ưu độ trễ; định lượng cận 18/18/15 vẫn là mô phỏng độc lập.
+
+## Bốn nhánh
+off: không thread phát hoặc probe; forced: luôn gọi cửa nhận việc trong luồng kiểm tra tỉnh thức, chỉ né khi có từ chối còn mới; gated: chỉ bật probe ở quyết định đạt quy tắc trên, định tuyến như forced; sham: cùng chi phí và lịch tạo probe theo quy tắc gated, bỏ qua câu trả lời khi gán việc. Lịch actual có thể khác do diễn biến nội sinh, không khẳng định các timestamp giống hệt. Không probe bên ngoài. CPU người điều phối + mọi worker/luồng; kiểm kê số heartbeat, probe, timestamp và nhận dạng nhầm/bỏ sót tại onset+8/20 ms. Tổng CPU so với off là chi phí vận hành ròng, không quy hết cho overhead probe.
+
+## Nhãn lợi ích và cổng
+Ở mọi nhóm, kể cả nhóm dự báo không gửi, lợi ích quan sát được định nghĩa độc lập bằng **forced vs off**, không dùng kết quả gated để tự chấm nhãn: điểm P95 của 10 lượt lỗi phải giảm ≥5%, CPU cả 20 lượt phải tăng ≤3%. Có độ nhiễu do 10 lượt lỗi làm P95 nearest-rank tương đương max; nhãn chỉ là sàng lọc pilot. Tỷ lệ nhóm có lợi ở lớp đáng phải cao hơn lớp không đáng ≥20 điểm phần trăm; coverage ≥70%, phải có cả hai lớp. Trong nhóm dự báo đáng, gated phải giảm P95 lỗi ≥5% so với cả off và forced; P95 no-fault và CPU không tăng quá 3% so với từng nhánh đó (báo sham riêng), cả trên toàn bộ và nhóm đáng. Vi phạm digest/trần hay ô thiếu thì no-go. Báo điểm, 2.000 bootstrap ghép theo DAG cho chẩn đoán độ bất định; không thay ngưỡng xác nhận cận 95%, 10.000 lần bootstrap, hay cổng full merge hai panel. Nếu trượt thì không tinh chỉnh lại trên cùng dữ liệu và không mở holdout. Nếu qua cũng phải khóa phiên bản và kiểm tra lực/mẫu trước khi mở. Không nộp, không merge, không tuyên bố 8/10 từ pilot.
