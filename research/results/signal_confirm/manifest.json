@@ -1,0 +1,47 @@
+{
+  "shards": [
+    {
+      "name": "rows-01.jsonl.gz",
+      "rows": 1024,
+      "sha256": "e9f26c24de58a3571cfef9f70d5685d8cf50ad5eb1232b775badcd493b5018ab"
+    },
+    {
+      "name": "rows-02.jsonl.gz",
+      "rows": 1024,
+      "sha256": "004982a4ed08d81c785098362e0525b76c7549310d1850825858f4c86134ee61"
+    },
+    {
+      "name": "rows-03.jsonl.gz",
+      "rows": 1024,
+      "sha256": "14cb4f1048af71c2beb0832bba769435e33234727f1e98ab04c72e3d97189e8e"
+    },
+    {
+      "name": "rows-04.jsonl.gz",
+      "rows": 1024,
+      "sha256": "987c351f3536ea2f7bea884092d7ccab9c7d83a5c8322cfd2bf095446f6a4f78"
+    },
+    {
+      "name": "rows-05.jsonl.gz",
+      "rows": 1024,
+      "sha256": "7c1f22e5fb68b3a6df61964da61700c645703cbf60cc0697322cf9cafd6bacea"
+    },
+    {
+      "name": "rows-06.jsonl.gz",
+      "rows": 1024,
+      "sha256": "54907534fa7fa89b6454fe9ab36e2e4990534a1820f20bad756dead16cb03cfd"
+    },
+    {
+      "name": "rows-07.jsonl.gz",
+      "rows": 1024,
+      "sha256": "2219650db6e429f3fb7a882c5b67a031cea717929a09dbcb4e28b6c8ec64cf54"
+    },
+    {
+      "name": "rows-08.jsonl.gz",
+      "rows": 1024,
+      "sha256": "7affbc0d6fca87fc713ef9440accaecec9540b0208bcc7fec9c6d39e44b0b03d"
+    }
+  ],
+  "all_raw_sha256": "8a5b82c0996845983226cbd9affec36e976c57993236c5dff755aec687ff2577",
+  "python": "3.12.16",
+  "machine": "x86_64"
+}
