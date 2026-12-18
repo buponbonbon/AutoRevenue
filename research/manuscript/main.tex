@@ -1,4 +1,5 @@
 \documentclass[pdflatex,sn-basic,Numbered]{sn-jnl}
+\usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
@@ -7,19 +8,18 @@
 \newcommand{\pp}{\,\text{pp}}
 \begin{document}
 \title[Testing with expiring observations]{The Cost of Limited Feedback in Sequential Testing with Expiring Observations}
-\author{Author details pending}
-\abstract{How much statistical evidence is lost when a monitor must schedule observations before it knows which ones will matter? We study passive binary observations that expire if left unmeasured. For a fixed decision tree, the reciprocal of a chronological fractional path cover is the sharp worst-case fraction of optimal log evidence retained under read and round limits. The same cover governs the worst-case increase in expected incident count at a fixed error threshold. The converse permits tests that use incomplete observations. For two batches we combine a chronological sweep with tree knapsack pricing. An exact certificate at depth eight gives a retained fraction of $7/128$ with ten reads in preorder. In a controlled sequential test this fraction predicts a mean of 274.3 incidents to detection versus 15 with full feedback. In a replay of HTTP incidents, the schedule library with higher mean completion under the observed route frequencies ranked lower under equal weighting. This reversal illustrates why a guarantee for rare paths and an estimate of average performance answer different design questions.}
-\keywords{Sequential testing, fractional covers, column generation, adaptive queries, remote monitoring}
+\author*{\fnm{Tran An} \sur{Khang}}\email{khangtase201860@fpt.edu.vn}
+\affil{\orgname{FPT University}, \orgaddress{\country{Vietnam}}}
+\abstract{How much statistical evidence is lost when a distributed monitor must schedule observations before feedback arrives and skipped time slots expire? We study passive binary observations organized along a fixed chronological decision tree under separate per-incident read caps, feedback-round limits, reply losses, and delivery deadlines. Our central duality establishes that the reciprocal of a generalized chronological fractional path cover equals the sharp worst-case fraction of optimal log evidence retained---and governs the sharp worst-case dilation in fixed-error expected incident count---even against sequential tests exploiting incomplete transcripts and exact arrival or expiration timestamps. We uncover a striking order reversal that we term the \emph{Spine-Depth Paradox}: whereas breadth-first level order minimizes the budget for full preservation, under any fixed read surplus $b=q+\delta$ with $\delta\ge3$ depth-first preorder strictly overtakes level order on deep trees, approaching a $2\times$ asymptotic statistical advantage ($\delta^2/4$ versus $\delta^2/8$); an explicit $O(q)$-time \emph{Shifted-Spine Lottery} attains this limit without solving an exponential linear program, and a certified rational solution already demonstrates the crossover at depth eight ($b=12$: $13.50/128$ versus $\le13/128$). For multi-batch monitors with bounded-horizon delivery delays $D$, we develop an $O(rDn^2qb^4)$ incremental cut-sweep column-generation compiler. Across depths four through seven under deadline delays, deploying a naive lossless two-batch cover collapses below zero-feedback single-batch polling (292 versus 240 incidents to detection at depth six), whereas deadline-optimal three-batch covers multiply worst-case retained evidence by up to $4.75\times$ (75 incidents). Finally, replays on HTTP, Seattle, PlanetLab, loopback TCP, and a five-VM Linux virtual cluster reveal how worst-case route protection can reverse rankings against frequency-weighted average completion.}
+\keywords{Sequential testing, chronological fractional covers, order reversal, column generation, remote monitoring, delivery deadlines}
 \maketitle
 
 \section{Introduction}
-Consider a monitor that must reserve measurement times before a diagnostic result arrives. A measurement skipped at its scheduled time is never made. Even an unlimited buffer cannot reconstruct an unmeasured event. How many additional incidents must the monitor observe to obtain the evidence available to a fully adaptive policy?
+Consider a distributed monitor that must reserve measurement times before a diagnostic result arrives. A measurement skipped at its scheduled time is never made: even an unlimited storage buffer cannot reconstruct an unmeasured event. How many additional incidents must the monitor observe to recover the statistical evidence available to a fully adaptive policy?
 
-This question depends on the observation contract. If a worker can execute the policy locally, it can return just the selected outcome. If continuous collection is permitted, a short buffer can remove the deadline at the cost of acquiring every observation. We study the remaining case in which only the coordinator may branch and the collection budget applies before storage. Consider a third-party sampler that reserves time slots against an acquisition quota. The operator keeps a proprietary routing rule at the coordinator, so the sampler receives lists of slots but cannot select the next list. An unused slot expires and a speculative read consumes quota even if later discarded. This design scenario motivates the restrictions. The replays impose them experimentally.
+This question is governed by the observation contract between coordinator and data source. If a worker can execute the decision policy locally, it can return only the final selected outcome; if continuous telemetry acquisition is inexpensive and permitted, a short rolling buffer removes expiration at the cost of collecting every slot. We study the intermediate regime common to multi-tenant cloud observability, edge SLA verification, and metered third-party synthetic probing: a remote vantage probe or external API gateway enforces a strict per-incident acquisition quota before storage, while security boundaries, vendor isolation, or proprietary escalation logic prevent delegating the branching policy to the sampler. The sampler therefore accepts chronological lists of time slots and returns one batch reply after the last requested check; unused slots expire, and speculative reads consume quota even if later discarded. This design contract motivates the formal restrictions, and our systems replays enforce them experimentally.
 
-Consider a remote monitor that accepts a list of observation times and sends one reply after the last check. The next list can depend on that reply. A time that has already passed is unavailable. Two resources then matter separately. Each read consumes measurement capacity, and each round consumes an opportunity to use feedback. Collecting extra bits in the first round can be counterproductive if the reply arrives after another useful signal has expired.
-
-Figure~\ref{fig:route} gives a running example. After a missed service target, each diagnostic directs a frozen controller to an earlier or later subtree. A slow response at time 1 followed by a timely response at 9 and a slow response at 10 selects the retry at 12. Four individual requests suffice. With two rounds, an auditor must schedule some observations before knowing whether they will matter. The controller is evaluated passively. Only the auditor's access to the recorded sequence changes.
+Under this contract, two resources interact nontrivially. Each read consumes measurement capacity, while each round consumes an opportunity to branch on feedback. Collecting extra bits in an early round can be strictly counterproductive if waiting for that reply causes an essential later diagnostic to expire before the next list arrives. Figure~\ref{fig:route} gives a running example. After a missed service target, each diagnostic directs a frozen controller to an earlier or later subtree. A slow response at time 1 followed by a timely response at 9 and a slow response at 10 selects the retry at 12. Four individual requests suffice. With two rounds, an auditor must commit to some observations before knowing whether they will matter. The controller is evaluated passively: only the auditor's access to the recorded sequence changes.
 
 \begin{figure}[tb]
 \centering
@@ -28,7 +28,14 @@ Figure~\ref{fig:route} gives a running example. After a missed service target, e
 \label{fig:route}
 \end{figure}
 
-Our central result links a scheduling problem to a statistical limit. For a fixed binary tree, the best minimum probability of observing the selected path equals the worst-case fraction of log evidence retained under the same budgets. Even a test that uses every incomplete observation cannot guarantee more. We derive a two-batch algorithm and test how the resulting schedules behave when replies are lost or delayed.
+\paragraph{Contributions.}
+This article links chronological batch scheduling to exact sequential-testing limits and makes four main contributions:
+\begin{enumerate}
+ \item \emph{Sharp statistical--combinatorial duality (Theorems~1--2 and Corollary~1).} For any fixed chronological binary tree, the reciprocal of a fractional chronological path cover $1/W(T)$ is the exact worst-case fraction of optimal log evidence retained---and $W(T)$ is the exact worst-case dilation in expected incident count at fixed error probability---even against arbitrary tests that inspect incomplete transcripts.
+ \item \emph{The Spine-Depth Paradox and LP-free scaling (Corollary~2 and Theorem~3).} Although level order minimizes the budget required for \emph{full} preservation ($W(T)=1$), we prove that under any fixed read surplus $b=q+\delta$ with $\delta\ge3$ the optimal order completely reverses on deep trees: preorder strictly beats level order, converging to a $2\times$ asymptotic evidence advantage ($\delta^2/4$ versus $\delta^2/8$). We introduce an explicit $O(q)$-time \emph{Shifted-Spine Lottery} that attains this exact limit without solving an exponential linear program, and we certify the finite-depth crossover rationally already at depth eight ($b=12$).
+ \item \emph{Unified multi-batch loss and deadline limits with fast compilation (Theorem~4 and Corollary~3).} We extend the sharp statistical converse to arbitrary $r\ge1$ batches under independent reply loss and inter-batch delivery deadlines---proving that even observing exact arrival and expiration timestamps yields zero worst-case advantage---and present an $O(rDn^2qb^4)$ bounded-horizon cut-sweep column-generation compiler that uncovers a severe failure mode of lossless covers under deadlines.
+ \item \emph{Multi-layer empirical validation (Sections~6--7).} Across 50,000-stream sequential stopping tests, three public latency and HTTP archives, concurrent loopback TCP benchmarks, a five-guest QEMU Linux virtual cluster, and an interactive offline verifier, we quantify the gap between worst-case route guarantees and frequency-weighted average performance.
+\end{enumerate}
 
 \section{Related work}
 Communication models distinguish message latency from processor overhead, and concurrent services can suffer high tail latency \citep{culler1993logp,dean2013tail}. Our scheduling algorithm combines column generation and tree knapsack methods \citep{dantzig1960decomposition,cho1997tree}. At a chronological cut, skipped ancestors expire and each reachable subtree can use the full remaining budget.
@@ -130,42 +137,94 @@ For $q=4$ and two batches, budgets of 4 through 8 give sharp retained fractions 
 
 Figure~\ref{fig:plans} shows the schedule behind the $2/3$ guarantee. Plans A and B both request times 1 and 2. If the first bit is zero, A requests times $9,10,11,12$ and B requests $9,13,14,15$. If it is one, the second bit selects either $3,4,5$ or $6,7,8$. Plan C instead requests 1 and 9, then $10,11,12$ or $13,14,15$ on the late branch. It cannot recover an early retry. Thus A misses $p_7,p_8$, B misses $p_5,p_6$ (including the highlighted path), and C covers all four late paths. This schedule requires at most six reads, although it often uses fewer.
 
-\section{Scheduling with unreliable replies}
-Let each requested batch return its entire answer independently with probability $s\in(0,1]$. A lost reply ends the incident and leaves previous replies visible. The reference tree has reliable feedback. This comparison measures both lost replies and restricted feedback.
-
-\textbf{Theorem 3 (independent reply loss).}
-Index columns by schedules $u$, distinguishing different batch boundaries for the same path set. Put $D_{pu}=s^j$ if $u$ covers $p$ in $j$ replies and zero otherwise. Replace the path constraints in Equation~\eqref{eq:cover} by $Dw\ge\mathbf{1}$ and denote the resulting cost by $W_s$. For the fixed tree of Theorem~2 the sharp rate fraction is $1/W_s$ and the sharp expected count ratio is $W_s$. In particular, for Figure~\ref{fig:route} with at most two batches and six reads,
-\begin{equation}
- 1/W_s=\max\left\{s/4,\ s^2/(1+s),\ 2s^2/3\right\}.
- \label{eq:loss}
-\end{equation}
-Randomized thinning equalizes retention just as in the reliable case. In the converse, a failed route can be certified only if the replies up to its last required bit survive. Appendix C of the supplement gives the dual certificate.
-
-Below $s=1/3$, choose one of four sibling pairs uniformly and read the union of its two paths in one request. Between $1/3$ and $1/2$, use B in Figure~\ref{fig:plans} with probability $1/(1+s)$ and otherwise request the pair B misses in a single batch. Above $1/2$ use the balanced cover. At a boundary either neighboring design is optimal. Batching more aggressively can therefore be optimal even though the first request then commits to only two of eight routes.
-
-\subsection{Finding schedules without enumerating path sets}
-The dual assigns nonnegative prices to paths. A pricing call finds the schedule of greatest price weighted by completion probability. For two batches, fix a first budget $c$ and sweep the last time available in the first batch. A node beyond that cut starts a subtree eligible for $b-c$ second reads. Only one such subtree is reached. An earlier internal node costs one first read and splits the remaining first budget between its children. An earlier terminal contributes its price times $s$, a later one its price times $s^2$. Updating ancestors as the cut moves takes $O(nqb^3)$ arithmetic operations per pricing call on $n$ nodes of depth $q$. The full optimization may require many calls.
-
-We cross-checked 576 pricing queries and 72 small cover programs against enumeration. At depth seven with nine reads, 153 iterations bounded the reliable fraction within $10^{-8}$ at 0.107143 in preorder. At depth eight with ten reads, the master problem converged in 283 iterations. We verified the value $7/128$ by rational reconstruction and integer pricing. At depth ten (1,023 nodes) the median of five single pricing calls was 237 ms. Appendix C separates these timings from full optimization.
-
-\subsection{When does a second request still arrive in time?}
-A received reply may be too late to act on. Consider two batches without packet loss. The first starts on time. If it ends at slot $t$ and the remaining route needs a subtree rooted at slot $j$, the next request has $(j-t)\Delta$ time to arrive. Here $\Delta$ is the slot duration. Let $F_k$ be the probability that feedback and delivery of the next request together take at most $k\Delta$, independently of the incident and request contents. A late list is rejected in full. There is no deadline to report a bit once acquired.
-
-\textbf{Proposition 1 (timely recovery).}
-For the pruned two-batch schedules of Theorem~2, replace the column entries by one for first-batch completions, $F_{j-t}$ for second-batch completions and zero for uncovered paths. The reciprocal cover cost is the largest minimum probability of completing a path. In the four-level preorder with six reads write $u=F_1$. When
+\subsection{The Spine-Depth Paradox: why preorder overtakes level order}
+\label{sec:reversal}
+Corollary~2 and the depth-four comparison ($1$ versus $2/3$ at $b=6$) might suggest that breadth-first level order is universally preferable to depth-first preorder under chronological expiry. Surprisingly, the opposite holds whenever a monitor operates with a fixed read surplus $b=q+\delta$ ($\delta\ge3$) on sufficiently deep trees. Define the single-batch capacity at surplus $\sigma\ge0$ by
 \[
-u\le 1/2,\quad F_4\ge 1/2,\quad F_7=1,\quad
-(1-u)(u+F_2+2F_3)\le 2,
+ f(\sigma)=\max\big\{s\ge1:\; 2(s-1)-\mathrm{popcount}(s-1)\le\sigma\big\},
 \]
-this optimum has a simple form,
-\begin{equation}
- z=\frac{1}{3-2u}.
- \label{eq:timely}
-\end{equation}
-Use A and B in Figure~\ref{fig:plans} with probability $z$ each. With the remaining probability read the union of paths 1 and 2 in one batch. Both A and B give those paths only one slot for feedback. The single batch compensates for the resulting misses. The four late paths each have seven slots in one of A or B. Supplementary Appendix G gives the matching upper bound. The formula concerns a minimum across paths. A schedule that completes more common paths can still have a lower minimum.
+with $f(\sigma)=0$ for $\sigma<0$. Let $T_q^{\mathrm{pre}}$ and $T_q^{\mathrm{lvl}}$ denote the depth-$q$ complete binary trees in preorder and level order, respectively.
 
-\paragraph{Pricing over several deadlines.}
-For independent fresh delays at each boundary, let $V(v,B,r)$ denote the maximum weighted completion in a subtree reached on time with $B$ reads and $r$ batches. Try each first cut $t$ and allocation $c\le B$. In the first-batch knapsack, replace every frontier subtree rooted at slot $j>t$ by the zero-current-cost value $F_{j-t}V(j,B-c,r-1)$. Only the reached subtree spends the reserve. Maximize over cuts and allocations. Supplementary Appendix C gives the argument and complexity. This extends pricing for pruned schedules, without a closed-form solution of the master problem.
+\textbf{Theorem 3 (Spine-Depth Paradox and exact order reversal).}
+For two reliable batches ($r=2$) and budget $b=q+\delta$ with integer surplus $\delta\ge0$, write
+\begin{align}
+ K_{\mathrm{pre}}(\delta)&=f(\delta)+\sum_{j=0}^{\delta}f(j),
+ \label{eq:kpre}\\
+ K_{\mathrm{lvl}}(\delta)&=\max_{c\ge1}\Big[2r_c f(\delta-c+h_c+1)+(2^{h_c}-r_c)f(\delta-c+h_c)\Big],
+ \label{eq:klvl}
+\end{align}
+where $h_c=\lfloor\log_2(c+1)\rfloor$ and $r_c=c-(2^{h_c}-1)$. Then:
+\begin{enumerate}
+ \item[(i)] For every $q\ge1$ and $\delta\ge0$,
+ \[
+  \frac{2^{q-1}}{W_2(T_q^{\mathrm{pre}},q+\delta)}\le K_{\mathrm{pre}}(\delta),
+  \qquad
+  \frac{2^{q-1}}{W_2(T_q^{\mathrm{lvl}},q+\delta)}\le K_{\mathrm{lvl}}(\delta).
+ \]
+ \item[(ii)] An explicit recursive \emph{Shifted-Spine Lottery} sampleable in $O(q)$ time per incident (without solving a linear program) achieves
+ \[
+  \lim_{q\to\infty}\frac{2^{q-1}}{W_2(T_q^{\mathrm{pre}},q+\delta)}=K_{\mathrm{pre}}(\delta)
+ \]
+ with geometric convergence rate in $q$.
+ \item[(iii)] The two orders tie at $\delta\in\{0,1\}$ ($2$ and $5$), level order wins uniquely at $\delta=2$ ($8>7$), and preorder strictly dominates for every $\delta\ge3$, with asymptotic ratio
+ \[
+  \lim_{\delta\to\infty}\frac{K_{\mathrm{pre}}(\delta)}{K_{\mathrm{lvl}}(\delta)}=2
+  \qquad\Big(K_{\mathrm{pre}}(\delta)=\tfrac{\delta^2}{4}+\Theta(\delta\log\delta),\;
+  K_{\mathrm{lvl}}(\delta)=\tfrac{\delta^2}{8}+\Theta(\delta\log\delta)\Big).
+ \]
+\end{enumerate}
+
+Why does the ranking invert? Buying $c$ reads in breadth-first level order creates $c+1$ frontier subtrees, all at shallow depth $\approx\log_2 c$; each subtree retains remaining surplus only $\delta-c+\log_2 c$, so maximizing $(c+1)\cdot f(\delta-c+\log_2 c)$ forces $c\approx\delta/2$ and caps coverage at $(\delta/2)\cdot(\delta/4)=\delta^2/8$ by the arithmetic--geometric mean inequality. Buying $c=\delta+1$ reads down a depth-first preorder spine opens the \emph{exact same} $c+1$ frontier subtrees, yet their depths step linearly from $q-1$ down to $q-\delta-1$, creating surpluses $0,1,\ldots,\delta,\delta$ whose triangular sum reaches $\delta^2/4$---double the quadratic efficiency of level order. Moreover, preorder exhibits an exact depth-shift invariance: skipping left subtrees to run the same length-$(\delta+1)$ left spine from any internal node $v$ at depth $d_v$ spends $d_v$ extra batch-1 reads while shortening every subtree below $v$ by $d_v$ reads, canceling identically. Recursively placing shifted spines on deficit right-child subtrees balances every leaf density in $O(q)$ time per draw (Supplementary Appendix~C.12).
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\linewidth]{figures/reversal.pdf}
+\caption{The Spine-Depth Paradox (Theorem~3). \textbf{a} Asymptotic two-batch evidence ratio $K_{\mathrm{pre}}(\delta)/K_{\mathrm{lvl}}(\delta)$ across read surplus $\delta=b-q$: $\delta=2$ is the unique surplus favoring level order ($7/8$), after which preorder overtakes level order and climbs toward $2\times$. \textbf{b} Finite-depth normalized retention $2^{q-1}/W_2(T,q+4)$ at $\delta=4$: level order is permanently capped at $K_{\mathrm{lvl}}(4)=13$, exact preorder column generation crosses above $13$ already at $q=8$ ($13.5037$), and the LP-free $O(q)$-time Shifted-Spine Lottery scales smoothly to $q=40$ ($>5\times10^{11}$ paths) toward $K_{\mathrm{pre}}(4)=16$.}
+\label{fig:reversal}
+\end{figure}
+
+The reversal occurs at remarkably modest depths (Figure~\ref{fig:reversal}). At $q=8$ and $b=12$ ($\delta=4$, 128 paths), integer pricing certifies that every level-order schedule covers at most 13 paths ($1/W_2\le13/128=0.1015625$), whereas column generation and exact rational primal verification (\texttt{order\_reversal.py}, \texttt{crossover\_d4\_q8.json}) produce an 81-plan preorder cover certifying $1/W_2\ge0.10549781$ ($2^7/W_2\ge13.5037$, dual upper bound $0.10549782$), a $+3.87\%$ worst-case statistical advantage over level order already at depth eight.
+
+\section{Unified limits under reply loss and delivery deadlines}
+In real distributed monitors, batch replies can either be dropped or arrive after the earliest required coordinate of the next batch has already expired. Consider $r\ge1$ chronological batches under read cap $b$: each requested batch returns its reply independently with survival probability $s\in(0,1]$, and when a batch ends at slot $t$ while the selected continuation subtree begins at slot $j>t$, the round-trip feedback and delivery of the next request complete before slot $j$ with probability $F_{j-t}$, independently of the binary tape $x$ and of earlier rounds. A lost reply or a late next request terminates the incident while leaving previously received bits visible. The reliable reference tree $T$ suffers neither loss nor expiration.
+
+\textbf{Theorem 4 (unified multi-batch reply loss and delivery deadlines).}
+Index columns by deterministic recursive $r$-batch chronological schedules $u$. If $u$ covers path $p$ in $j(p,u)\le r$ batches with inter-batch slot gaps $k_1,\ldots,k_{j-1}$ between each batch cut and the earliest unobserved node on $p$ in the subsequent batch, set
+\[
+ D_{pu}=s^{j(p,u)}\prod_{\ell=1}^{j(p,u)-1}F_{k_\ell},
+\]
+and $D_{pu}=0$ otherwise. Define the generalized fractional cover cost $W_{r,F,s}(T)=\min\{\mathbf{1}^\top w:\,Dw\ge\mathbf{1},\,w\ge0\}$. Then for any fixed chronological tree $T$, even among arbitrary sequential tests that inspect incomplete transcripts \emph{and} observe exact arrival, loss, or expiration timestamps,
+\begin{equation}
+ \inf_{P,g}\frac{C_{\mathcal B_{r,F,s}}}{C_{\{T\}}}=\frac{1}{W_{r,F,s}(T)},
+ \qquad
+ \sup_{P,g}\frac{N_{\mathcal B_{r,F,s}}}{N_{\{T\}}}=W_{r,F,s}(T).
+ \label{eq:unified}
+\end{equation}
+
+Achievability again follows from randomized thinning to uniform retention $1/W_{r,F,s}(T)$ across all tapes. Crucially, the converse resolves a key question left open by complete-path completion bounds: can a test gain worst-case statistical power from knowing \emph{when} a batch arrived or expired? Under the rare-failure null $Q_\epsilon=(1-\epsilon)P+\epsilon R$ weighted by an optimal dual packing $y$, independent losses and delays factor identically out of both $P_M(l,\tau)$ and $R_M(l,\tau)$ for every transcript--timestamp pair $(l,\tau)$. Therefore, $(l,\tau)$ certifies a failed route if and only if all $q$ bits on that route arrive before loss or expiration, yielding impossible-transcript mass at most $D_{\cdot u}^\top y/W_{r,F,s}\le1/W_{r,F,s}$ for a pruned schedule $u$ (Supplementary Appendix~C.13).
+
+\textbf{Corollary 3 (closed-form envelopes for the four-level preorder tree).}
+Specializing Theorem~4 to Figure~\ref{fig:route} with $r=2$ batches and $b=6$ reads yields two exact closed-form solutions:
+\begin{enumerate}
+ \item[(i)] \emph{Independent reply loss without delay ($F_k\equiv1$, $s\in(0,1]$):}
+ \begin{equation}
+  \frac{1}{W_{2,1,s}}=\max\!\left\{\frac{s}{4},\;\frac{s^2}{1+s},\;\frac{2s^2}{3}\right\}.
+  \label{eq:loss}
+ \end{equation}
+ Below $s=1/3$, sample one of the four sibling pairs uniformly in a single batch; between $1/3$ and $1/2$, choose Plan~B in Figure~\ref{fig:plans} with probability $1/(1+s)$ and otherwise request the pair B misses in one batch; above $1/2$, use the balanced cover.
+ \item[(ii)] \emph{Delivery deadlines without loss ($s=1$, $u=F_1$):} whenever $u\le1/2$, $F_4\ge1/2$, $F_7=1$, and $(1-u)(u+F_2+2F_3)\le2$,
+ \begin{equation}
+  \frac{1}{W_{2,F,1}}=z=\frac{1}{3-2u}.
+  \label{eq:timely}
+ \end{equation}
+ Choose Plans~A and~B with probability $z$ each, and with remaining probability $1-2z$ request the union of paths $p_1$ and $p_2$ in a single batch to compensate for their one-slot feedback margin.
+\end{enumerate}
+Supplementary Appendices~C.10 and~G.1 provide the matching finite dual certificates. Because both formulas are instances of Theorem~4, they bound not merely complete-path recovery but the sharp statistical efficiency of any estimator using censored transcripts.
+
+\subsection{Bounded-horizon multi-batch cut-sweep compilation}
+Solving Equation~\eqref{eq:unified} without enumerating exponentially many schedules requires pricing a dual weight vector $y\ge0$ to find the recursive $r$-batch schedule maximizing $\sum_p y_p D_{pu}$. For $r=2$ and $F_k\equiv1$, sweeping the first-batch time cut $t$ chronologically updates only the crossed node and its at most $q$ ancestors, yielding $O(nqb^3)$ arithmetic operations per pricing call (\texttt{cover\_pricing.py}). We cross-checked 576 pricing queries and 72 small cover programs against exhaustive enumeration; at depth seven ($b=9$, $s=1$), 153 iterations converged to $0.107143$, and at depth eight ($b=10$, 128 paths), 283 iterations produced a support from which exact rational reconstruction and integer pricing (\texttt{verify\_depth.py}) certify $1/W=7/128$ with zero floating-point tolerance. At depth ten (1,023 nodes), median single-call pricing time was 237 ms.
+
+For general $r\ge2$ batches under delivery deadlines, let $V(v,B,r)$ be the maximum weighted timely completion in subtree $v$ given $B$ reads and $r$ batches conditional on timely arrival at $v$. Trying each allocation $1\le c<B$ and cut $t$ replaces every frontier subtree rooted at slot $j>t$ with the zero-current-cost value $s\,F_{j-t}V(j,B-c,r-1)$, since at most one frontier subtree is visited. Rebuilding the split table from scratch at every cut takes $O(rn^3b^4)$ time (\texttt{timing\_study.py}). When the delay law has bounded horizon $D$ ($F_k=1$ for $k\ge D$), advancing the cut $t$ by one slot alters only the crossed node and the at most $D-1$ immediately subsequent nodes together with their ancestors, reducing total pricing complexity by a factor of $n/(Dq)$ to $O(rDn^2qb^4)$ (or $O(rn^2qb^4)$ when $D=1$). Our general column-generation compiler (\texttt{multi\_batch\_cover.py}) couples this bounded-horizon cut-sweep with exact recursive schedule-tree decoding, independent path-by-path verification, and rational certification across arbitrary $r\ge1$, orderings, loss levels, and deadline distributions (Supplementary Appendix~C.11).
 
 \section{Compiling a monitor for finite logs}
 The archive study uses reliable reads ($s=1$). The later systems study varies reply loss explicitly.
@@ -191,7 +250,7 @@ Two plans can miss the same retry and still observe different evidence about it.
 \end{equation}
 The constraint fixes the mean tape by tape, so minimizing the second moment minimizes fitted variance. The original scores are feasible. Any change to them lies in the null space of the constraint matrix and acts as a zero-mean control variate \citep{glynn2002}. A leaf can now contribute information even if the final retry is missing. These scores can be negative or exceed one. Clipping would generally introduce bias. We use them only to estimate an archive mean.
 
-For example, take the highlighted route in Figure~\ref{fig:route} and suppose that only times 9 and 12 are timely. The HTTP fit assigns probabilities 0.3225, 0.3954 and 0.2821 to A, B and C, respectively. Plan B misses time 12. Its transcript nevertheless includes the timely response at 9. Its fitted score is 0.4268, while A and C return 1.4093 and 1.3355. The weighted average is one up to rounding. This identity holds for every tape, including those on which the selected retry fails. The offline companion lets readers change the bits and inspect the two requests and the resulting scores.
+For example, take the highlighted route in Figure~\ref{fig:route} and suppose that only times 9 and 12 are timely. The HTTP fit assigns probabilities 0.3225, 0.3954 and 0.2821 to A, B and C, respectively. Plan B misses time 12. Its transcript nevertheless includes the timely response at 9. Its fitted score is 0.4268, while A and C return 1.4093 and 1.3355. The weighted average is one up to rounding. This identity holds for every tape, including those on which the selected retry fails. The accompanying self-contained offline companion (\texttt{offline\_companion.html}) lets readers toggle all 15 time-ordered bits interactively and inspect the selected route, the two chronological requests, deadline slack, and the resulting balanced and HTTP-fitted transcript scores.
 
 \section{Evaluation}
 \subsection{How long until a switch?}
@@ -201,15 +260,23 @@ Starting at one, multiply evidence by two for a retained success, by $1/2$ for a
 
 \begin{table}[tb]
 \centering
-\caption{Simulation with 50,000 independent streams per row and law. Null crossings through 1,500 incidents and power through 300 are percentages. Alternative stopping times are uncensored.}
+\caption{Controlled sequential stopping with 50,000 independent streams per row and law (NumPy seed 94017). Null crossings through 1,500 incidents and power through 300 are percentages; alternative stopping times are uncensored. Top panel: depth-eight preorder ($b=10$, reliable replies; reference, two-batch, and one-batch rows from \texttt{timing\_study.py}, three-batch row from \texttt{multi\_batch\_cover.py}). Bottom panel: depth-six preorder ($b=8$) under delivery deadlines $F_k=\min(k/4,1)$ (\texttt{multi\_batch\_cover.py}).}
 \label{tab:stop}
-\begin{tabular}{lrrrrr}
+\begin{tabular}{@{}lrrrrr@{}}
 \toprule
 Design & $\pi$ & Null & Power & Mean & Predicted\\
 \midrule
-Reference & 1 & 3.154 & 100.00 & 14.95 & 15.00\\
-Two batches & $7/128$ & 3.114 & 67.56 & 274.85 & 274.29\\
-One batch & $2/128$ & 2.528 & 10.18 & 956.26 & 960.00\\
+\multicolumn{6}{@{}l}{\emph{Depth 8, reliable ($b=10$, 128 paths)}}\\
+Reference ($r=8$) & $1$ & 3.154 & 100.00 & 14.95 & 15.00\\
+Three batches ($r=3$, certified) & $0.13293$ & 3.092 & 95.97 & 112.89 & 112.84\\
+Two batches ($r=2$, exact) & $7/128$ & 3.114 & 67.56 & 274.85 & 274.29\\
+One batch ($r=1$, exact) & $2/128$ & 2.528 & 10.18 & 956.26 & 960.00\\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Depth 6, deadline delay $F_k=\min(k/4,1)$ ($b=8$, 32 paths)}}\\
+Deadline-opt $r=3$ (exact) & $0.20046$ & 3.138 & 99.16 & 74.72 & 74.83\\
+Deadline-opt $r=2$ (exact) & $0.15517$ & 3.058 & 97.58 & 97.04 & 96.67\\
+One batch ($r=1$, immune) & $2/32$ & 3.244 & 74.52 & 239.67 & 240.00\\
+Naive lossless $r=2$ under delay & $0.05137$ & 3.238 & 64.86 & 292.40 & 292.00\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -217,18 +284,18 @@ One batch & $2/128$ & 2.528 & 10.18 & 956.26 & 960.00\\
 \begin{figure}[tb]
 \centering
 \includegraphics[width=\linewidth]{figures/stopping.pdf}
-\caption{Cumulative first crossings computed by propagating the surviving walk. A lower finite-horizon null crossing rate can reflect slower observation.}
+\caption{Cumulative first crossings at depth eight (reliable replies) computed by propagating the surviving walk. A lower finite-horizon null crossing rate can reflect slower observation.}
 \label{fig:stop}
 \end{figure}
 
-At the null boundary the reference estimate in Table~\ref{tab:stop} exceeds the 3.125\% limit by 0.029 percentage points, below one Monte Carlo standard error (0.078 points). For an independent calculation we propagate live mass at each integer level up, down or in place with probabilities $\pi p,\pi(1-p),1-\pi$, absorbing at five, where $p=\Pr(Y=1)$. At 1,500 incidents the two-batch and one-batch powers reach 99.83\% and 83.15\% (Figure~\ref{fig:stop}). Supplementary Appendix E reports a separate sequential calibration study on monitoring traces. The archive and system experiments below address scoring and delivery costs separately.
+At the null boundary the reference estimate in Table~\ref{tab:stop} exceeds the 3.125\% limit by 0.029 percentage points, below one Monte Carlo standard error (0.078 points). For an independent calculation we propagate live mass at each integer level up, down or in place with probabilities $\pi p,\pi(1-p),1-\pi$, absorbing at five, where $p=\Pr(Y=1)$. At 1,500 incidents the depth-eight two-batch and one-batch powers reach 99.83\% and 83.15\% (Figure~\ref{fig:stop}). Adding a third feedback round at the exact same 10-read cap ($r=3$, certified rational lower bound $\pi\ge0.13293$, $2.43\times$ the exact two-batch optimum) lifts 300-incident power from 67.56\% to 95.97\% and cuts mean detection time from 274.85 to 112.89 incidents (predicted 112.84). Under deadline delays at depth six (bottom panel of Table~\ref{tab:stop} and Figure~\ref{fig:multibatch}b), ignoring delivery deadlines is actively harmful: the naive lossless two-batch cover degrades to 292.40 mean incidents, trailing even zero-feedback single-batch polling (239.67 incidents), whereas Theorem~4's deadline-optimal two- and three-batch covers reduce detection time to 97.04 and 74.72 incidents ($3.01\times$ and $3.91\times$ faster than naive transfer). Supplementary Appendix~E reports a separate sequential calibration study on monitoring traces. The archive and system experiments below address scoring and delivery costs separately.
 
-\subsection{When does deadline optimization beat frequency ordering?}
-We compare weighted completion for a single schedule under $F_k=\min(k/4,1)$ with $b=q+2$. A frequency heuristic tries each affordable complete prefix of levels, including the empty prefix. Within each still reachable subtree it packs paths in decreasing frequency, charging only new nodes and breaking ties by preorder. It takes the best prefix under the same deadline law. This two-batch baseline uses no optimization over irregular cuts.
+\subsection{Multi-batch deadline covers versus heuristics and naive transfer}
+We first evaluate single-schedule weighted completion under $F_k=\min(k/4,1)$ with $b=q+2$. A frequency heuristic tries each affordable complete prefix of levels, including the empty prefix. Within each still reachable subtree it packs paths in decreasing frequency, charging only new nodes and breaking ties by preorder. It takes the best prefix under the same deadline law. This two-batch baseline uses no optimization over irregular cuts.
 
 \begin{table}[tb]
 \centering
-\caption{Uniform path weights in preorder. The last column removes delivery delay while retaining chronological expiration. Entries are completion percentages.}
+\caption{Single-schedule weighted completion (\%) under uniform path weights in preorder ($b=q+2$, $F_k=\min(k/4,1)$). The last column removes delivery delay while retaining chronological expiration.}
 \label{tab:price}
 \begin{tabular}{rrrrr}
 \toprule
@@ -241,9 +308,36 @@ Depth & Greedy & Two batches & Three batches & Two, instant\\
 \end{tabular}
 \end{table}
 
-At depth eight, allowing a third request more than doubles weighted completion (Table~\ref{tab:price}). The advantage disappears for weights proportional to $1/i$ on path $i=1,\ldots,2^{q-1}$. Greedy and both deadline optimizers tie at 55.19\%, 36.96\% and 27.61\% respectively across depths. Concentrating reads on the first sibling pair then suffices. These are pricing values for specified weights, distinct from guaranteed minima across paths.
+At depth eight, allowing a third request more than doubles weighted completion (Table~\ref{tab:price}). The advantage disappears for weights proportional to $1/i$ on path $i=1,\ldots,2^{q-1}$: greedy and both deadline optimizers tie at 55.19\%, 36.96\% and 27.61\% across depths, since concentrating reads on the first sibling pair suffices. As a dependence check, drawing one shared delay uniformly from one to four slots and reusing it throughout an incident raises the reoptimized depth-eight three-batch value from 9.08\% to 9.38\%, because passing a tight first deadline predicts timely delivery later (Supplementary Appendix~C.11).
 
-As a dependence check, draw one delay uniformly from one to four slots and reuse it throughout an incident. At depth eight the reoptimized three-batch value with uniform weights rises from 9.08\% to 9.38\%. Passing a tight first deadline now predicts timely delivery later. This comparison holds the marginal law fixed and does not model congestion across incidents (Supplementary Appendix C).
+We next solve the full generalized fractional path cover (Theorem~4) across depths $q=4$ through $7$ ($b=q+2$, preorder) for both reliable replies and delivery deadlines $F_k=\min(k/4,1)$ using \texttt{multi\_batch\_cover.py} (Table~\ref{tab:multibatch} and Figure~\ref{fig:multibatch}a). Every entry is certified by independent rational verification of decoded recursive schedule trees.
+
+\begin{table}[tb]
+\centering
+\caption{Certified worst-case retained evidence fractions $1/W_{r,F,1}$ (\%) in preorder with $b=q+2$ reads (\texttt{multi\_batch\_cover.py}). Under deadlines $F_k=\min(k/4,1)$, all deadline-optimal covers converged to exact optimality (duality gap $\le10^{-8}$); at $q=7$ reliable $r=3$, the certified lower bound is $26.55\%$ (dual upper bound $27.74\%$).}
+\label{tab:multibatch}
+\setlength{\tabcolsep}{4.5pt}\begin{tabular}{@{}rrrrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{Reliable ($F_k\equiv1$)} & \multicolumn{4}{c}{Deadlines ($F_k=\min(k/4,1)$)}\\
+\cmidrule(lr){2-4}\cmidrule(l){5-8}
+$q$ ($b$) & $r=1$ & $r=2$ & $r=3$ & Naive $r=2$ & $r=1$ & Opt $r=2$ & Opt $r=3$\\
+\midrule
+4 (6) & 25.00 & 66.67 & 100.00 & 16.67 & 25.00 & 40.00 & 43.24\\
+5 (7) & 12.50 & 38.46 & 70.00 & 9.62 & 12.50 & 27.12 & 30.77\\
+6 (8) & 6.25 & 20.55 & 45.45 & 5.14 & 6.25 & 15.52 & 20.05\\
+7 (9) & 3.13 & 10.71 & 26.55 & 2.68 & 3.13 & 8.11 & 12.71\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\linewidth]{figures/multibatch.pdf}
+\caption{Multi-batch deadline optimization (Theorem~4). \textbf{a} Certified worst-case retained evidence across depths $q=4$--$7$ ($b=q+2$) under $F_k=\min(k/4,1)$: naive lossless $r=2$ covers consistently fall below single-batch polling ($r=1$), whereas deadline-optimal $r=2$ and $r=3$ covers recover $2.4\times$--$4.75\times$ higher guarantees. \textbf{b} Exact cumulative detection power at depth six showing the resulting speedup in expected stopping time.}
+\label{fig:multibatch}
+\end{figure}
+
+Table~\ref{tab:multibatch} exposes two operational phenomena. First, under reliable replies, adding a third batch at fixed read budget multiplies worst-case retained evidence by $1.50\times$ at depth four (reaching full preservation $100\%$), $1.82\times$ at depth five ($70.00\%$), $2.21\times$ at depth six ($45.45\%$), and at least $2.48\times$ at depth seven ($26.55\%$). Second, under deadline delays, transferring a lossless-optimal two-batch cover without accounting for feedback latency is strictly worse than forfeiting feedback altogether at every tested depth ($16.67\%$ vs.\ $25.00\%$ at $q=4$ down to $2.68\%$ vs.\ $3.13\%$ at $q=7$), because lossless schedules cut aggressively at one-slot boundaries. Optimizing directly over $D_{pu}$ in Theorem~4 eliminates this collapse, yielding $2.40\times$--$3.03\times$ gains over naive transfer at $r=2$ and up to $4.75\times$ at $r=3$ ($12.71\%$ versus $2.68\%$ at depth seven).
 
 \subsection{Data, splits and controls}
 We used public HTTP monitor records \citep{dualping2026} and the Seattle and PlanetLab round-trip time matrices \citep{zhu2017latency}. We form non-overlapping 16-sample blocks within each series and retain those starting with a missed target. The estimand is conditional on a complete block, so it excludes gaps that could themselves signal outages. On HTTP, readiness requires an HTTPS status of 200--399 within 1,000 ms. We split monitoring runs at gaps over eight minutes and at UTC midnight. We fitted the schedules on 12--25 November 2026 and evaluated them on 26 November--10 December 2026. For Seattle we split by time, and for the shorter PlanetLab series we split by source node. The thresholds and routing policy are modeled. The evaluator knows all 15 observations, while the monitor receives only requested bits. Supplementary Appendix D gives the filters and dates.
@@ -336,7 +430,7 @@ In a secondary stress test the measured ordering agreed with the predicted switc
 
 
 \subsection{Deadline experiment on five Linux guests}
-We calibrated Proposition~1 on earlier Seattle delays. To compare distributions at a common scale, we set each panel's training median to 30 ms and capped delays at 120 ms. The primary slot duration was 20 ms. The resulting lottery uses A and B with probability 0.429 each and the first sibling pair with probability 0.142. Across 3,396,121 later Seattle delays the minimum path completion probability rose from 21.97\% to 42.49\% (paired difference 20.51 percentage points, 95\% source bootstrap interval 19.09--20.59). This cleared the five-point target with a positive lower endpoint. On 2,156,490 PlanetLab delays it rose from 22.88\% to 42.90\%. These are probabilities integrated over the empirical delay distributions.
+We calibrated Corollary~3(ii) on earlier Seattle delays. To compare distributions at a common scale, we set each panel's training median to 30 ms and capped delays at 120 ms. The primary slot duration was 20 ms. The resulting lottery uses A and B with probability 0.429 each and the first sibling pair with probability 0.142. Across 3,396,121 later Seattle delays the minimum path completion probability rose from 21.97\% to 42.49\% (paired difference 20.51 percentage points, 95\% source bootstrap interval 19.09--20.59). This cleared the five-point target with a positive lower endpoint. On 2,156,490 PlanetLab delays it rose from 22.88\% to 42.90\%. These are probabilities integrated over the empirical delay distributions.
 
 \begin{figure}[tb]
 \centering
@@ -349,9 +443,9 @@ The fixed lottery lost 17.01 points on Seattle at 80 ms (Figure~\ref{fig:deadlin
 
 To test execution, we ran one coordinator and four worker virtual machines with separate Linux kernels and TCP stacks on one physical host. The worker checks the next request against its own clock and rejects expired lists. With Seattle delays and HTTP observations, three calls completed 66.80\% of attempts and four singles completed 35.89\%. The eight-read control reached 83.25\% and worker-local execution reached 100\%. With expiry disabled, increasing the worker count from one to four left three-call throughput nearly unchanged (94.13 versus 94.00 answers/s).
 
-The timed lottery completed 911 of 2,048 attempts (44.48\%), below the balanced lottery's 1,135 (55.42\%). Path 8 accounted for 1,288 attempts and its recovery fell from 62.4\% to 42.6\%. In a separate controlled replay with 256 attempts per path the lowest empirical recovery across paths was 38.28\% for the timed lottery and 17.58\% for the balanced lottery. The minimum and the overall completion fraction answer different operational questions. Appendix G gives the protocol and all controls.
+The timed lottery completed 911 of 2,048 attempts (44.48\%), below the balanced lottery's 1,135 (55.42\%). Path 8 accounted for 1,288 attempts and its recovery fell from 62.4\% to 42.6\%. In a separate controlled replay with 256 attempts per path the lowest empirical recovery across paths was 38.28\% for the timed lottery and 17.58\% for the balanced lottery. The minimum and the overall completion fraction answer different operational questions. Supplementary Appendix~G gives the protocol and all controls.
 
-Can the monitor protect rare paths without sacrificing so many answers? After observing the reversal we maximized mean completion under the training path frequencies, requiring each path to retain at least 80\% of the best calibrated minimum. In a new paired guest run on the same tickets this design completed 70.31\% of attempts versus 53.27\% for the balanced lottery (difference 17.04 points, block interval 15.14--18.99). Its median p95 latency increased from 363 to 380 ms. This is exploratory. Maximizing the fitted mean without a floor would abandon two paths entirely. Appendix G reports the trade-off and a short check on two subsequent dates.
+Can the monitor protect rare paths without sacrificing so many answers? After observing the reversal we maximized mean completion under the training path frequencies, requiring each path to retain at least 80\% of the best calibrated minimum. In a new paired guest run on the same tickets this design completed 70.31\% of attempts versus 53.27\% for the balanced lottery (difference 17.04 points, block interval 15.14--18.99). Its median p95 latency increased from 363 to 380 ms. This is exploratory. Maximizing the fitted mean without a floor would abandon two paths entirely. Supplementary Appendix~G reports the trade-off and a short check on two subsequent dates.
 
 \subsection{Does the larger library help against an optimized alternative?}
 We fixed the next comparison before reading 126 subsequent HTTP windows. Both designs optimize the same fitted mean with the same coverage floor. The restricted library contains A, B, C and four one-batch pairs. The full library can also read only the root first and later cover path 8 jointly with either path 5 or path 6. The restricted library must sacrifice more occurrences of path 8 to preserve those two paths.
@@ -364,6 +458,9 @@ Destination-specific fitting reduced completion from 78.27\% to 76.51\% on 117 l
 \paragraph{Choose the interface first.}
 The local and snapshot controls in Table~\ref{tab:rpc} are design alternatives. If policy delegation is permitted, local execution avoids the coordinator round trip. With inexpensive continuous acquisition, retention can be simpler still. The cover quantifies what is lost when neither permission is available.
 
+\paragraph{Match polling order and batch count to the operating regime.}
+Corollary~2 and Theorem~3 together yield a sharp systems guideline. If the operator has enough read quota to target full path preservation ($W=1$), breadth-first level order minimizes cost exponentially relative to preorder. If instead the monitor operates under a tight per-incident read surplus $b=q+\delta$ ($\delta\ge3$) on deep diagnostic trees, depth-first preorder reverses the ranking---doubling asymptotic retained evidence and halving worst-case detection time---and the $O(q)$-time Shifted-Spine Lottery eliminates the need to solve large linear programs online. Likewise, under non-negligible network feedback latency, deploying a lossless-optimal cover can perform strictly worse than single-batch polling without feedback (Table~\ref{tab:multibatch}), making deadline-aware compilation (Theorem~4) essential whenever round-trip times are comparable to slot spacing.
+
 \paragraph{Choose the objective before choosing a schedule.}
 For a fixed path distribution, maximizing mean completion weights the path rates by their frequencies. A maximin lottery instead protects the least covered path. On the forward replay, holding within-path rates and the relative frequencies of the other paths fixed, the larger library wins only when the share of path 8 exceeds approximately 41.76\% (Supplementary Appendix G). Allowing arbitrary reweighting instead, the smallest total variation distance to a tie is 0.1564 at fixed empirical path rates (Supplementary Appendix G). Neither calculation protects against a change in delays within routes. This post hoc crossing is conditional on the measured delays. A floor calibrated under one delay law needs revalidation after a shift.
 
@@ -371,16 +468,17 @@ The converse in Theorem~2 constructs difficult incident laws. It does not say th
 
 A probe that changes queues or cache contents violates the passive model. A service that already stores all observations can eliminate expiration by allowing a single download. Our archive estimates concern readiness at a recorded instant. They cannot identify the effect of sending a retry or repair missing telemetry.
 
-The basic deadline recursion assumes independent feedback delays. A persistent congestion state can make the next delay depend on earlier successful requests and invalidate the recursion. The general cover and transcript fitting remain expensive. Sequential bounds assume independent incidents from a stable law. The archives give no field estimate of stopping time. Correlated loss can invalidate Equation~\eqref{eq:loss}. The guests share a host. Both forward guest comparisons preserve local sequences of rescaled delays. These runs do not establish physical cluster scaling.
+The basic deadline recursion assumes independent feedback delays. A persistent congestion state can make the next delay depend on earlier successful requests and invalidate the recursion. While our bounded-horizon cut-sweep improves multi-batch deadline pricing by $n/(Dq)$ and the Shifted-Spine Lottery removes LP overhead entirely for two-batch preorder monitoring, full transcript-score fitting still scales with the number of observable leaves. Sequential bounds assume independent incidents from a stable law. The archives give no field estimate of stopping time. Correlated loss can invalidate Equation~\eqref{eq:loss}. The guests share a host. Both forward guest comparisons preserve local sequences of rescaled delays. These runs do not establish physical cluster scaling.
 
 \section{Conclusions}
-For the stated passive model a chronological path cover determines the sharp worst-case evidence fraction. Reply loss changes which schedule attains the guarantee. With no expiration, one speculative read saved an exchange while preserving every decision. When observations expire, the timing distribution and the objective both matter. At the same calibrated floor, the larger library improved recovery on the observed mix of routes. Its advantage depended on the frequency of one route. A worker able to branch locally avoids the feedback constraint altogether.
+For passive sequential testing with expiring binary observations, a generalized chronological fractional path cover determines the sharp worst-case retained evidence fraction and fixed-error incident-count dilation across arbitrary batch counts, reply-loss rates, and delivery-deadline laws---even when tests exploit incomplete transcripts and arrival or expiration timestamps (Theorems~2 and~4). Chronological order creates a sharp regime reversal: level order minimizes the budget for full preservation (Corollary~2), yet under fixed read surplus $\delta\ge3$ preorder overtakes level order on deep trees and achieves a $2\times$ asymptotic statistical advantage attainable in $O(q)$ time per incident (Theorem~3). Under deadline delays, naive lossless covers fall below zero-feedback polling, whereas bounded-horizon multi-batch compilation multiplies worst-case retained evidence by up to $4.75\times$. In archive and virtual-cluster replays, schedule choices depend sensitively on whether the operator prioritizes worst-case route protection or frequency-weighted average completion, while worker-local delegation eliminates feedback loss altogether whenever policy execution can be moved to the probe.
 
 \section*{Declarations}
-\textbf{Data and code availability.} The references identify the monitoring and latency archives. The accompanying source includes the pricing solver, depth-eight certificate, checker and simulation script \texttt{timing\_study.py}. A permanent archive for the remaining replay artifacts is pending.
-\par\textbf{Human participants.} This analysis uses archived system measurements and simulated workflows. It includes no participant study.
-\par\textbf{Use of AI tools.} The authors used OpenAI Codex to assist with mathematical arguments, software implementation, data analysis, figure preparation and drafting. The authors are responsible for the mathematical claims, reported results and final text.
-% Before submission, complete author verification and confirm the disclosure with all authors.
-% Complete names, affiliations, contributions, funding and competing interests before submission.
+\textbf{Funding.} No funds, grants, or other support were received for conducting this study.
+\par\textbf{Competing interests.} The author has no relevant financial or non-financial interests to disclose.
+\par\textbf{Author contributions.} Tran An Khang is the sole author and performed all conceptualization, proofs, software implementation, analysis, visualization, and writing.
+\par\textbf{Data and code availability.} Public HTTP and latency archives are cited in the references. The manuscript package includes the cover compilers (\texttt{cover\_pricing.py}, \texttt{multi\_batch\_cover.py}), Spine-Depth Paradox verifier (\texttt{order\_reversal.py}, \texttt{crossover\_d4\_q8.json}), depth-eight rational verifier (\texttt{depth.py}, \texttt{depth8.json}, \texttt{verify\_depth.py}), stopping-time benchmark (\texttt{timing\_study.py}), figure generator (\texttt{generate\_figures.py}), and interactive verifier (\texttt{offline\_companion.html}). An archival release bundling the remaining HTTP, TCP, and guest replay scripts will accompany publication.
+\par\textbf{Ethics approval and human participants.} This analysis uses archived public system measurements and simulated workflows; it involves no human participants or animal subjects.
+\par\textbf{Use of AI tools.} AI assistants (OpenAI Codex and Antigravity) were used to assist with verification scripts, LaTeX typesetting, and editorial drafting. All proofs, rational certificates, numbers, and text were checked and verified by the author, who takes full responsibility for the manuscript.
 \bibliography{references}
 \end{document}

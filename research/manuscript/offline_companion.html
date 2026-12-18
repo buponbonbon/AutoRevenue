@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chronological Cover Offline Companion — Expiring Observations Inspector</title>
+<style>
+  :root {
+    --bg: #f7f8fa;
+    --card: #ffffff;
+    --ink: #1b2430;
+    --muted: #5a6577;
+    --line: #d7dde6;
+    --accent: #0f5c8a;
+    --accent-soft: #e6f2fa;
+    --ok: #1b7f4c;
+    --ok-soft: #e6f6ed;
+    --warn: #b45309;
+    --warn-soft: #fef3c7;
+    --miss: #b42318;
+    --miss-soft: #fee4e2;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+  }
+  header {
+    background: #102a43;
+    color: #fff;
+    padding: 20px 24px;
+    border-bottom: 3px solid var(--accent);
+  }
+  header h1 { margin: 0 0 4px; font-size: 1.35rem; font-weight: 700; }
+  header p { margin: 0; font-size: 0.9rem; color: #cbd5e1; max-width: 960px; }
+  main {
+    max-width: 1120px;
+    margin: 20px auto;
+    padding: 0 16px 40px;
+    display: grid;
+    gap: 16px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 18px;
+    box-shadow: 0 1px 2px rgba(16, 42, 67, 0.05);
+  }
+  .card h2 { margin: 0 0 10px; font-size: 1.05rem; color: #102a43; }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+    align-items: center;
+  }
+  button {
+    cursor: pointer;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    padding: 6px 11px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 500;
+  }
+  button:hover { background: var(--accent-soft); border-color: var(--accent); }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button.primary:hover { background: #0b486b; }
+  .bit-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+    gap: 6px;
+  }
+  .bit-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 7px 4px;
+    border-radius: 7px;
+    border: 1.5px solid var(--line);
+    background: #fff;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .bit-btn.on { background: var(--ok-soft); border-color: var(--ok); color: #0f5132; }
+  .bit-btn.off { background: #f8fafc; color: var(--muted); }
+  .bit-btn.on-path { box-shadow: 0 0 0 2px rgba(15, 92, 138, 0.35); }
+  .bit-btn .t { font-size: 0.72rem; color: var(--muted); }
+  .bit-btn .v { font-size: 1.05rem; font-weight: 700; }
+  .bit-btn .role { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.03em; }
+  .split {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 860px) { .split { grid-template-columns: 1fr; } }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.86rem;
+  }
+  th, td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  th { background: #f1f5f9; font-weight: 600; color: #334155; }
+  .badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .badge.ok { background: var(--ok-soft); color: var(--ok); }
+  .badge.miss { background: var(--miss-soft); color: var(--miss); }
+  .badge.warn { background: var(--warn-soft); color: var(--warn); }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .kpi {
+    background: #f8fafc;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .kpi .lbl { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; }
+  .kpi .val { font-size: 1.15rem; font-weight: 700; margin-top: 2px; color: #102a43; }
+  .note {
+    font-size: 0.84rem;
+    color: var(--muted);
+    background: #f8fafc;
+    border-left: 3px solid var(--accent);
+    padding: 10px 12px;
+    border-radius: 0 6px 6px 0;
+  }
+  svg { width: 100%; height: auto; display: block; }
+  .plan-tabs { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+  .plan-tabs button.active { background: #102a43; color: #fff; border-color: #102a43; }
+  .controls-inline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: center;
+    font-size: 0.86rem;
+    margin-bottom: 10px;
+  }
+  .controls-inline label { display: flex; align-items: center; gap: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Chronological Cover Offline Companion</h1>
+  <p>Interactive verifier for <em>The Cost of Limited Feedback in Sequential Testing with Expiring Observations</em> (Figure 1, Figure 2, Theorem 2, Theorem 3, Theorem 4, and Section 6). Toggle any of the 15 time-ordered bits to inspect the selected retry route, the two chronological batches for Plans A, B, and C, feedback slack against delivery deadlines, and unbiased path/transcript scores. Runs completely offline with zero external dependencies.</p>
+</header>
+
+<main>
+  <section class="card">
+    <h2>1. Binary Incident Tape (Preorder Time Slots 1&ndash;15)</h2>
+    <div class="toolbar">
+      <button class="primary" id="btn-fig1">Paper Fig. 1 Example (only 9 &amp; 12 timely)</button>
+      <button id="btn-all0">All 0 (path p<sub>8</sub>, slow)</button>
+      <button id="btn-all1">All 1 (path p<sub>1</sub>, timely)</button>
+      <button id="btn-p2">Early Failure (path p<sub>2</sub>)</button>
+      <button id="btn-rand">Random Tape</button>
+    </div>
+    <div class="bit-grid" id="bit-grid"></div>
+  </section>
+
+  <div class="split">
+    <section class="card">
+      <h2>2. Chronological Routing Tree &amp; Batch Overlay</h2>
+      <div class="plan-tabs" id="plan-tabs">
+        <button data-plan="A" class="active">Plan A (1st: {1,2})</button>
+        <button data-plan="B">Plan B (1st: {1,2})</button>
+        <button data-plan="C">Plan C (1st: {1,9})</button>
+      </div>
+      <svg id="tree-svg" viewBox="0 0 600 320" aria-label="Four-level preorder retry tree"></svg>
+      <div style="font-size:0.8rem;color:var(--muted);margin-top:6px;">
+        Hexagons = diagnostic slots; circles = retry slots. Solid blue = Batch 1; dashed green = Batch 2; gold halo = active route selected by tape.
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>3. Route Outcome &amp; Schedule Summary</h2>
+      <div class="kpi-row" id="kpi-row"></div>
+      <div class="controls-inline">
+        <label>Reply survival <em>s</em>:
+          <input type="range" id="rng-s" min="0.20" max="1.00" step="0.05" value="1.00">
+          <span class="mono" id="lbl-s">1.00</span>
+        </label>
+        <label>Delay horizon <em>D</em> slots (<em>F<sub>k</sub></em>=min(<em>k</em>/<em>D</em>,1)):
+          <input type="range" id="rng-d" min="1" max="8" step="1" value="4">
+          <span class="mono" id="lbl-d">4</span>
+        </label>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Plan</th>
+            <th>Batch 1 &rarr; Batch 2</th>
+            <th>Reads</th>
+            <th>Status &amp; Slack</th>
+            <th>Balanced HT Score <em>Z</em></th>
+          </tr>
+        </thead>
+        <tbody id="plan-tbody"></tbody>
+      </table>
+      <div class="note" id="worked-note" style="margin-top:12px;"></div>
+    </section>
+  </div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  // Preorder 4-level binary tree (1-based slots 1..15) matching Figure 1 of main.tex.
+  // Internal diagnostic nodes: {slot: [highBit1Child, lowBit0Child]}
+  const TREE = {
+    1: [2, 9],
+    2: [3, 6],
+    3: [4, 5],
+    6: [7, 8],
+    9: [10, 13],
+    10: [11, 12],
+    13: [14, 15]
+  };
+  const TERMINALS = {
+    4: "p1", 5: "p2", 7: "p3", 8: "p4",
+    11: "p5", 12: "p6", 14: "p7", 15: "p8"
+  };
+
+  // Layout coordinates for SVG tree visualization
+  const POS = {
+    1:  [55, 160],
+    2:  [195, 85],  9:  [195, 235],
+    3:  [345, 45],  6:  [345, 125], 10: [345, 195], 13: [345, 275],
+    4:  [510, 25],  5:  [510, 65],  7:  [510, 105], 8:  [510, 145],
+    11: [510, 175], 12: [510, 215], 14: [510, 255], 15: [510, 295]
+  };
+
+  // State: 1-based bits array (index 1..15)
+  const bits = new Array(16).fill(0);
+  let selectedPlan = "A";
+
+  function setFig1Example() {
+    bits.fill(0);
+    bits[9] = 1;
+    bits[12] = 1;
+  }
+
+  function traceRoute(b) {
+    const nodes = [1];
+    let cur = 1;
+    while (TREE[cur]) {
+      const [hi, lo] = TREE[cur];
+      cur = b[cur] ? hi : lo;
+      nodes.push(cur);
+    }
+    return { nodes, terminal: cur, pathId: TERMINALS[cur], y: b[cur] };
+  }
+
+  // Exact two-batch schedules A, B, C from Figure 2 and Section 4.2 of main.tex
+  function runPlan(name, b) {
+    let batch1 = [];
+    let batch2 = [];
+    if (name === "A") {
+      batch1 = [1, 2];
+      if (b[1] === 1) {
+        batch2 = b[2] === 1 ? [3, 4, 5] : [6, 7, 8];
+      } else {
+        batch2 = [9, 10, 11, 12];
+      }
+    } else if (name === "B") {
+      batch1 = [1, 2];
+      if (b[1] === 1) {
+        batch2 = b[2] === 1 ? [3, 4, 5] : [6, 7, 8];
+      } else {
+        batch2 = [9, 13, 14, 15];
+      }
+    } else if (name === "C") {
+      batch1 = [1, 9];
+      if (b[1] === 1) {
+        batch2 = []; // Early route p1..p4 already expired at cut 9
+      } else {
+        batch2 = b[9] === 1 ? [10, 11, 12] : [13, 14, 15];
+      }
+    }
+    const route = traceRoute(b);
+    const seen = new Set(batch1.concat(batch2));
+    const complete = route.nodes.every((u) => seen.has(u));
+    const cut = batch1[batch1.length - 1];
+    const slack = batch2.length ? batch2[0] - cut : null;
+    const reads = batch1.length + batch2.length;
+    // Balanced cover Horvitz-Thompson score with m=0 (pure HT, inclusion pi=2/3):
+    // Z = (I / (2/3)) * Y = 1.5 * I * Y
+    const htZeroBase = complete ? (1.5 * route.y) : 0.0;
+    return { name, batch1, batch2, reads, complete, cut, slack, htZeroBase };
+  }
+
+  function isFig1Tape() {
+    for (let t = 1; t <= 15; t++) {
+      const want = (t === 9 || t === 12) ? 1 : 0;
+      if (bits[t] !== want) return false;
+    }
+    return true;
+  }
+
+  function renderBits(route) {
+    const grid = document.getElementById("bit-grid");
+    grid.innerHTML = "";
+    const onPath = new Set(route.nodes);
+    for (let t = 1; t <= 15; t++) {
+      const btn = document.createElement("button");
+      const isTerm = Boolean(TERMINALS[t]);
+      btn.className = "bit-btn " + (bits[t] ? "on" : "off") + (onPath.has(t) ? " on-path" : "");
+      btn.innerHTML =
+        `<span class="t">t=${t}</span>` +
+        `<span class="v">${bits[t]}</span>` +
+        `<span class="role">${isTerm ? TERMINALS[t] : "diag"}</span>`;
+      btn.title = `Toggle slot ${t} (${isTerm ? "retry " + TERMINALS[t] : "diagnostic"})`;
+      btn.addEventListener("click", () => {
+        bits[t] = bits[t] ? 0 : 1;
+        render();
+      });
+      grid.appendChild(btn);
+    }
+  }
+
+  function hexPoints(cx, cy, r) {
+    const pts = [];
+    for (let i = 0; i < 6; i++) {
+      const ang = (Math.PI / 3) * i;
+      pts.push(`${(cx + r * Math.cos(ang)).toFixed(1)},${(cy + r * Math.sin(ang)).toFixed(1)}`);
+    }
+    return pts.join(" ");
+  }
+
+  function renderTree(route, planRes) {
+    const svg = document.getElementById("tree-svg");
+    const b1 = new Set(planRes.batch1);
+    const b2 = new Set(planRes.batch2);
+    const routeSet = new Set(route.nodes);
+    const routeEdges = new Set();
+    for (let i = 0; i < route.nodes.length - 1; i++) {
+      routeEdges.add(`${route.nodes[i]}-${route.nodes[i + 1]}`);
+    }
+
+    let out = "";
+    // Edges
+    for (const [uStr, [hi, lo]] of Object.entries(TREE)) {
+      const u = Number(uStr);
+      const [x1, y1] = POS[u];
+      for (const [v, bitLabel] of [[hi, "1"], [lo, "0"]]) {
+        const [x2, y2] = POS[v];
+        const active = routeEdges.has(`${u}-${v}`);
+        out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${active ? "#d97706" : "#cbd5e1"}" stroke-width="${active ? 3 : 1.5}" />`;
+        const mx = (x1 + x2) / 2;
+        const my = (y1 + y2) / 2 - 4;
+        out += `<text x="${mx}" y="${my}" font-size="10" fill="${active ? "#b45309" : "#64748b"}" text-anchor="middle">${bitLabel}</text>`;
+      }
+    }
+
+    // Nodes
+    for (let t = 1; t <= 15; t++) {
+      const [cx, cy] = POS[t];
+      const inB1 = b1.has(t);
+      const inB2 = b2.has(t);
+      const onRoute = routeSet.has(t);
+      const isTerm = Boolean(TERMINALS[t]);
+      const fill = inB1 ? "#dbeafe" : (inB2 ? "#dcfce7" : "#f8fafc");
+      const stroke = inB1 ? "#0f5c8a" : (inB2 ? "#1b7f4c" : "#94a3b8");
+      const dash = inB2 ? 'stroke-dasharray="4,2"' : "";
+
+      if (onRoute) {
+        out += `<circle cx="${cx}" cy="${cy}" r="21" fill="none" stroke="#f59e0b" stroke-width="2.5" opacity="0.85" />`;
+      }
+      if (isTerm) {
+        out += `<circle cx="${cx}" cy="${cy}" r="15" fill="${fill}" stroke="${stroke}" stroke-width="2" ${dash} />`;
+        out += `<text x="${cx + 24}" y="${cy + 4}" font-size="11" font-weight="${onRoute ? "700" : "500"}" fill="${onRoute ? "#102a43" : "#64748b"}">${TERMINALS[t]}</text>`;
+      } else {
+        out += `<polygon points="${hexPoints(cx, cy, 16)}" fill="${fill}" stroke="${stroke}" stroke-width="2" ${dash} />`;
+      }
+      out += `<text x="${cx}" y="${cy + 4}" font-size="11" font-weight="700" text-anchor="middle" fill="#1e293b">${t}</text>`;
+      out += `<text x="${cx}" y="${cy - 18}" font-size="9.5" text-anchor="middle" fill="${bits[t] ? "#1b7f4c" : "#64748b"}">b=${bits[t]}</text>`;
+    }
+    svg.innerHTML = out;
+  }
+
+  function render() {
+    const s = parseFloat(document.getElementById("rng-s").value);
+    const D = parseInt(document.getElementById("rng-d").value, 10);
+    document.getElementById("lbl-s").textContent = s.toFixed(2);
+    document.getElementById("lbl-d").textContent = String(D);
+
+    const route = traceRoute(bits);
+    renderBits(route);
+
+    const plans = ["A", "B", "C"].map((name) => runPlan(name, bits));
+    const current = plans.find((p) => p.name === selectedPlan);
+    renderTree(route, current);
+
+    const completeCount = plans.filter((p) => p.complete).length;
+    const meanHT = plans.reduce((acc, p) => acc + p.htZeroBase / 3, 0);
+    const timelyProbs = plans.map((p) => {
+      if (!p.complete) return 0;
+      if (p.slack === null) return s;
+      const fGap = Math.min(1, p.slack / D);
+      return s * s * fGap;
+    });
+    const avgTimely = timelyProbs.reduce((a, b) => a + b, 0) / 3;
+
+    document.getElementById("kpi-row").innerHTML =
+      `<div class="kpi"><div class="lbl">Selected Path</div><div class="val">${route.pathId} (${route.nodes.join("&rarr;")})</div></div>` +
+      `<div class="kpi"><div class="lbl">True Retry Outcome Y</div><div class="val">${route.y} (${route.y ? "Timely" : "Slow"})</div></div>` +
+      `<div class="kpi"><div class="lbl">Balanced Cover Mean E[Z]</div><div class="val">${meanHT.toFixed(4)} (${completeCount}/3 plans)</div></div>` +
+      `<div class="kpi"><div class="lbl">Balanced Timely Prob.</div><div class="val">${(avgTimely * 100).toFixed(1)}%</div></div>`;
+
+    const tbody = document.getElementById("plan-tbody");
+    tbody.innerHTML = plans.map((p, idx) => {
+      const b1s = `{${p.batch1.join(",")}}`;
+      const b2s = p.batch2.length ? `{${p.batch2.join(",")}}` : "&empty; (expired/stopped)";
+      const badge = p.complete
+        ? `<span class="badge ok">Covered</span>`
+        : `<span class="badge miss">Missed</span>`;
+      const slackTxt = p.slack === null
+        ? "No 2nd batch"
+        : `gap=${p.slack} slot${p.slack === 1 ? "" : "s"}, F=${Math.min(1, p.slack / D).toFixed(2)}, P=${(timelyProbs[idx] * 100).toFixed(1)}%`;
+      return `<tr style="${p.name === selectedPlan ? "background:#f0f7ff;" : ""}">
+        <td><strong>${p.name}</strong></td>
+        <td class="mono">${b1s} &rarr; ${b2s}</td>
+        <td class="mono">${p.reads}</td>
+        <td>${badge}<div style="font-size:0.78rem;color:var(--muted);margin-top:2px;">${slackTxt}</div></td>
+        <td class="mono">${p.htZeroBase.toFixed(4)}</td>
+      </tr>`;
+    }).join("");
+
+    const noteEl = document.getElementById("worked-note");
+    if (isFig1Tape()) {
+      const wAvg = 0.3225 * 1.4093 + 0.3954 * 0.4268 + 0.2821 * 1.3355;
+      noteEl.innerHTML =
+        `<strong>Exact HTTP Fitted Transcript Score Check (Section 6.2 of main article):</strong> On this tape (only slots 9 and 12 timely, selecting <em>p</em><sub>6</sub> with <em>Y</em> = 1), the HTTP-fitted lottery assigns probabilities <strong>0.3225 (A)</strong>, <strong>0.3954 (B)</strong>, and <strong>0.2821 (C)</strong>. Plan B misses slot 12 yet still observes the timely bit at slot 9 and outputs fitted transcript score <strong>0.4268</strong>, while A and C output <strong>1.4093</strong> and <strong>1.3355</strong>. Weighted expectation: <span class="mono">0.3225&times;1.4093 + 0.3954&times;0.4268 + 0.2821&times;1.3355 = ${wAvg.toFixed(6)}</span> (= <em>Y</em> up to rounding).`;
+    } else {
+      noteEl.innerHTML =
+        `<strong>Unbiasedness Check (Theorem 2 &amp; Eq. 8):</strong> Under the balanced lottery (A, B, C with probability 1/3 each), every path <em>p</em><sub>1</sub>&ndash;<em>p</em><sub>8</sub> is covered by exactly two plans (&pi;<sub>p</sub> = 2/3), so the Horvitz&ndash;Thompson estimator satisfies E[<em>Z</em> | <em>x</em>] = <em>Y</em>(<em>x</em>) = ${route.y} for every tape <em>x</em>. Click <em>Paper Fig. 1 Example</em> to inspect the HTTP fitted incomplete-transcript scores from Section 6.2.`;
+    }
+  }
+
+  document.getElementById("btn-fig1").addEventListener("click", () => { setFig1Example(); render(); });
+  document.getElementById("btn-all0").addEventListener("click", () => { bits.fill(0); render(); });
+  document.getElementById("btn-all1").addEventListener("click", () => { bits.fill(1); render(); });
+  document.getElementById("btn-p2").addEventListener("click", () => {
+    bits.fill(0); bits[1] = 1; bits[2] = 1; bits[3] = 0; bits[5] = 0; render();
+  });
+  document.getElementById("btn-rand").addEventListener("click", () => {
+    for (let t = 1; t <= 15; t++) bits[t] = Math.random() < 0.5 ? 1 : 0;
+    render();
+  });
+  document.getElementById("rng-s").addEventListener("input", render);
+  document.getElementById("rng-d").addEventListener("input", render);
+  document.querySelectorAll("#plan-tabs button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      selectedPlan = btn.dataset.plan;
+      document.querySelectorAll("#plan-tabs button").forEach((b) => b.classList.toggle("active", b === btn));
+      render();
+    });
+  });
+
+  setFig1Example();
+  render();
+})();
+</script>
+</body>
+</html>
