@@ -49,12 +49,9 @@ def run(tasks, mode, case):
         p.start();b.close();conns.append(a);beats.append(beat);ps.append(p)
     try:
         assert [c.recv() for c in conns]==['ready','ready']
-        onset=time.monotonic_ns()+12_000_000
-        clock.value=onset
-        while time.monotonic_ns()<onset-10_000_000: time.sleep(.0005)
-        # Require meaningful matched setup, not an already-faulted start.
         start=time.monotonic_ns()
-        if start>=onset: raise RuntimeError("worker startup exceeded onset")
+        onset=start+10_000_000
+        clock.value=onset
         cpu=time.process_time_ns(); closed=set(); busy={}; done=set()
         pending=set(range(len(tasks))); first=[None,None]; terminal=[None,None]; book=[0,0]; loss=[0,0]
         at=None
