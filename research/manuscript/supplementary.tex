@@ -226,6 +226,23 @@ The small audit used level and preorder, depths one through four, budgets from d
 \paragraph{An exact depth-eight certificate.}
 In a separate run with 255 nodes in preorder, 128 paths, ten reads, two batches and reliable replies, the master and pricing loop took 25.55 seconds on one host (283 iterations, stopping gap $10^{-8}$). To verify the result independently of floating-point tolerances, retain the generated schedules with mass above $10^{-10}$ and form their binary path incidence matrix $A$ with paths as rows. Solving $Ax=(7/128)\mathbf{1}$ over the rationals gives nonnegative weights summing to one. The checker reconstructs the two observation lists for every retained schedule and checks the read cap. Conversely, pricing with unit weight on every path gives seven. The recurrence uses only small integer sums and maxima in this case. Thus any mixture covers at most seven paths in expectation, so its minimum coverage is at most $7/128$. The two certificates agree. The solver time excludes rational verification and is a single measurement.
 
+\paragraph{Several batches with deadlines.}
+Number nodes by slot and let $w_v$ denote terminal weight. Set $V(v,B,0)=V(v,0,r)=0$. Given $v,B,r$ with positive budgets, try $1\le c\le B$ and cuts $t$ from the root slot $v$ through the last descendant. With $k$ current reads left, evaluate the following recursion in order:
+\[
+K(u,k)=
+\begin{cases}
+F_{u-t}V(u,B-c,r-1),&u>t,\\
+0,&k=0,\\
+w_u,&u\text{ terminal},\\
+\max_{0\le i<k}\{K(u_L,i)+K(u_R,k-1-i)\},&\text{otherwise}.
+\end{cases}
+\]
+Then $V(v,B,r)=\max_{c,t} K(v,c)$. An empty schedule has value zero. Before the cut, any included descendant requires buying its ancestor, so a split accounts for both branches. Past the cut, only one frontier subtree is visited, and its continuation is independent of earlier delays conditional on timely arrival. Induction on remaining batches gives the stated value. A cut after the last purchased slot can be implemented by waiting, or improved by sending earlier. Every actual pruned schedule is considered at its true cut. With one batch it suffices to use the last cut and all available reads.
+
+For the shared-delay check, draw a single integer $D$ uniformly from 1 to 4 per incident. When only the fact of timely arrival is used, $D$ remains uniform on $1,\ldots,a$, where $a$ starts at four and is the smallest deadline passed so far, capped at four. Cache $a$ as an additional state. At the frontier set $a'=\min(a,u-t)$ and substitute $(a'/a)V(u,B-c,r-1,a')$. This uses at most four copies of each state. No extra timing measurement is required.
+
+Under independent delays there are at most $n b r$ positive-budget cached states. Each tries at most $nb$ cut and allocation pairs with $O(nb^2)$ work for a fresh split table. Thus $O(rn^3b^4)$ is a conservative time bound. This implementation favors simplicity over the faster two-batch sweep. For the synthetic comparisons run \texttt{timing\_study.py} from the manuscript directory. The stopping simulation uses NumPy seed 94017 and independent geometric interarrival times for retained observations.
+
 \section{Implementation and four-level replay}
 \subsection{Trace construction}
 The HTTP archive \citep{dualping2026} contains daily merged observations from two vantage points. Use Cloudflare records under schema 4.0 on 12--25 November 2026 for fitting and 26 November--10 December 2026 for evaluation. Select sites observed over HTTPS during fitting. Sort samples within UTC dates, split at gaps exceeding eight minutes, partition each run into disjoint windows of 16 and drop the remainder. Require every entry for the site. Exclude DNS measurements. An absent response in a recorded entry is a miss. A timely entry requires the HTTPS basis, status 200--399 and recorded HTTP latency at most 1,000 ms.
@@ -559,6 +576,12 @@ As a post hoc sensitivity analysis, hold each library's empirical completion rat
   \Delta(x)=x\frac{430}{1396}-(1-x)\frac{144}{652}.
 \]
 It changes sign at $x\approx0.4176$, below the replay share of $1396/2048$. A separate weighting that gives all eight paths equal mass yields 44.48\% for the full library and 54.34\% for the restriction. In the same 10,000 paired block resamples, we recomputed the rates and weights from the selected attempts. All draws contained all routes. The central 95\% intervals were $[-13.65,-6.05]$ percentage points for the equal-weight difference and $[0.367,0.467]$ for the crossing. These calculations reuse the same windows without refitting either policy. A change in traffic could also change delays within paths, so the crossing point is conditional on this replay.
+
+For arbitrary traffic weights let $d_i$ be the full minus restricted completion rate on path $i$. Moving mass $\epsilon$ in total variation reduces the mean advantage by at most $\epsilon(\max d_i-\min d_i)$, since each transferred unit loses at most the range. The observed extremes are $430/1396$ on path 8 and $-76/130$ on path 4. Moving mass from 8 to 4 attains this bound up to the tie at
+\[
+\epsilon_*=\frac{286/2048}{430/1396+76/130}\simeq0.1564.
+\]
+This sensitivity describes the fitted rates only. It gives no confidence guarantee under incident-level congestion.
 
 \subsection{Endpoint histories and a later guest replay}
 We fixed this comparison before extracting the next HTTP windows \citep{dualpingendpoint}. The 2,802 training windows of 12--25 November span 27 endpoints. For each endpoint add eight pseudo-observations to its path counts in proportion to the pooled frequencies, then normalize. An unseen endpoint uses the pooled law. The endpoint identifier selects a lottery before any bit arrives. We retain the 34.32\% calibration floor, using the same compiler for each endpoint. On the previously examined 2,046 windows, integrating over PlanetLab delays favored endpoint fitting by 2.32 points (74.83\% versus 72.52\%, difference before rounding).

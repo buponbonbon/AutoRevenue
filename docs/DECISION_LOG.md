@@ -10,3 +10,4 @@
 | DEC-006 | 2026-12-18 | Report AS-ACCESS-02 and distinguish compact controls from the locked raw comparisons. | Separate summaries minimize fixed report width but do not minimize measured CPU. | Do not suggest deployment based on byte savings. | Yes |
 | DEC-007 | 2026-12-18 | Measure early trusted rejection separately from untrusted advisory polling. | Keep failed pilot and locked replication. All late replication trials ended before onset. | No general security or field claim. | Yes |
 | DEC-008 | 2026-12-18 | Prepare a separate Computing draft focused on chronological covers. | Distinct workflow interventions do not validate passive observation bounds. | Retain earlier branch. | Yes |
+| DEC-009 | 2026-12-18 | Lead Computing evaluation with controlled sequential tests and deadline pricing. | Separate attainable stopping costs from worst-case proofs and empirical route sensitivity. | Avoid treating repeated guest traces as field validation. | Yes |

@@ -8,14 +8,14 @@
 \begin{document}
 \title[Testing with expiring observations]{The Cost of Limited Feedback in Sequential Testing with Expiring Observations}
 \author{Author details pending}
-\abstract{How much statistical evidence is lost when a monitor must schedule observations before it knows which ones will matter? We study passive binary observations that expire if left unmeasured. For a fixed decision tree, the reciprocal of a chronological fractional path cover is the sharp worst-case fraction of optimal log evidence retained under read and round limits. The same cover governs the worst-case increase in expected incident count at a fixed error threshold. The converse permits tests that use incomplete observations. For two batches we combine a chronological sweep with tree knapsack pricing. An exact certificate at depth eight gives a retained fraction of $7/128$ with ten reads in preorder. In a replay of HTTP incidents, the schedule library with higher mean completion under the observed route frequencies ranked lower under equal weighting. This reversal illustrates why a guarantee for rare paths and an estimate of average performance answer different design questions.}
+\abstract{How much statistical evidence is lost when a monitor must schedule observations before it knows which ones will matter? We study passive binary observations that expire if left unmeasured. For a fixed decision tree, the reciprocal of a chronological fractional path cover is the sharp worst-case fraction of optimal log evidence retained under read and round limits. The same cover governs the worst-case increase in expected incident count at a fixed error threshold. The converse permits tests that use incomplete observations. For two batches we combine a chronological sweep with tree knapsack pricing. An exact certificate at depth eight gives a retained fraction of $7/128$ with ten reads in preorder. In a controlled sequential test this fraction predicts a mean of 274.3 incidents to detection versus 15 with full feedback. In a replay of HTTP incidents, the schedule library with higher mean completion under the observed route frequencies ranked lower under equal weighting. This reversal illustrates why a guarantee for rare paths and an estimate of average performance answer different design questions.}
 \keywords{Sequential testing, fractional covers, column generation, adaptive queries, remote monitoring}
 \maketitle
 
 \section{Introduction}
 Consider a monitor that must reserve measurement times before a diagnostic result arrives. A measurement skipped at its scheduled time is never made. Even an unlimited buffer cannot reconstruct an unmeasured event. How many additional incidents must the monitor observe to obtain the evidence available to a fully adaptive policy?
 
-This question depends on the observation contract. If a worker can execute the policy locally, it can return just the selected outcome. If continuous collection is permitted, a short buffer can remove the deadline at the cost of acquiring every observation. We study the remaining case in which only the coordinator may branch and the collection budget applies before storage. A service accepting only prebooked measurements is a motivating interface. We have no evidence that a specific production system mandates these restrictions. Our experiments quantify the cost of imposing them.
+This question depends on the observation contract. If a worker can execute the policy locally, it can return just the selected outcome. If continuous collection is permitted, a short buffer can remove the deadline at the cost of acquiring every observation. We study the remaining case in which only the coordinator may branch and the collection budget applies before storage. Consider a third-party sampler that reserves time slots against an acquisition quota. The operator keeps a proprietary routing rule at the coordinator, so the sampler receives lists of slots but cannot select the next list. An unused slot expires and a speculative read consumes quota even if later discarded. This design scenario motivates the restrictions. The replays impose them experimentally.
 
 Consider a remote monitor that accepts a list of observation times and sends one reply after the last check. The next list can depend on that reply. A time that has already passed is unavailable. Two resources then matter separately. Each read consumes measurement capacity, and each round consumes an opportunity to use feedback. Collecting extra bits in the first round can be counterproductive if the reply arrives after another useful signal has expired.
 
@@ -164,6 +164,9 @@ this optimum has a simple form,
 \end{equation}
 Use A and B in Figure~\ref{fig:plans} with probability $z$ each. With the remaining probability read the union of paths 1 and 2 in one batch. Both A and B give those paths only one slot for feedback. The single batch compensates for the resulting misses. The four late paths each have seven slots in one of A or B. Supplementary Appendix G gives the matching upper bound. The formula concerns a minimum across paths. A schedule that completes more common paths can still have a lower minimum.
 
+\paragraph{Pricing over several deadlines.}
+For independent fresh delays at each boundary, let $V(v,B,r)$ denote the maximum weighted completion in a subtree reached on time with $B$ reads and $r$ batches. Try each first cut $t$ and allocation $c\le B$. In the first-batch knapsack, replace every frontier subtree rooted at slot $j>t$ by the zero-current-cost value $F_{j-t}V(j,B-c,r-1)$. Only the reached subtree spends the reserve. Maximize over cuts and allocations. Supplementary Appendix C gives the argument and complexity. This extends pricing for pruned schedules, without a closed-form solution of the master problem.
+
 \section{Compiling a monitor for finite logs}
 The archive study uses reliable reads ($s=1$). The later systems study varies reply loss explicitly.
 \subsection{Sampling complete paths}
@@ -191,6 +194,57 @@ The constraint fixes the mean tape by tape, so minimizing the second moment mini
 For example, take the highlighted route in Figure~\ref{fig:route} and suppose that only times 9 and 12 are timely. The HTTP fit assigns probabilities 0.3225, 0.3954 and 0.2821 to A, B and C, respectively. Plan B misses time 12. Its transcript nevertheless includes the timely response at 9. Its fitted score is 0.4268, while A and C return 1.4093 and 1.3355. The weighted average is one up to rounding. This identity holds for every tape, including those on which the selected retry fails. The offline companion lets readers change the bits and inspect the two requests and the resulting scores.
 
 \section{Evaluation}
+\subsection{How long until a switch?}
+We isolate the cost of waiting for a usable bit. In a depth-eight preorder tree with ten reads, let $Y$ be the selected binary outcome and $g=Y-1/3$. Across iid incidents we test $\Pr(Y=1)\le1/3$ against $2/3$. The reference follows each route. With one batch we sample a sibling pair uniformly, covering two of 128 paths. With two batches we use the certified cover, thinning any excess coverage. Thus each fixed tape has the same retention probability $\pi$ within a design. We simulate this induced observation law directly.
+
+Starting at one, multiply evidence by two for a retained success, by $1/2$ for a retained failure and by one otherwise. The mean factor under any null is at most one. Stop at 32. At the alternative the expected log increment is $\pi\log(2)/3$. In base two the walk reaches five without overshoot, so its expected duration is $15/\pi$ incidents. This tests the attainable time dilation in Corollary~1 and Theorem~2. The converse about optimal procedures on worst-case laws requires the proof, since another procedure might exploit partial answers here.
+
+\begin{table}[tb]
+\centering
+\caption{Simulation with 50,000 independent streams per row and law. Null crossings through 1,500 incidents and power through 300 are percentages. Alternative stopping times are uncensored.}
+\label{tab:stop}
+\begin{tabular}{lrrrrr}
+\toprule
+Design & $\pi$ & Null & Power & Mean & Predicted\\
+\midrule
+Reference & 1 & 3.154 & 100.00 & 14.95 & 15.00\\
+Two batches & $7/128$ & 3.114 & 67.56 & 274.85 & 274.29\\
+One batch & $2/128$ & 2.528 & 10.18 & 956.26 & 960.00\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\linewidth]{figures/stopping.pdf}
+\caption{Cumulative first crossings computed by propagating the surviving walk. A lower finite-horizon null crossing rate can reflect slower observation.}
+\label{fig:stop}
+\end{figure}
+
+At the null boundary the reference estimate in Table~\ref{tab:stop} exceeds the 3.125\% limit by 0.029 percentage points, below one Monte Carlo standard error (0.078 points). For an independent calculation we propagate live mass at each integer level up, down or in place with probabilities $\pi p,\pi(1-p),1-\pi$, absorbing at five, where $p=\Pr(Y=1)$. At 1,500 incidents the two-batch and one-batch powers reach 99.83\% and 83.15\% (Figure~\ref{fig:stop}). Supplementary Appendix E reports a separate sequential calibration study on monitoring traces. The archive and system experiments below address scoring and delivery costs separately.
+
+\subsection{When does deadline optimization beat frequency ordering?}
+We compare weighted completion for a single schedule under $F_k=\min(k/4,1)$ with $b=q+2$. A frequency heuristic tries each affordable complete prefix of levels, including the empty prefix. Within each still reachable subtree it packs paths in decreasing frequency, charging only new nodes and breaking ties by preorder. It takes the best prefix under the same deadline law. This two-batch baseline uses no optimization over irregular cuts.
+
+\begin{table}[tb]
+\centering
+\caption{Uniform path weights in preorder. The last column removes delivery delay while retaining chronological expiration. Entries are completion percentages.}
+\label{tab:price}
+\begin{tabular}{rrrrr}
+\toprule
+Depth & Greedy & Two batches & Three batches & Two, instant\\
+\midrule
+4 & 31.25 & 56.25 & 62.50 & 75.00\\
+6 & 7.81 & 17.19 & 28.52 & 21.88\\
+8 & 1.95 & 4.30 & 9.08 & 5.47\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At depth eight, allowing a third request more than doubles weighted completion (Table~\ref{tab:price}). The advantage disappears for weights proportional to $1/i$ on path $i=1,\ldots,2^{q-1}$. Greedy and both deadline optimizers tie at 55.19\%, 36.96\% and 27.61\% respectively across depths. Concentrating reads on the first sibling pair then suffices. These are pricing values for specified weights, distinct from guaranteed minima across paths.
+
+As a dependence check, draw one delay uniformly from one to four slots and reuse it throughout an incident. At depth eight the reoptimized three-batch value with uniform weights rises from 9.08\% to 9.38\%. Passing a tight first deadline now predicts timely delivery later. This comparison holds the marginal law fixed and does not model congestion across incidents (Supplementary Appendix C).
+
 \subsection{Data, splits and controls}
 We used public HTTP monitor records \citep{dualping2026} and the Seattle and PlanetLab round-trip time matrices \citep{zhu2017latency}. We form non-overlapping 16-sample blocks within each series and retain those starting with a missed target. The estimand is conditional on a complete block, so it excludes gaps that could themselves signal outages. On HTTP, readiness requires an HTTPS status of 200--399 within 1,000 ms. We split monitoring runs at gaps over eight minutes and at UTC midnight. We fitted the schedules on 12--25 November 2026 and evaluated them on 26 November--10 December 2026. For Seattle we split by time, and for the shorter PlanetLab series we split by source node. The thresholds and routing policy are modeled. The evaluator knows all 15 observations, while the monitor receives only requested bits. Supplementary Appendix D gives the filters and dates.
 
@@ -304,31 +358,29 @@ We fixed the next comparison before reading 126 subsequent HTTP windows. Both de
 
 On four worker guests we replayed the new windows in 16 matched blocks per design, retaining consecutive PlanetLab delays within each stream. Both designs requested 5.78 observations per attempt. The full library completed 1,567 of 2,048 attempts versus 1,281 for the optimized restriction (gain 13.96 percentage points, paired 95\% block interval 11.57--16.21). It missed fewer routes (271 versus 633) despite more expirations (210 versus 134). Complete rates were 37.30 and 30.72 per second. The interval conditions on repeated use of the 126 windows. Path 8 alone contributed 430 additional completions, offsetting a net loss of 144 elsewhere. Reweighting the observed rates equally over paths gives 44.48\% versus 54.34\% (post hoc, Supplementary Appendix G).
 
-\subsection{Which information should guide schedule selection?}
-We compared two signals available before the first request. First, we tailored the schedule to the destination's past route frequencies. In a later five-guest replay of 117 new HTTP windows, this reduced completion from 78.27\% to 76.51\% relative to a common schedule using the same full library. With destination information held fixed, extending the restricted library still raised completion from 61.67\% to 76.51\%.
-
-Second, we used the round-trip time (RTT) of the triggering miss when already logged. We replayed consecutive measurements on each directed link, using its own RTT at the last check of a batch as a proxy for feedback time. With a modeled slot equal to the readiness threshold, conditioning the full library on the trigger raised expected completion by 2.32 percentage points on PlanetLab and only 0.05 on Seattle. These archive calculations preserve the association between routing and delay. The spacing between checks is hypothetical. Supplementary Appendix G gives the controls and timing sensitivity.
+Destination-specific fitting reduced completion from 78.27\% to 76.51\% on 117 later windows. Conditioning on trigger latency in separate trace calculations gained 2.32 points on PlanetLab and 0.05 on Seattle. Supplementary Appendix G details these checks, including the use of consecutive link measurements.
 
 \section{Discussion}
 \paragraph{Choose the interface first.}
 The local and snapshot controls in Table~\ref{tab:rpc} are design alternatives. If policy delegation is permitted, local execution avoids the coordinator round trip. With inexpensive continuous acquisition, retention can be simpler still. The cover quantifies what is lost when neither permission is available.
 
 \paragraph{Choose the objective before choosing a schedule.}
-For a fixed path distribution, maximizing mean completion weights the path rates by their frequencies. A maximin lottery instead protects the least covered path. On the forward replay, holding within-path rates and the relative frequencies of the other paths fixed, the larger library wins only when the share of path 8 exceeds approximately 41.76\% (Supplementary Appendix G). This post hoc crossing is conditional on the measured delays. A floor calibrated under one delay law needs revalidation after a shift.
+For a fixed path distribution, maximizing mean completion weights the path rates by their frequencies. A maximin lottery instead protects the least covered path. On the forward replay, holding within-path rates and the relative frequencies of the other paths fixed, the larger library wins only when the share of path 8 exceeds approximately 41.76\% (Supplementary Appendix G). Allowing arbitrary reweighting instead, the smallest total variation distance to a tie is 0.1564 at fixed empirical path rates (Supplementary Appendix G). Neither calculation protects against a change in delays within routes. This post hoc crossing is conditional on the measured delays. A floor calibrated under one delay law needs revalidation after a shift.
 
 The converse in Theorem~2 constructs difficult incident laws. It does not say that incomplete transcripts are uninformative for a particular archive. A prefix can be predictive when outcomes share structure, even if the selected path rarely completes. For estimating an archive mean, validate the scoring rule and the schedule together. For a distribution-free evidence bound, use the cover under the stated observation model.
 
 A probe that changes queues or cache contents violates the passive model. A service that already stores all observations can eliminate expiration by allowing a single download. Our archive estimates concern readiness at a recorded instant. They cannot identify the effect of sending a retry or repair missing telemetry.
 
-Pricing avoids subset enumeration for two batches under independent loss. The general cover and transcript fitting remain expensive. Sequential bounds assume independent incidents from a stable law. The archives give no field estimate of stopping time. Correlated loss can invalidate Equation~\eqref{eq:loss}. The guests share a host. Both forward guest comparisons preserve local sequences of rescaled delays. These runs do not establish physical cluster scaling.
+The basic deadline recursion assumes independent feedback delays. A persistent congestion state can make the next delay depend on earlier successful requests and invalidate the recursion. The general cover and transcript fitting remain expensive. Sequential bounds assume independent incidents from a stable law. The archives give no field estimate of stopping time. Correlated loss can invalidate Equation~\eqref{eq:loss}. The guests share a host. Both forward guest comparisons preserve local sequences of rescaled delays. These runs do not establish physical cluster scaling.
 
 \section{Conclusions}
 For the stated passive model a chronological path cover determines the sharp worst-case evidence fraction. Reply loss changes which schedule attains the guarantee. With no expiration, one speculative read saved an exchange while preserving every decision. When observations expire, the timing distribution and the objective both matter. At the same calibrated floor, the larger library improved recovery on the observed mix of routes. Its advantage depended on the frequency of one route. A worker able to branch locally avoids the feedback constraint altogether.
 
 \section*{Declarations}
-\textbf{Data and code availability.} The references identify the monitoring and latency archives. The accompanying source includes the pricing solver, depth-eight certificate and checker. A permanent archive for the remaining replay artifacts is pending.
+\textbf{Data and code availability.} The references identify the monitoring and latency archives. The accompanying source includes the pricing solver, depth-eight certificate, checker and simulation script \texttt{timing\_study.py}. A permanent archive for the remaining replay artifacts is pending.
 \par\textbf{Human participants.} This analysis uses archived system measurements and simulated workflows. It includes no participant study.
-\par\textbf{Use of AI tools.} OpenAI Codex assisted with mathematical development, implementation, data analysis, vector diagrams and drafting. Author verification and the final disclosure are pending.
+\par\textbf{Use of AI tools.} The authors used OpenAI Codex to assist with mathematical arguments, software implementation, data analysis, figure preparation and drafting. The authors are responsible for the mathematical claims, reported results and final text.
+% Before submission, complete author verification and confirm the disclosure with all authors.
 % Complete names, affiliations, contributions, funding and competing interests before submission.
 \bibliography{references}
 \end{document}
