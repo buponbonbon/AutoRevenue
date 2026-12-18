@@ -11,3 +11,4 @@
 
 - P0 implements an offline scheduling pilot with four policies and seven development fixtures. See the [research plan and results](../research/README.md).
 - 2026-12-17: [Parallel replay](../research/INCIDENT_ENVELOPES.md) passed the internal development gate. Target: The Journal of Supercomputing. No submission, deployment or change to commercial status.
+- Applied Sciences working draft adds a retrospective access-order audit on the 192 evaluation traces. No journal submission.

@@ -1,0 +1,365 @@
+\documentclass[applsci,article,submit,pdftex,moreauthors]{Definitions/mdpi}
+\usepackage{xurl,placeins}
+\newcommand{\pp}{\,\text{pp}}
+\setlength{\emergencystretch}{2em}
+\firstpage{1}
+\pubvolume{1}
+\issuenum{1}
+\articlenumber{0}
+\pubyear{2026}
+\copyrightyear{2026}
+\datereceived{ }
+\daterevised{ }
+\dateaccepted{ }
+\datepublished{ }
+\hreflink{https://doi.org/}
+\Title{When Is Another Observation Worth Its Cost? Scheduling Retry Checks under Delayed Feedback}
+\TitleCitation{Scheduling Retry Checks under Delayed Feedback}
+\Author{Working draft --- author details pending}
+\AuthorNames{Author details pending}
+\AuthorCitation{Authors pending}
+\address{Affiliation pending}
+\corres{Correspondence pending}
+\abstract{A coordinator deciding whether to retry a task can request more observations in parallel or wait for a worker reply. Waiting can make the next observation unavailable. We derive the sharp worst-case fraction of log evidence retained under chronological observation budgets and give a pricing algorithm for two batches. In a replay of 126 HTTP windows on five Linux guests sharing one host, a larger schedule library completed 76.51\% of attempts versus 62.55\% for an optimized restriction. Equal weighting of eight routes reversed this ranking. We then examined the cost of worker diagnostics. Across 128 synthetic workflows, polling for admission refusals increased CPU use by 12.52\%. The one-sided 95\% upper bound on the reduction in within-workflow tail latency was 4.49\%. In a separate retrospective analysis of 192 traces, reading logs first reduced logical source accesses from 304 to 233 while preserving every binary rerouting recommendation at 20~ms. The preferred order depends on the relative cost of reading logs and progress counters. These findings distinguish the cost of reproducing a decision from the benefit of acting on it.}
+\keyword{distributed workflows; retry scheduling; monitoring; sequential testing; feedback delays}
+\setlength{\headheight}{20pt}
+\begin{document}
+\section{Introduction}
+A coordinator evaluating a retry policy needs the outcome at the instant selected by the policy's diagnostics. Polling one signal at a time lets the coordinator follow that route exactly. Across many concurrent incidents this requires repeated exchanges with workers. A worker that can execute the entire policy locally can instead return the answer in one reply. We study the more restrictive interface in which a worker accepts observation lists and the coordinator alone branches on results.
+
+Consider a remote monitor that accepts a list of observation times and sends one reply after the last check. The next list can depend on that reply. A time that has already passed is unavailable. Two resources then matter separately. Each read consumes measurement capacity, and each round consumes an opportunity to use feedback. Collecting extra bits in the first round can be counterproductive if the reply arrives after another useful signal has expired.
+
+Figure~\ref{fig:route} gives a running example. After a missed service target, each diagnostic directs a frozen controller to an earlier or later subtree. A slow response at time 1 followed by a timely response at 9 and a slow response at 10 selects the retry at 12. Four individual requests suffice. With two rounds, an auditor must schedule some observations before knowing whether they will matter. The controller is evaluated passively. Only the auditor's access to the recorded sequence changes.
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\linewidth]{figures/retry-route.pdf}
+\caption{A retry rule with time-ordered observations. Hexagons give diagnostic times and circles give possible retry times. A timely response (1) takes the upper branch. The highlighted replies $0,1,0$ select path $p_6$. The bit at time 12 determines its outcome.}
+\label{fig:route}
+\end{figure}
+
+Our central result links a scheduling problem to a statistical limit. For a fixed binary tree, the best minimum probability of observing the selected path equals the worst-case fraction of log evidence retained under the same budgets. Even a test that uses every incomplete observation cannot guarantee more. We derive a two-batch algorithm and test how the resulting schedules behave when replies are lost or delayed.
+
+\section{Related work}
+Communication models distinguish message latency from processor overhead, and concurrent services can suffer high tail latency \citep{culler1993logp,dean2013tail}. Our scheduling algorithm combines column generation and tree knapsack methods \citep{dantzig1960decomposition,cho1997tree}. At a chronological cut, skipped ancestors expire and each reachable subtree can use the full remaining budget.
+
+Randomized network inspection protects against strategic attacks \citep{dahan2017inspection}. With imperfect detectors, \citet{bahamondes2024inspection} use a zero-sum game and column generation to minimize expected undetected attacks. Our schedule lottery shares this maximin structure. \citet{alpay2026receipt} also relate decision trees to fractional covers for private identification under an expected follow-up budget. Our constraints apply on every route. We bound even the evidence obtained from incomplete paths. Related remote estimation work studies feedback and erasures under a mean-square error objective \citep{banawan2023timely}.
+
+Retry scopes and conditional retries have long been studied in service workflows \citep{eberle2009retry,zivkovic2013retries}. R$^3$DAO inserts diagnostics after a failure \citep{liu2026r3dao}, while BRACE budgets replanning calls \citep{liu2026brace}. Active feature acquisition studies the joint value of costly observations \citep{valancius2024aco,kobayashi2026measure}. Here both the retry policy and its alternative are fixed. We design an experiment for evaluating them before changing the deployed policy, a concern shared with high-confidence policy improvement \citep{thomas2015highconfidence}.
+
+Adaptivity gains occur in hypothesis testing, stochastic Boolean evaluation and property testing \citep{naghshvar2012gains,hellerstein2022gaps,canonne2017hierarchy,chen2017adaptivity}. Exponential gaps and address-based constructions have precedents. Limited-round stochastic cover trades feedback for expected acquisition cost \citep{ghuge2021cover}. Recent work optimizes the expected cost of a Boolean decision diagram \citep{zong2026cost} or the query count for a tree search with distributional predictions \citep{dinitz2026tree}. The huge-object model distinguishes information acquired within and across sampled strings \citep{goldreich2022huge,adar2023refining}. Query lower bounds also allow access to many independent inputs \citep{bassilakis2020many}. Our read limit renews on each incident, while the number of incidents is a statistical cost.
+
+Ordered search and semantic regular expressions provide close comparisons for round complexity \citep{branzei2020rounds,li2026rounds}. Xu studies approximate simulation of adaptive conditional-distribution queries \citep{xu2026conditional}. We require chronological access to one shared binary sequence. The simulator returns an exact transcript or an explicit erasure. The constraint that an unobserved bit expires changes which paths can be followed together, even if every path has the same length. Our use of sequential experiment design, log-optimal testing and reverse information projection builds on established results \citep{chernoff1959sequential,grunwald2024safe,larsson2024numeraire,saha2026constraints}.
+
+\section{Observation model and statistical cost}
+A tape $x$ records all binary responses available during one incident. The finite set of coordinates is totally ordered. A read is passive, and each policy's payoff is determined by that same tape. Let $g(x)$ be the candidate's payoff minus the incumbent's. For a retry with unit value and a constant fallback $c$, $g(x)=Y(x)-c$, where $Y$ is the selected retry bit. In a workflow the payoff can include downstream tasks unlocked by a verified result and work displaced by the retry. Supplementary Appendix A shows how two reads suffice for unbiased, range-preserving estimation with one diagnostic against a fixed incumbent, even when the contrast involves four bits. Mean estimation alone does not settle how long a switch takes.
+
+A strategy chooses a deterministic read tree $T$ at random before observing an incident. Write $T(x)$ for its transcript. Each batch is fixed before any of its answers arrive. Earlier incidents may inform subsequent designs. For sequential inference let the tapes be independent draws from a common law. The null consists of all laws $Q$ satisfying $\mathbb E_Q g\le0$. A nonnegative evidence factor $f(T,T(x))$ has expectation at most one under every null, averaging over the randomized design. Products of conditionally valid factors then cross $1/\alpha$ with probability at most $\alpha$ under the null.
+
+For tree class $\mathcal T$ and alternative $P$, let $C_{\mathcal T}$ be the largest expected log factor per incident. For a sign-changing contrast it equals
+\begin{equation}
+ C_{\mathcal T}(P,g)=\min_{Q:\mathbb E_Qg\le0}\ \max_{T\in\mathcal T}
+ D_{\rm KL}(P_T\Vert Q_T),
+ \label{eq:kl}
+\end{equation}
+where $P_T$ and $Q_T$ are transcript laws. For a fixed design distribution the likelihood ratio against the closest null attains the divergence. Exchanging the optimization over distributions and nulls gives the maximum over trees against a common null (Supplementary Appendices A and B). A different null for each tree could understate the information gained by varying the design.
+
+\section{How feedback changes the observation budget}
+\subsection{How many extra reads replace feedback?}
+\label{sec:frontier}
+Suppose that a monitor must commit to its remaining reads before their results are known. For example, it may submit a batch of checks to a remote service after receiving one local signal. Let $A_q$ allow at most $q$ chronological binary reads, each chosen using earlier responses. Let $B_{h,b}$ allow at most $h$ such reads followed by a single precommitted batch, with at most $b$ reads in total. The batch can depend on the prefix. Both classes permit randomization. Write $C_{\mathcal T}(P,g)$ for the optimal log growth in Equation~\eqref{eq:kl} with tree class $\mathcal T$.
+
+\textbf{Theorem 1 (sharp cost of early commitment).}
+For integers $0\le h<q\le b$, let $k=q-h$, $M=2^{k-1}$ and
+\begin{equation}
+ m=\max\left\{s\in\{1,\ldots,M\}:\,
+ \sum_{j=0}^{k-1}\left\lceil\frac{s}{2^j}\right\rceil\le b-h\right\}.
+ \label{eq:frontier}
+\end{equation}
+Over finite binary tapes, arbitrary laws $P$ and sign-changing contrasts $g$ with positive reference rate,
+\begin{equation}
+ \inf_{P,g}\frac{C_{B_{h,b}}(P,g)}{C_{A_q}(P,g)}=\frac{m}{M}.
+ \label{eq:sharp}
+\end{equation}
+Tape length is unrestricted. The bound applies to any such workflow contrast. Sharpness already holds in the limit for a single retry selected by a binary routing tree against a constant local fallback. It does not require every workflow to realize the extremal ratio.
+
+The construction simulates an arbitrary adaptive transcript with probability $m/M$ independent of the incident. Otherwise it reports an erasure and contributes factor one. The converse uses a service whose selected retry almost never fails under a competing null. To recognize a failure with certainty the monitor must observe the whole path selecting that retry. The proof in Supplementary Appendix C shows why recognizing these rare failures also limits the best log growth, including for monitors that use partial transcripts.
+
+\textbf{Corollary 1 (incident counts at fixed error).}
+Fix $0<\alpha<1$. Among procedures with probability at most $\alpha$ of ever switching under each null, require eventual switching with probability one at $P$. Let $N_{\mathcal T}$ be the infimum expected incident count at $P$, allowing unrestricted use of earlier incidents and a fresh design in $\mathcal T$ on each new incident. With iid tapes and $0<N_{A_q}<\infty$,
+\begin{equation}
+ \sup_{P,g}\frac{N_{B_{h,b}}}{N_{A_q}}=\frac{M}{m}.
+ \label{eq:incident}
+\end{equation}
+Power-one tests already have information lower bounds at fixed error \citep{agrawal2025power,sethi2026markov} and stopping-time limits as $\alpha$ decreases \citep{deep2026beyond}. Here the supremum compares two observation interfaces at the same fixed error. It ranges over the finite-tape problems of Theorem~1. The requirement of eventual detection excludes tests with a hard incident cap that may abstain forever.
+
+At equal read counts the guaranteed fraction is $2^{-(q-h-1)}$. Thus the address example in Supplementary Appendix A attains the worst possible loss at $h=0$ and $b=q$. For $q=3$ and no feedback, budgets of 3, 4, 5, 6 and 7 guarantee respectively $1/4,1/2,1/2,3/4$ and $1$. A fifth read cannot improve this worst-case guarantee. Allowing one initial response makes four reads sufficient for full preservation. These are per-incident guarantees for binary channels. A multi-valued response changes the comparison.
+
+
+\subsection{Several batches and the order of signals}
+Suppose instead that the operator may divide $b$ reads among at most $r$ batches, each chosen using all previous replies. Reads remain chronological. Even two trees with the same branching structure can now have different costs. A batch that reaches far into one branch may pass the time of an essential read on another.
+
+Fix a complete depth-$q$ reference tree $T$ with distinct coordinates in any chronological order consistent with ancestry. There are $2^{q-1}$ paths to its last query nodes. For a set $S$ of these paths, prune away all nodes outside their union. Call $S$ feasible if the pruned tree can always be followed within the two budgets. A batch must read a prefix of the remaining pruned tree in time order, since a skipped node on a required path expires. Its answers identify the subtree to follow or show that the route has left $S$. Supplementary Appendix C gives the recursion.
+
+\textbf{Theorem 2 (fractional path cover).}
+For $1\le r\le q\le b$ let $\mathcal B$ be the class of these multi-batch monitors. Define the fractional cover cost
+\begin{equation}
+ W(T)=\min_{w_S\ge0}\left\{\sum_{S}w_S:\;
+ \sum_{S\ni p} w_S\ge1\quad\text{for every path }p\right\},
+ \label{eq:cover}
+\end{equation}
+where $S$ ranges over feasible sets. With the same conditions on rates and counts as above,
+\begin{equation}
+ \inf_{P,g}\frac{C_{\mathcal B}}{C_{\{T\}}}=\frac{1}{W(T)},
+ \qquad
+ \sup_{P,g}\frac{N_{\mathcal B}}{N_{\{T\}}}=W(T).
+\end{equation}
+For comparison to the entire adaptive class $A_q$ over arbitrary finite tapes, replace $W(T)$ by its maximum over chronological orders.
+
+For any lottery $a$ on feasible sets, write $v(a)=\min_p\sum_{S\ni p}a_S$. Scaling a cover by its total weight gives $v(a)\ge1/W(T)$ for an optimal cover. Conversely $a/v(a)$ is a cover whenever $v(a)>0$. This standard normalization gives $\max_a v(a)=1/W(T)$. The statistical equalities require two further steps. For achievability, sample $S$ in proportion to its weight, follow the pruned tree and thin completed paths to equal retention probability. For the converse, turn the dual packing weights into a distribution over failed retries. Thus a combinatorial optimization with no fitted probabilities determines the sharp statistical guarantee.
+
+To see why partial transcripts cannot improve the worst-case guarantee, assign most null mass to successful tapes and a small fraction $\epsilon$ to tapes with exactly one failed terminal, selected according to the dual weights. An observed failure certifies that the selected retry failed only if every routing bit leading to it was also read. Otherwise some successful tape yields the same transcript. In the transcript divergence, the coefficient of $\epsilon$ is precisely the mass of failures that can be certified. A deterministic plan can certify only a feasible path set, whose normalized dual weight is at most $1/W(T)$. This gives the matching upper bound in the rare-failure limit. The stopped-divergence argument in Supplementary Appendix C transfers the same obstruction to expected incident counts.
+
+\textbf{Corollary 2 (full preservation).}
+Write $q=rd+t$ with $0\le t<r$. Across orders, the smallest and largest budgets needed for $W(T)=1$ are
+\begin{align*}
+ b_{\min}&=(r-t)(2^d-1)+t(2^{d+1}-1),\\
+ b_{\max}&=(r-1)+2^{q-r+1}-1.
+\end{align*}
+Reading level by level attains the first threshold. A preorder in which the whole left subtree precedes the right attains the second. In the worst order the simplest schedule is optimal for full preservation. It uses $r-1$ individual reads followed by a single batch.
+
+For $q=4$ and two batches, budgets of 4 through 8 give sharp retained fractions of $1/4,4/7,1,1,1$ in level order and $1/4,4/7,2/3,3/4,1$ in preorder. At six reads, level order permits three reads for the first two levels and three for the selected subtree. In preorder, even the best randomized monitor can require nearly 50\% more incidents than the reference. These are separate worst-case comparisons. The four-level replay below implements preorder. The comparison with level order uses the same tree in the mathematical model.
+
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\linewidth]{figures/cover-plan.pdf}
+\caption{A balanced two-batch cover of Figure~\ref{fig:route}. Draw one plan with equal probability. The first pair fixes when feedback arrives. A check mark means the plan recovers that complete path within six reads. Each path appears in two plans.}
+\label{fig:plans}
+\end{figure}
+
+Figure~\ref{fig:plans} shows the schedule behind the $2/3$ guarantee. Plans A and B both request times 1 and 2. If the first bit is zero, A requests times $9,10,11,12$ and B requests $9,13,14,15$. If it is one, the second bit selects either $3,4,5$ or $6,7,8$. Plan C instead requests 1 and 9, then $10,11,12$ or $13,14,15$ on the late branch. It cannot recover an early retry. Thus A misses $p_7,p_8$, B misses $p_5,p_6$ (including the highlighted path), and C covers all four late paths. This schedule requires at most six reads, although it often uses fewer.
+
+\section{Scheduling with unreliable replies}
+Let each requested batch return its entire answer independently with probability $s\in(0,1]$. A lost reply ends the incident and leaves previous replies visible. The reference tree has reliable feedback. This comparison measures both lost replies and restricted feedback.
+
+\textbf{Theorem 3 (independent reply loss).}
+Index columns by schedules $u$, distinguishing different batch boundaries for the same path set. Put $D_{pu}=s^j$ if $u$ covers $p$ in $j$ replies and zero otherwise. Replace the path constraints in Equation~\eqref{eq:cover} by $Dw\ge\mathbf{1}$ and denote the resulting cost by $W_s$. For the fixed tree of Theorem~2 the sharp rate fraction is $1/W_s$ and the sharp expected count ratio is $W_s$. In particular, for Figure~\ref{fig:route} with at most two batches and six reads,
+\begin{equation}
+ 1/W_s=\max\left\{s/4,\ s^2/(1+s),\ 2s^2/3\right\}.
+ \label{eq:loss}
+\end{equation}
+Randomized thinning equalizes retention just as in the reliable case. In the converse, a failed route can be certified only if the replies up to its last required bit survive. Appendix C of the supplement gives the dual certificate.
+
+Below $s=1/3$, choose one of four sibling pairs uniformly and read the union of its two paths in one request. Between $1/3$ and $1/2$, use B in Figure~\ref{fig:plans} with probability $1/(1+s)$ and otherwise request the pair B misses in a single batch. Above $1/2$ use the balanced cover. At a boundary either neighboring design is optimal. Batching more aggressively can therefore be optimal even though the first request then commits to only two of eight routes.
+
+\subsection{Finding schedules without enumerating path sets}
+The dual assigns nonnegative prices to paths. A pricing call finds the schedule of greatest price weighted by completion probability. For two batches, fix a first budget $c$ and sweep the last time available in the first batch. A node beyond that cut starts a subtree eligible for $b-c$ second reads. Only one such subtree is reached. An earlier internal node costs one first read and splits the remaining first budget between its children. An earlier terminal contributes its price times $s$, a later one its price times $s^2$. Updating ancestors as the cut moves takes $O(nqb^3)$ arithmetic operations per pricing call on $n$ nodes of depth $q$. The full optimization may require many calls.
+
+We cross-checked 576 pricing queries and 72 small cover programs against enumeration. At depth seven with nine reads, 153 iterations bounded the reliable fraction within $10^{-8}$ at 0.107143 in preorder. At depth ten (1,023 nodes) the median of five single pricing calls was 237 ms. Appendix C separates these timings from full optimization.
+
+\subsection{When does a second request still arrive in time?}
+A received reply may be too late to act on. Consider two batches without packet loss. The first starts on time. If it ends at slot $t$ and the remaining route needs a subtree rooted at slot $j$, the next request has $(j-t)\Delta$ time to arrive. Here $\Delta$ is the slot duration. Let $F_k$ be the probability that feedback and delivery of the next request together take at most $k\Delta$, independently of the incident and request contents. A late list is rejected in full. There is no deadline to report a bit once acquired.
+
+\textbf{Proposition 1 (timely recovery).}
+For the pruned two-batch schedules of Theorem~2, replace the column entries by one for first-batch completions, $F_{j-t}$ for second-batch completions and zero for uncovered paths. The reciprocal cover cost is the largest minimum probability of completing a path. In the four-level preorder with six reads write $u=F_1$. When
+\[
+u\le 1/2,\quad F_4\ge 1/2,\quad F_7=1,\quad
+(1-u)(u+F_2+2F_3)\le 2,
+\]
+this optimum has a simple form,
+\begin{equation}
+ z=\frac{1}{3-2u}.
+ \label{eq:timely}
+\end{equation}
+Use A and B in Figure~\ref{fig:plans} with probability $z$ each. With the remaining probability read the union of paths 1 and 2 in one batch. Both A and B give those paths only one slot for feedback. The single batch compensates for the resulting misses. The four late paths each have seven slots in one of A or B. Supplementary Appendix G gives the matching upper bound. The formula concerns a minimum across paths. A schedule that completes more common paths can still have a lower minimum.
+
+\section{Compiling a monitor for finite logs}
+The archive study uses reliable reads ($s=1$). The later systems study varies reply loss explicitly.
+\subsection{Sampling complete paths}
+The operational objective is estimating the readiness rate of the selected retries on a fixed archive. It does not require independent outages. Index the $n$ tapes by $i$ and draw a plan independently on each tape. Write $p_i$ for its path, $Y_i$ for its retry bit and $I_i$ for the indicator that the complete path was observed. A lottery with weights $a_s$ gives path $p$ inclusion probability $\pi_p=\sum_{s\ni p}a_s$. The complete path is only needed when $I_i=1$. All plans read the root, allowing a common prediction $m_i$ fitted from that bit alone. A difference estimator with inverse inclusion weights \citep{horvitz1952} uses
+\begin{equation}
+ Z_i=m_i+\frac{I_i}{\pi_{p_i}}(Y_i-m_i),\qquad
+ \mathrm{Var}(\bar Z\mid x_{1:n})=
+ \frac{1}{n^2}\sum_i (Y_i-m_i)^2(1/\pi_{p_i}-1).
+ \label{eq:design}
+\end{equation}
+On a missed path the correction is zero. Conditional on each tape, the expected correction is $Y_i-m_i$. The formula follows from independence of the plan draws. The resulting root mean squared error (RMSE) measures the uncertainty introduced by the logging policy alone.
+
+We enumerate feasible path sets and remove strict subsets for this objective, since expanding a set cannot reduce inclusion at a fixed cap. We minimize $\sum_p L_p/\pi_p$ over lottery weights, where $L_p$ is the sum of squared residuals on fitting tapes routed to $p$. This convex problem assigns more coverage where prediction residuals are large. We require $\pi_p\ge0.60$ for every path, trading some of the balanced design's worst-case protection for precision. This floor is a design choice. Nonuniform inclusion without thinning no longer gives the common retention probability in Theorem~2.
+
+\subsection{Using incomplete transcripts}
+Two plans can miss the same retry and still observe different evidence about it. After the primary comparison, we investigated whether these replies could reduce variance without changing any queries. For each plan $s$ and observable leaf $l$, choose a score $f_{sl}$. With fitted leaf probabilities $\widehat P_s(l)$, solve
+\begin{equation}
+ \min_f\sum_{s,l}a_s\widehat P_s(l) f_{sl}^2
+ \quad\text{subject to}\quad
+ \sum_s a_s f_{s,s(x)}=Y(x)\quad\text{for every }x .
+ \label{eq:scores}
+\end{equation}
+The constraint fixes the mean tape by tape, so minimizing the second moment minimizes fitted variance. The original scores are feasible. Any change to them lies in the null space of the constraint matrix and acts as a zero-mean control variate \citep{glynn2002}. A leaf can now contribute information even if the final retry is missing. These scores can be negative or exceed one. Clipping would generally introduce bias. We use them only to estimate an archive mean.
+
+For example, take the highlighted route in Figure~\ref{fig:route} and suppose that only times 9 and 12 are timely. The HTTP fit assigns probabilities 0.3225, 0.3954 and 0.2821 to A, B and C, respectively. Plan B misses time 12. Its transcript nevertheless includes the timely response at 9. Its fitted score is 0.4268, while A and C return 1.4093 and 1.3355. The weighted average is one up to rounding. This identity holds for every tape, including those on which the selected retry fails. The offline companion lets readers change the bits and inspect the two requests and the resulting scores.
+
+\section{Evaluation}
+\subsection{Data, splits and controls}
+We used public HTTP monitor records \citep{dualping2026} and the Seattle and PlanetLab round-trip time matrices \citep{zhu2017latency}. We form non-overlapping 16-sample blocks within each series and retain those starting with a missed target. The estimand is conditional on a complete block, so it excludes gaps that could themselves signal outages. On HTTP, readiness requires an HTTPS status of 200--399 within 1,000 ms. We split monitoring runs at gaps over eight minutes and at UTC midnight. We fitted the schedules on 12--25 November 2026 and evaluated them on 26 November--10 December 2026. For Seattle we split by time, and for the shorter PlanetLab series we split by source node. The thresholds and routing policy are modeled. The evaluator knows all 15 observations, while the monitor receives only requested bits. Supplementary Appendix D gives the filters and dates.
+
+\begin{table}[tb]
+\caption{Eligible windows and readiness of the retry selected by the four-level rule. Clusters are days on HTTP and source nodes on both latency panels.}
+\label{tab:pool}
+\centering
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Source & Fit & Evaluation & Clusters & Ready (\%)\\
+\midrule
+HTTP & 2,802 & 2,046 & 15 & 20.87\\
+Seattle & 128,471 & 135,981 & 99 & 24.97\\
+PlanetLab & 54,377 & 51,405 & 245 & 1.41\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:pool} shows the variation in baseline readiness. All primary arms have the same two-round, six-bit cap and use Equation~\eqref{eq:design}. The prefix controls read the root and then commit to a batch of at most five. One randomizes uniformly over maximal feasible path sets. The other fits the lottery with a minimum inclusion of $1/4$, giving it more room to concentrate on frequent paths. The two cover arms are the balanced lottery and the fitted design. Four individual requests recover every selected outcome exactly, at twice the round budget. These comparisons measure binary observations, not physical packets.
+
+Before computing the primary outcomes we recorded a practical target of at least 10\% lower HTTP RMSE for the fitted cover than the balanced cover, with no increase on either latency panel. The subsequent transcript scoring analysis retained the schedules, training splits and evaluation windows. We report paired percentile intervals from 10,000 resamples of cluster totals with the fit held fixed. They describe variation across recorded clusters. Shared endpoints and common time shocks can induce dependence across clusters.
+
+\subsection{Observation choice and scoring have different effects}
+\begin{table}[tb]
+\caption{RMSE in percentage points for the finite archive mean. The first three columns use the prespecified path score. The final three use exploratory transcript scores with identical reads. Lower is better within a column.}
+\label{tab:rmse}
+\centering
+\setlength{\tabcolsep}{4pt}\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+&\multicolumn{3}{c}{Path score}&\multicolumn{3}{c}{Transcript score}\\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Design&HTTP&Seattle&PlanetLab&HTTP&Seattle&PlanetLab\\
+\midrule
+Uniform prefix&0.8196&0.1108&0.0463&0.7508&0.0420&\textbf{0.0252}\\
+Fitted prefix&0.8011&0.0894&0.0447&0.7352&\textbf{0.0357}&0.0298\\
+Balanced cover&0.5795&0.0784&0.0327&0.5482&0.0552&0.0256\\
+Fitted cover&\textbf{0.5675}&\textbf{0.0716}&\textbf{0.0306}&\textbf{0.5304}&0.0420&0.0268\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The fitted cover reduced HTTP RMSE by 2.07\% relative to the balanced cover (paired 95\% interval 0.78--3.28\%). Reductions were 8.65\% on Seattle and 6.43\% on PlanetLab (Table~\ref{tab:rmse}). The primary comparison missed the 10\% target. The difference against the fitted prefix was larger at 29.16\%, 19.87\% and 31.51\%, respectively. On HTTP the fitted cover used 5.35 bits on average, compared with 5.28 for the balanced cover and 5.69 for the fitted prefix. A shared cap does not imply equal average cost.
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\linewidth]{figures/precision.pdf}
+\caption{Relative reduction in RMSE when the estimator uses incomplete logs. Each point compares a schedule with itself. Bars are paired 95\% cluster intervals conditional on the fit.}
+\label{fig:precision}
+\end{figure}
+
+Using partial transcripts reduced error on all twelve design--panel combinations. For the fitted cover the reductions were 6.54\%, 41.37\% and 12.35\% (Figure~\ref{fig:precision}). The ranking changed. The fitted prefix was most precise on Seattle, and the uniform prefix was most precise on PlanetLab. In the latter panel, 50,481 of 51,405 windows followed $p_8$. Recovering rare branches is essential to a worst-case guarantee, yet it may contribute little to precision when one path dominates and other observations predict the outcome. A cover optimized for complete-path scores need not be optimal once incomplete logs are used.
+
+On 116 earlier HTTP windows, rescoring with the frozen HTTP fit reduced RMSE from 1.947 to 1.723 points. A second vantage supplied only 18 windows and favored the rescored balanced cover (Supplementary Appendix D).
+
+\subsection{Concurrent TCP replay}
+We replayed the held-out windows with replacement on persistent loopback TCP streams. The coordinator enforces chronological order before issuing each request. Recorded observation times are logical. No wall-clock wait separates tape positions. The benchmark measures communication and scheduling overhead on one host. We added 1 ms at the worker per reply in the primary comparison. Each of 12 matched blocks assigned the same 4,096 incidents to each design in randomized design order, with four workers and 16 streams. We checked returned outcomes against the complete tapes outside the timer. Supplementary Appendix F reports resource use, scaling and injected failures.
+
+\begin{table}[tb]
+\caption{Median block results with 1 ms added per reply. Reads and application bytes are per attempt. The last column counts only complete correct outcomes per second. The last three designs relax the read cap or change the worker interface.}
+\label{tab:rpc}
+\centering
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Schedule & Reads & Bytes & p95 (ms) & Attempts/s & Complete/s\\
+\midrule
+Four singles & 4 & 92 & 5.72 & 2,988 & 2,988\\
+Three $(1+1+3)$ & 5 & 73 & 4.36 & 3,952 & 3,952\\
+Uniform prefix & 5.67 & 53.34 & 2.97 & 5,880 & 2,932\\
+Balanced cover & 5.62 & 53.05 & 2.95 & 5,903 & 3,964\\
+\midrule
+Two $(1+7)$ & 8 & 58 & 2.94 & 5,927 & 5,927\\
+Snapshot & 15 & 51 & 1.52 & 11,603 & 11,603\\
+Worker-local & 4 & 22 & 1.48 & 11,844 & 11,844\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+After two single reads, the next diagnostic and both possible retry bits fit in one batch. This costs one extra read and eliminates one exchange. With a common six-read cap, the median paired gain over four singles was 32.55\% (95\% block bootstrap interval 31.64--35.41\%). Both returned all 49,152 answers correctly. This cleared the prespecified 15\% target with a positive lower endpoint. Without deliberate delay the paired gain was 40.90\%. The balanced cover attempted many more incidents but completed only 67.09\% of them. Where users can delegate branching to a worker, worker-local evaluation gave the highest throughput (Table~\ref{tab:rpc}).
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\linewidth]{figures/systems.pdf}
+\caption{Reply loss changes the preferred schedule. Curves are the three terms of Equation~\eqref{eq:loss} divided by $s$ for visibility. Symbols show measured completion fractions divided by the configured $s$. Labels above the curves identify the maximizing design.}
+\label{fig:loss}
+\end{figure}
+
+In a secondary stress test the measured ordering agreed with the predicted switches at all three sampled survival levels (Figure~\ref{fig:loss}). At $s=0.4$ the mixture completed 11.43\% of incidents, versus 10.17\% for the single pair and 10.63\% for the balanced cover. Yet the single pair completed 926 outcomes per second against 787 for the mixture. When incidents are scarce the fraction matters. With a backlog the shorter plan can be preferable.
+
+In two earlier workflow studies (Supplementary Appendix E), verified-value gains of 0.048 and 0.011 percentage points missed a 0.10-point target. A separate controlled HTTP experiment gained 0.338 points with two calibration checks under irreversible recovery (Supplementary Appendix H). These studies measure verified output value. The deadline experiment below measures whether the monitor recovers a selected bit in time.
+
+\subsection{Deadline experiment on five Linux guests}
+We calibrated Proposition~1 on earlier Seattle delays. To compare distributions at a common scale, we set each panel's training median to 30 ms and capped delays at 120 ms. The primary slot duration was 20 ms. The resulting lottery uses A and B with probability 0.429 each and the first sibling pair with probability 0.142. Across 3,396,121 later Seattle delays the minimum path completion probability rose from 21.97\% to 42.49\% (paired difference 20.51 percentage points, 95\% source bootstrap interval 19.09--20.59). This cleared the five-point target with a positive lower endpoint. On 2,156,490 PlanetLab delays it rose from 22.88\% to 42.90\%. These are probabilities integrated over the empirical delay distributions.
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\linewidth]{figures/deadlines.pdf}
+\caption{Gain over the balanced lottery on the least protected path. Solid lines keep the schedule calibrated for 20 ms. Dashed lines show an exploratory recalibration on Seattle training delays at each spacing. Negative values favor the balanced lottery.}
+\label{fig:deadlines}
+\end{figure}
+
+The fixed lottery lost 17.01 points on Seattle at 80 ms (Figure~\ref{fig:deadlines}). With more slack, a one-batch reservation for the first two paths wastes the opportunity to cover other paths. Recalibration recovered much of this loss but still trailed the balanced lottery on PlanetLab at 80 ms.
+
+To test execution, we ran one coordinator and four worker virtual machines with separate Linux kernels and TCP stacks on one physical host. The worker checks the next request against its own clock and rejects expired lists. With Seattle delays and HTTP observations, three calls completed 66.80\% of attempts and four singles completed 35.89\%. The eight-read control reached 83.25\% and worker-local execution reached 100\%. With expiry disabled, increasing the worker count from one to four left three-call throughput nearly unchanged (94.13 versus 94.00 answers/s).
+
+The timed lottery completed 911 of 2,048 attempts (44.48\%), below the balanced lottery's 1,135 (55.42\%). Path 8 accounted for 1,288 attempts and its recovery fell from 62.4\% to 42.6\%. In a separate controlled replay with 256 attempts per path the lowest empirical recovery across paths was 38.28\% for the timed lottery and 17.58\% for the balanced lottery. The minimum and the overall completion fraction answer different operational questions. Appendix G gives the protocol and all controls.
+
+Can the monitor protect rare paths without sacrificing so many answers? After observing the reversal we maximized mean completion under the training path frequencies, requiring each path to retain at least 80\% of the best calibrated minimum. In a new paired guest run on the same tickets this design completed 70.31\% of attempts versus 53.27\% for the balanced lottery (difference 17.04 points, block interval 15.14--18.99). Its median p95 latency increased from 363 to 380 ms. This is exploratory. Maximizing the fitted mean without a floor would abandon two paths entirely. Appendix G reports the trade-off and a short check on two subsequent dates.
+
+\subsection{Does the larger library help against an optimized alternative?}
+We fixed the next comparison before reading 126 subsequent HTTP windows. Both designs optimize the same fitted mean with the same coverage floor. The restricted library contains A, B, C and four one-batch pairs. The full library can also read only the root first and later cover path 8 jointly with either path 5 or path 6. The restricted library must sacrifice more occurrences of path 8 to preserve those two paths.
+
+On four worker guests we replayed the new windows in 16 matched blocks per design, retaining consecutive PlanetLab delays within each stream. Both designs requested 5.78 observations per attempt. The full library completed 1,567 of 2,048 attempts versus 1,281 for the optimized restriction (gain 13.96 percentage points, paired 95\% block interval 11.57--16.21). It missed fewer routes (271 versus 633) despite more expirations (210 versus 134). Complete rates were 37.30 and 30.72 per second. The interval conditions on repeated use of the 126 windows. Path 8 alone contributed 430 additional completions, offsetting a net loss of 144 elsewhere. Reweighting the observed rates equally over paths gives 44.48\% versus 54.34\% (post hoc, Supplementary Appendix G).
+
+\subsection{Which information should guide schedule selection?}
+We compared two signals available before the first request. First, we tailored the schedule to the destination's past route frequencies. In a later five-guest replay of 117 new HTTP windows, this reduced completion from 78.27\% to 76.51\% relative to a common schedule using the same full library. With destination information held fixed, extending the restricted library still raised completion from 61.67\% to 76.51\%.
+
+Second, we used the round-trip time (RTT) of the triggering miss when already logged. We replayed consecutive measurements on each directed link, using its own RTT at the last check of a batch as a proxy for feedback time. With a modeled slot equal to the readiness threshold, conditioning the full library on the trigger raised expected completion by 2.32 percentage points on PlanetLab and only 0.05 on Seattle. These archive calculations preserve the association between routing and delay. The spacing between checks is hypothetical. Supplementary Appendix G gives the controls and timing sensitivity.
+
+\subsection{When does a diagnostic justify its cost?}
+A completed observation has operational value only if acting on it improves the outcome enough to justify its cost. We therefore examined two separate questions using local CPU workers. Both studies used synthetic tasks. Neither directly estimates the runtime effect of the preceding HTTP schedules.
+
+\paragraph{Workflow latency.}
+We ran 8,192 trials across 128 new directed acyclic graphs (DAGs) from four families. A factorial design crossed task ordering with polling for admission refusals. Holding critical-path scheduling and retries fixed, we compared polling enabled versus disabled. We averaged the log ratios of within-DAG failure P95 times and transformed the mean back to a percentage reduction. Each P95 was the maximum of eight failure runs. The estimated reduction was 0.32\% (two-sided 95\% interval $[-4.86,5.25]$\%). The prespecified one-sided 95\% upper bound of 4.49\% excluded a 5\% benefit under this design. Total CPU use rose 12.52\% ($[10.76,14.44]$\%).
+
+\paragraph{Recommendation errors.}
+In a separate offline replay at 20~ms, a rule combining repeated log warnings and stalled progress made 3 errors on 192 evaluation traces. A simple OR rule made 45, while progress alone with DAG context made 5. Against the latter, the error difference was $-1.04$ percentage points (paired 95\% interval $[-2.60,0.00]$). This missed the five-point target. The reference label itself used DAG slack. No task was rerouted. Supplementary Appendix H details the controls.
+
+\subsection{Which source should the monitor read first?}
+Multisource troubleshooting already combines logs and measurements \cite{eadro23}. Separating evidence retrieval from diagnosis is also central to EviRCA \cite{evirca26}. Our narrower question is how many source reads a frozen recommendation requires once the graph is known. We use short-circuit evaluation on stored data. Both sources remain available at the same timestamp.
+
+At 20~ms, 40 of 192 traces fail the urgency condition. Reading both sources for the other 152 costs 304 lookups. Starting with logs eliminates 71 progress reads, whereas starting with progress eliminates 51 log reads. For positive per-read costs $c_L$ and $c_P$, prefer logs first exactly when
+\[
+152c_L+81c_P < 101c_L+152c_P
+\quad\Longleftrightarrow\quad c_L/c_P < 71/51.
+\]
+At equal costs, logs first saves 23.36\% against the graph-filtered baseline. At 10~ms progress first instead costs 231 reads versus 239. The preferred order can change even with fixed prices. This exploratory comparison preserves the binary decision, including its errors. It assumes serial access to stored observations and excludes collection and round-trip costs. Appendix H gives the stopping conditions.
+
+\section{Discussion}
+For an operator, the two studies separate the cost of obtaining a signal from its value for a decision. A progress counter already available at the worker is a useful baseline before adding log collection. The small difference against that baseline leaves the value of collecting both sources unresolved.
+
+If every route must be observed, the relevant read cost is the full-coverage threshold, provided feedback arrives on time. For archive means, the gain from using partial transcripts can exceed that from changing schedules. For live monitoring, the operator must decide how much coverage to reserve for infrequent routes.
+
+A probe that changes queues or cache contents violates the passive model. A service that already stores all observations can eliminate expiration by allowing a single download. Our archive estimates concern readiness at a recorded instant. They cannot identify the effect of sending a retry or repair missing telemetry.
+
+Pricing avoids subset enumeration for two batches under independent loss. The general cover and transcript fitting remain expensive. Sequential bounds assume independent incidents from a stable law. The archives give no field estimate of stopping time. Correlated loss can invalidate Equation~\eqref{eq:loss}. The guests share a host. Both forward guest comparisons preserve local sequences of rescaled delays. These runs do not establish physical cluster scaling.
+
+\section{Conclusions}
+For the stated passive model a chronological path cover determines the sharp worst-case evidence fraction. Reply loss changes which schedule attains the guarantee. With no expiration, one speculative read saved an exchange while preserving every decision. When observations expire, the timing distribution and the objective both matter. At the same calibrated floor, the larger library improved recovery on the observed mix of routes. Its advantage depended on the frequency of one route. A worker able to branch locally avoids the feedback constraint altogether.
+
+\supplementary{The supplementary file contains proofs, experimental protocols, sensitivity analyses and the diagnostic replay in Appendices A--H.}
+\authorcontributions{Pending author confirmation.}
+\funding{Pending author confirmation.}
+\institutionalreview{No human or animal experiments were performed.}
+\informedconsent{Not applicable.}
+\conflictsofinterest{Pending author confirmation.}
+
+\dataavailability{The public monitoring and latency archives are pinned in the references. The research artifact includes the compiler, fitted schedules, numerical witnesses, guest image builder, per-block measurements and evaluation code. The workflow protocols, archived measurements and offline replay interface are identified by revision \texttt{0e46d6e} of \url{https://github.com/buponbonbon/AutoRevenue}. The HTTP study uses a separate research branch. An archival release identifier is pending.}
+\par\textbf{Human participants.} This analysis uses archived system measurements and simulated workflows. It includes no participant study.
+\par\textbf{Use of AI tools.} OpenAI Codex assisted with mathematical development, implementation, data analysis, vector diagrams and drafting. Author verification and the final disclosure are pending.
+% Complete names, affiliations, contributions, funding and competing interests before submission.
+\reftitle{References}\bibliography{references}
+\end{document}
