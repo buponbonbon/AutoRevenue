@@ -25,3 +25,23 @@ B is both raw streams, L and P request one first, S packs two independent two-bi
 ### Prior work and scope
 
 The targeted supplementary screen matched 21 title-pattern records in the 2011–2026 mirror above using alternatives functional compression, coding for computing, distributed function computation, predicate ordering, stochastic Boolean function evaluation, distributed scalar quantization for computing and communication complexity of simultaneous messages. Selected abstracts only. [Malak](https://arxiv.org/abs/2204.11927) uses characteristic graphs to distinguish inputs. [Rezwan et al.](https://arxiv.org/abs/2210.14819) already use functional compression for distributed control. [Zong et al.](https://arxiv.org/abs/2606.24672) optimize acquisition in Boolean evaluation. Treat the distinct-row proof as an application of established principles. The precise width change concerns a specific missing-data rule, full Cartesian support, a known urgent task and zero-error separate deterministic encoders. It excludes correlated support, average-length coding, free availability flags and interaction. It concerns the binary recommendation alone. No claim of first discovery.
+
+## Admission integrity and workflow completion
+
+See [internal criteria](INTEGRITY.md). From the repository root with Python and NumPy run:
+
+    python -m research.integrity_summary
+    python -m research.integrity_summary --extension
+
+To collect new timings in empty paths run:
+
+    python -m research.integrity /tmp/first.jsonl
+    python -m research.integrity --extension /tmp/second.jsonl
+
+Archives integrity.jsonl.gz and extension.jsonl.gz contain the original timings. Replacing archives in a disposable clone with gzipped new files changes timing statistics. Real subprocesses run local synthetic tasks. No hosts are probed. Source admission is known without dispatching a job only inside the worker. Refusal hints are untrusted. Outcomes are checked against precomputed hashes before dependent work is released.
+
+The benchmark reuses the signal_confirm engine with separate graph IDs, a fast terminal path and synthetic hint perturbations. No helper has an external target. The worker can refuse work before running it. The comparator intentionally learns of rejection after an unsuccessful attempt and 5–8 ms delay. There is no claim of superiority to a native immediate rejection mechanism. A worker that cannot report refusal before execution is outside this model.
+
+### Scope of security claims
+
+A targeted title screen of the same arXiv mirror included unreliable failure detection, false data injection and scheduling. [The Impact Failure Detector](https://arxiv.org/abs/1404.6415) studies trust in groups of processes. [Xu and Xiong](https://arxiv.org/abs/2110.07378) study manipulation of a scheduler in remote estimation. Only the abstracts were checked. Neither robustness to unreliable observations nor fail-fast admission is claimed as new. This study separates advisory messages from trusted terminal outcomes. It tests a single faulty hint channel, no compromised worker and no adversarial code. No authentication or intrusion detection was evaluated.

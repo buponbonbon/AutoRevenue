@@ -721,5 +721,30 @@ Joint bit &349 / 332&0.877 / 1.613&0.665 / 0.882\\\bottomrule
 
 For Table~\ref{tab:transport} we warmed each method once and randomized order within 100 cycles per batch. P95 is the 95th ordered duration. The separate scheme passed the locked thresholds against each raw strategy in both sets (10\% fewer bytes, 5\% lower P95 and at most 3\% CPU increase). The follow-up counter baseline computes both summaries in one evidence pass, sending log presence, wait count, sample count and stall status. Separate encoding calls the extractor twice. The CPU contrast therefore includes implementation differences. Timings describe repeated execution of fixed batches. They neither establish a speed advantage over compact alternatives nor measure a workflow intervention.
 
+\subsection{Trusted admission and untrusted advice}
+An admission hint can influence availability even if it cannot change the result of a task. We used two local CPU processes, four graph families, 32--48 tasks per graph and two assignments of the affected lane. Each block randomized four policies. All prioritized retries and then the longest remaining path. The controller released children only after checking a digest against a precomputed reference. A terminal refusal closed that lane and put its task back in the ready set. Hints alone could only defer dispatch.
+
+We crossed polling with the point at which a worker reports rejected work. In the delayed condition, a rejected attempt consumed its hash computation and an imposed 5--8~ms delay. In the immediate condition a trusted worker returned the refusal before hashing. Both charged the attempted task against the rejection budget. This comparison requires an admission decision available before work starts. A failure revealed only during execution cannot benefit from this mechanism.
+
+We used onset times of 5 and 17~ms for early and late refusals. In separate stress cases a healthy lane falsely signaled refusal from 5~ms onward, or an early refusal was hidden or timestamped 10~ms in the past. The controller ignored reports older than 6~ms. Perturbations were confined to the advisory field of a synthetic worker. Both the admission decision and terminal result remained trusted.
+
+The pilot used 32 graphs (1,536 executions). Without polling, immediate refusal reduced the pooled failure P95 by an estimated 26.45\% against terminal only and 16.00\% against periodic hints. The respective paired 95\% intervals were $[-3.78,49.60]$\% and $[-15.32,51.70]$\%. Both missed the positive lower-bound criterion. We locked a larger repetition on 128 disjoint graphs (6,144 executions) before collecting further data. Table~\ref{tab:integrity} reports this repetition alone.
+
+\begin{table}[ht]
+\caption{Nearest-rank workflow P95 in ms on one host. False denotes a false refusal on a healthy lane. Pool includes every early and late trial, even if completion preceded fault onset.}\label{tab:integrity}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrrrrr}\toprule
+Policy & Healthy & Early & Late & False & Hidden & Stale & Pool\\\midrule
+Terminal only & 12.40 & 19.34 & 11.67 & 12.54 & 19.89 & 19.69 & 17.93\\
+Periodic hints & 12.87 & 19.44 & 12.16 & 14.50 & 19.32 & 19.88 & 17.53\\
+Immediate refusal & 12.51 & 15.14 & 11.96 & 12.68 & 14.69 & 15.51 & 14.19\\
+Immediate with hints & 12.74 & 15.49 & 12.13 & 14.15 & 15.21 & 15.59 & 14.63\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The comparison uses the ratio of pooled quantiles, distinct from the average log ratio in the earlier confirmation study. We resampled graphs within families 10,000 times and retained both assignments and all arms together. A positive lower bound and at least 5\% estimated reduction against each original policy were required. Point increases in healthy P95 and total CPU across all scenarios had to remain below or equal to 3\%. No security conclusion follows from a timing difference alone. In particular, simultaneous false signals on both lanes could prevent dispatch indefinitely without a separate liveness rule.
+
 \reftitle{References}\bibliography{references}
 \end{document}
