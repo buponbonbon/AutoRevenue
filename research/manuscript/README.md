@@ -1,11 +1,11 @@
-# The Cost of Limited Feedback in Sequential Testing with Expiring Observations
+# When Depth Beats Breadth in Expiring Sequential Testing
 
 **Target Journal:** *Computing* (Springer, Journal ID 607, single-blind review)  
 **Author:** Tran An Khang — FPT University, Vietnam (`khangtase201860@fpt.edu.vn`)
 
 ## Manuscript Files
-- `main.tex` / `main.pdf`: Main manuscript formatted with `sn-jnl.cls` (`pdflatex,sn-basic,Numbered`) and `sn-basic.bst`.
-- `supplementary.tex` / `supplementary.pdf`: Supplementary Information (Appendices A–G, complete proofs, extended sensitivity checks, and empirical protocols).
+- `main.tex` / `main.pdf`: 19-page main manuscript formatted with `sn-jnl.cls` (`pdflatex,sn-basic,Numbered`) and `sn-basic.bst`. Uses `\graphicspath{{./}{figures/}}` so it compiles with zero errors both in this repository layout and when uploaded flat to Overleaf or Springer Editorial Manager.
+- `supplementary.tex` / `supplementary.pdf`: 38-page Supplementary Information (Appendices A–G, Figures S1–S6, Tables S1–S12, complete proofs, extended sensitivity checks, and empirical protocols).
 - `references.bib`: Verified bibliography (published venues and DOIs updated; UTF-8/T1 diacritics checked).
 - `figures/`: Vector PDF figures (`retry-route.pdf`, `cover-plan.pdf`, `reversal.pdf`, `stopping.pdf`, `multibatch.pdf`, `precision.pdf`, `systems.pdf`, `deadlines.pdf`, `frontier.pdf`, `monitoring.pdf`, `routes.pdf`).
 - `offline_companion.html`: Zero-dependency interactive HTML verifier for the four-level preorder tree (Figure 1), Plans A/B/C, deadline slack, balanced Horvitz–Thompson scores, and the Section 6.2 HTTP transcript-scoring worked example.
@@ -37,7 +37,7 @@ Run from `research/manuscript/` with Python 3.10+, `numpy`, `scipy`, `sympy`, an
    python timing_study.py
    ```
 
-5. **Regenerate new vector figures (`figures/reversal.pdf`, `figures/multibatch.pdf`):**
+5. **Regenerate redesigned vector figures (`retry-route.pdf`, `cover-plan.pdf`, `reversal.pdf`, `multibatch.pdf`, `frontier.pdf`):**
    ```bash
    python generate_figures.py
    ```
