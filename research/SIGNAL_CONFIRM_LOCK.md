@@ -1,0 +1,17 @@
+# AS-CONFIRM-01: Xác nhận lợi ích có ý nghĩa hay chưa xác định?
+
+Đây là một phép kiểm định mới cho luận điểm ứng dụng hẹp, không chạy lại hoặc chỉnh v1. PR #9 chỉ dùng để ước lượng độ biến thiên trước phép thử. J90/J120 vẫn niêm phong. Không thay [tiêu chí merge/bản thảo](APPLIED_SCIENCES_PROTOCOL.md).
+
+## Câu hỏi, mẫu và đối chứng khóa trước
+Có thể loại trừ lợi ích P95 lỗi trung bình theo nhóm từ 5% trở lên của thông báo từ chối còn mới, trong thiết kế cục bộ này, sau khi giữ cố định chính sách xếp lịch đã chốt không?
+
+128 nhóm DAG tổng hợp **mới**; bốn họ (fork-join phân tầng, phân nhánh nhiều bước, hợp nhất chuỗi, DAG không đều), 32–48 tác vụ/DAG, seed 20261223; bốn cấu hình khỏe, chậm nhưng vẫn nhận việc, từ chối sớm và từ chối muộn; bốn lượt lặp/cấu hình; bốn nhánh xáo có seed trong mỗi khối (8.192 hàng). Hai worker process CPU tái sử dụng; xác minh digest và phụ thuộc; không thực thi payload hoặc probe máy ngoài. Lỗi nhập việc thi hành trong process. Không sửa nghiệm thức khi đang chạy.
+
+Bố trí 2×2: (i) không detector hoặc detector kiểm tra cổng nhận việc cục bộ mỗi 1,5 ms + jitter nhóm; (ii) xếp hàng theo ID hoặc ưu tiên đuôi DAG dài và retry. Nhánh **critical-on** đối chiếu chính với **critical-off** (cùng chính sách, detector thật sự tắt), **simple-on** là chính sách đơn giản nhận cùng loại tín hiệu, **simple-off** là đối chứng thứ tư. Dùng chung giao thức tín hiệu ở hai nhánh on; không giả định timestamp giống nhau. Tín hiệu là lần gọi cổng trả về từ chối với tuổi ≤6 ms. Chỉ trì hoãn gán khi có từ chối còn mới; không hoàn ngân sách hay đóng miền trước terminal. Không dùng nhãn kịch bản/onset làm đặc trưng. Ghi CPU của detector và chi phí điều phối, toàn bộ trường hợp tín hiệu thiếu/sai, onset/terminal, nhãn thật chỉ dùng hậu kiểm.
+
+## Ước lượng và độ chính xác trước khi chạy
+Mỗi DAG: P95 nearest-rank trên tám lượt lỗi mỗi nhánh, lấy log tỷ số critical-on/critical-off. Endpoint chính: 100 × (1−exp(trung bình log tỷ số theo nhóm cùng trọng số)), lợi ích dương là nhanh hơn. Với tám lượt, P95 nhóm tương đương max, nhạy với nhiễu; báo pooled P95 thông thường và theo họ như bổ trợ, không thay endpoint. Bootstrap ghép cặp 10.000 lần theo nhóm phân tầng bốn họ; lấy cận trên một phía 95% (percentile thứ 95). **Loại trừ ≥5%** chỉ nếu cận trên <5%; **có bằng chứng vượt 5%** chỉ nếu cận dưới một phía >5%; các tình huống còn lại **chưa phân giải ở mốc 5%**. Báo hai phía 95% và điểm cho minh bạch. Không đọc kết quả giữa chừng; N cố định, không thêm hàng sau đo.
+
+Kiểm tra kế hoạch từ thông tin có sẵn: SD thay đổi P95 theo nhóm của forced/off PR #9 là 21,20 điểm %. Dùng 22 điểm % làm giả định làm tròn bảo thủ, công thức xấp xỉ chuẩn một phía (z=1,645+0,842) cho công suất 80% khi lợi ích thật 0 và ngưỡng 5% cần 120 nhóm; chọn 128 để cân bằng bốn họ. Đây là giả định chuyển từ pilot, không đảm bảo khoảng thực tế. SD khỏe và CPU trong lịch sử khoảng 50,00 và 11,89 điểm %, nên không tuyên bố thiết kế đủ lực cho toàn bộ cổng +3%. Báo cận trên ghép cặp 95% của mức tăng P95 không lỗi (gồm slow) và CPU worker+probe+điều phối; chỉ coi guardrail đạt nếu cận trên ≤+3%. Báo nhầm/bỏ sót và ca kết thúc trước mốc +8/+20 ms; ghi dữ liệu theo worker bị tác động và worker lành. Phân tích baseline cùng tín hiệu và detector-off thứ hai là phụ, không chọn lại baseline chính theo kết quả.
+
+Không tự chấm tăng điểm, không mở holdout hoặc gửi bài. Kết quả âm đủ hẹp chỉ có giá trị trong phạm vi bố trí này; kết quả không phân giải không phải bằng chứng tương đương. Xác nhận điều kiện thử nghiệm không thay cổng merge chính thức.
