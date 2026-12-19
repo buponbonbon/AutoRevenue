@@ -503,6 +503,8 @@ def make_frontier_figure() -> None:
 
 def make_reversal_figure() -> None:
     cert = json.loads(Path("crossover_d4_q8.json").read_text())
+    bridge_path = Path("spine_bridge_results.json")
+    bridge = json.loads(bridge_path.read_text()) if bridge_path.exists() else None
 
     deltas = np.arange(0, 65)
     k_pre = np.array([orv.k_preorder(int(d)) for d in deltas], dtype=float)
@@ -515,18 +517,27 @@ def make_reversal_figure() -> None:
     for q in qs_lp:
         m = 1 << (q - 1)
         if q < 8:
-            rp = cp.solve(cp.tree(q, "preorder"), q + 4, 1.0, limit=600)
+            if bridge is not None and str(q) in bridge["base_covers"]:
+                pre_lp.append(bridge["base_covers"][str(q)]["M_over_W_certified"])
+            else:
+                rp = cp.solve(cp.tree(q, "preorder"), q + 4, 1.0, limit=600)
+                pre_lp.append(rp["lower"] * m)
             rl = cp.solve(cp.tree(q, "level"), q + 4, 1.0, limit=600)
-            pre_lp.append(rp["lower"] * m)
             lvl_lp.append(min(13.0, rl["lower"] * m))
         else:
             pre_lp.append(cert["preorder_primal_M_over_W"])
             lvl_lp.append(13.0)
 
     qs_spine = list(range(4, 41))
-    spine_vals = [float(orv.shifted_spine_lower_bound(q, 4)) for q in qs_spine]
+    spine_pure = [float(orv.shifted_spine_lower_bound(q, 4)) for q in qs_spine]
+    qs_hyb = list(range(8, 41))
+    spine_hyb = (
+        [bridge["depth_curve"][str(q)]["hybrid_M_over_W"] for q in qs_hyb]
+        if bridge is not None
+        else None
+    )
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.1, 2.70), layout="constrained")
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.1, 2.75), layout="constrained")
 
     ax1.axhline(1.0, color=SLATE_MID, lw=0.8, ls="--")
     ax1.axhline(2.0, color=TEAL_DARK, lw=0.8, ls=":", alpha=0.85)
@@ -554,24 +565,34 @@ def make_reversal_figure() -> None:
     ax1.set_title(r"$\mathbf{a}$  Order reversal across read surplus", loc="left")
 
     ax2.axhline(16.0, color=TEAL_DARK, lw=0.8, ls=":", alpha=0.85)
-    ax2.axhline(13.0, color=RUST, lw=0.95, ls="--", alpha=0.85, label=r"Level-order ceiling $K_{\mathrm{lvl}}(4)=13$")
-    ax2.plot(qs_lp, lvl_lp, color=RUST, marker="s", ms=4.2, lw=1.3, label="Level order (exact LP)")
-    ax2.plot(qs_lp, pre_lp, color=TEAL_DARK, marker="o", ms=4.4, lw=1.6, label="Preorder (exact LP)")
-    ax2.plot(qs_spine, spine_vals, color=GREEN, lw=1.45, ls="-.", label=r"Preorder shifted-spine ($O(q)$)")
-    ax2.scatter([8], [pre_lp[-1]], color=TEAL_DARK, edgecolor="white", s=46, zorder=6)
+    ax2.axhline(13.0, color=RUST, lw=0.95, ls="--", alpha=0.85, label=r"Level ceiling $K_{\mathrm{lvl}}(4)=13$")
+    ax2.plot(qs_lp, lvl_lp, color=RUST, marker="s", ms=4.0, lw=1.25, label="Level order (exact LP)")
+    ax2.plot(qs_lp, pre_lp, color=TEAL_DARK, marker="o", ms=4.2, lw=1.55, label="Preorder (exact LP)")
+    if spine_hyb is not None:
+        ax2.plot(qs_hyb, spine_hyb, color=GREEN, lw=1.65, ls="-", label=r"Shifted-spine ($O(q)$, base $d\!\leq\!8$)")
+        q16_val = bridge["depth_curve"]["16"]["hybrid_M_over_W"]
+        ax2.scatter([16], [q16_val], color=GREEN, edgecolor="white", s=44, zorder=6)
+        ax2.annotate(
+            f"$q=16$: {q16_val:.2f} (+9.6%)",
+            xy=(16, q16_val), xytext=(15.5, 15.38),
+            arrowprops=dict(arrowstyle="->", lw=0.75, color=GREEN),
+            fontsize=7.0, color=GREEN, fontweight="bold",
+        )
+    ax2.plot(qs_spine, spine_pure, color=SLATE_MID, lw=1.2, ls="-.", label=r"Shifted-spine ($O(q)$, unseeded)")
+    ax2.scatter([8], [pre_lp[-1]], color=TEAL_DARK, edgecolor="white", s=44, zorder=6)
     ax2.annotate(
         f"$q=8$: {pre_lp[-1]:.2f} > 13",
-        xy=(8, pre_lp[-1]), xytext=(12, 14.35),
+        xy=(8, pre_lp[-1]), xytext=(4.1, 14.55),
         arrowprops=dict(arrowstyle="->", lw=0.75, color=TEAL_DARK),
-        fontsize=7.3, color=TEAL_DARK, fontweight="bold",
+        fontsize=7.0, color=TEAL_DARK, fontweight="bold",
     )
-    ax2.text(39.5, 16.15, r"$K_{\mathrm{pre}}(4)=16$", ha="right", va="bottom", fontsize=7.3, color=TEAL_DARK)
+    ax2.text(39.5, 16.15, r"$K_{\mathrm{pre}}(4)=16$", ha="right", va="bottom", fontsize=7.2, color=TEAL_DARK)
     ax2.set_xlabel(r"Tree depth $q$ (with $b = q + 4$ reads)")
     ax2.set_ylabel(r"Normalized retention $2^{q-1} / W_2(T)$")
     ax2.set_xlim(3.5, 40.5)
-    ax2.set_ylim(7.2, 17.0)
+    ax2.set_ylim(7.2, 17.2)
     ax2.grid(axis="y", alpha=0.25, lw=0.6)
-    ax2.legend(loc="lower right", frameon=True, framealpha=0.94, edgecolor=SLATE_LIGHT)
+    ax2.legend(loc="lower right", frameon=True, framealpha=0.95, edgecolor=SLATE_LIGHT, fontsize=6.6)
     ax2.set_title(r"$\mathbf{b}$  Finite-depth crossover at $\delta=4$", loc="left")
 
     Path("figures").mkdir(exist_ok=True)

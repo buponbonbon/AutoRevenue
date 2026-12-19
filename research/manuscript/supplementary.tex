@@ -12,7 +12,7 @@
 \raggedbottom
 \newcommand{\pp}{\,\text{pp}}
 \begin{document}
-\title[Supplementary Information]{Supplementary Information for When Depth Beats Breadth in Expiring Sequential Testing}
+\title[Supplementary Information]{Supplementary Information for When Depth Beats Breadth: Scheduling Expiring Diagnostic Probes for Distributed SLA Verification}
 \author*{\fnm{Tran An} \sur{Khang}}\email{khangtase201860@fpt.edu.vn}
 \affil{\orgname{FPT University}, \orgaddress{\country{Vietnam}}}
 \abstract{Appendices A--C derive the statistical bounds, prove the Spine-Depth Paradox (Theorem~3) and unified multi-batch deadline-and-loss equivalence (Theorem~4), and report single-schedule pricing and depth-eight stopping curves. Appendices D--G report archive pools, RMSE reductions, 114-workflow calibration replays, concurrent loopback TCP metrics, and five-VM Linux deadline and route sensitivity analyses.}
@@ -328,6 +328,9 @@ Since $R(d)\ge R(q_0)>0$ and $p_0>0$, induction yields
  \le (1-p_0)^{(d-q_0)/\delta}\!\left(\frac{1}{R(q_0)}-\frac{1}{K_{\mathrm{pre}}(\delta)}\right)\to0
 \]
 geometrically as $d\to\infty$. Thus $\lim_{q\to\infty}2^{q-1}/W_2(T_q^{\mathrm{pre}},q+\delta)=K_{\mathrm{pre}}(\delta)$ exactly. For finite depth $q=8$ and $b=12$ ($\delta=4$), \texttt{order\_\allowbreak reversal.py} verifies via integer pricing that $2^7/W_2(T_8^{\mathrm{lvl}},12)\le13$ and constructs an independently verified 81-plan rational primal certificate (\texttt{crossover\_\allowbreak d4\_\allowbreak q8.json}) proving $1/W_2(T_8^{\mathrm{pre}},12)\ge0.10549781$ ($2^7/W_2\ge13.5037$, $+3.87\%$ above level order; dual upper bound $0.10549782$).
+
+\noindent\textbf{Base-seeded $O(q)$ implementation, deep-tree bridge, and runtime benchmark.}
+Because the analytic root-split base ($R(d)\ge 2f(4)=6$ for $d\le7$) only overtakes $K_{\mathrm{lvl}}(4)=13$ starting at $q=26$ (reaching $14.1417$, $+8.78\%$, at $q=32$), a practical coordinator can replace the loose root-split base at $d\in\{5,6,7,8\}$ with a fixed, constant-size $O(1)$ offline lookup table of exact rational preorder covers ($9.8462$, $11.2527$, $12.6108$, and $13.5037$ for $d=5,6,7,8$; 142 plans total, compiled once offline with zero online LP calls). Shifting any 0-based base plan by the 1-based preorder root index $s_0$ of the active right-child subtree preserves chronological ordering and exact budget $(j+1)+(d-1-j+\delta)=d+\delta$. Stored in \texttt{spine\_\allowbreak bridge\_\allowbreak results.json}, this base-seeded $O(q)$ sampler achieves exact rational normalized retentions $13.5037$ ($q=8$), $13.3365$ ($q=10$), $13.6988$ ($q=12$), $14.2521$ ($q=16$, $+9.63\%$ over $K_{\mathrm{lvl}}(4)=13$), $15.0236$ ($q=24$, $+15.57\%$), and $15.4673$ ($q=32$, $+18.98\%$). Across 290,000 strict verification draws checking chronological order, read cap $b=q+4$, and empirical leaf hits on both rightmost and alternating paths, zero violations occurred and empirical hit counts matched exact theoretical expectations ($2{,}603$ and $2{,}638$ vs.\ $2{,}637.4$ expected at $q=8$; $24$ and $24$ vs.\ $21.7$ expected at $q=16$). Over three trials of 100,000 draws in pure Python, the base-seeded sampler achieved median coordinator rates of $399{,}534$ schedules/s ($2.50\,\mu$s/draw) at $q=8$, $143{,}062$ schedules/s ($6.99\,\mu$s/draw) at $q=16$, and $94{,}910$ schedules/s ($10.54\,\mu$s/draw) at $q=32$ (unseeded: $149{,}644$/s at $q=16$ and $92{,}429$/s at $q=32$), directly backing the depth-8 and depth-16 sequential stopping bridge rows in Table~1 of the main article.
 
 \subsection{Proof of Theorem 4 (unified multi-batch deadlines and reply loss)}
 \label{app:unified}
