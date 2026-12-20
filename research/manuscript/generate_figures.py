@@ -1,14 +1,14 @@
 """Generate publication-grade vector figures for the Springer Computing manuscript.
 
 Generates:
-  - figures/retry-route.pdf  (Main Fig. 1: 4-level preorder retry rule & chronological expiry)
-  - figures/cover-plan.pdf   (Main Fig. 2: balanced two-batch cover with Batch 1/2 branches)
-  - figures/reversal.pdf     (Main Fig. 3: Theorem 3 Spine-Depth Paradox & depth-8 crossover)
-  - figures/multibatch.pdf   (Main Fig. 4: Theorem 4 multi-batch deadline optimization)
-  - figures/frontier.pdf     (Supp Fig. S1: Theorem 1 early-commitment frontier & 114 workflows)
+  - figures/figure1.pdf   (Main Fig. 1: 4-level preorder retry rule & chronological expiry)
+  - figures/figure2.pdf   (Main Fig. 2: balanced two-batch cover with Batch 1/2 branches)
+  - figures/figure3.pdf   (Main Fig. 3: Theorem 3 Spine-Depth Paradox & depth-8/16 crossover)
+  - figures/figure4.pdf   (Main Fig. 4: Theorem 4 multi-batch deadline optimization)
+  - figures/figureS1.pdf  (Supp Fig. S1: Theorem 1 early-commitment frontier & 114 workflows)
 
 Run from research/manuscript:
-    python generate_figures.py [--only retry-route|cover-plan|reversal|multibatch|frontier]
+    python generate_figures.py [--only figure1|figure2|figure3|figure4|figureS1]
 """
 from __future__ import annotations
 
@@ -297,9 +297,9 @@ def make_retry_route_figure() -> None:
 
     Path("figures").mkdir(exist_ok=True)
     fig.subplots_adjust(left=0.005, right=0.995, top=0.99, bottom=0.01)
-    fig.savefig("figures/retry-route.pdf")
+    fig.savefig("figures/figure1.pdf")
     plt.close(fig)
-    print("Wrote figures/retry-route.pdf", flush=True)
+    print("Wrote figures/figure1.pdf", flush=True)
 
 
 def make_cover_plan_figure() -> None:
@@ -407,9 +407,9 @@ def make_cover_plan_figure() -> None:
 
     Path("figures").mkdir(exist_ok=True)
     fig.subplots_adjust(left=0.005, right=0.995, top=0.99, bottom=0.01)
-    fig.savefig("figures/cover-plan.pdf")
+    fig.savefig("figures/figure2.pdf")
     plt.close(fig)
-    print("Wrote figures/cover-plan.pdf", flush=True)
+    print("Wrote figures/figure2.pdf", flush=True)
 
 
 def make_frontier_figure() -> None:
@@ -496,9 +496,9 @@ def make_frontier_figure() -> None:
     ax2.set_title(r"$\mathbf{b}$  Fitted two-read efficiency across workflows", loc="left")
 
     Path("figures").mkdir(exist_ok=True)
-    fig.savefig("figures/frontier.pdf")
+    fig.savefig("figures/figureS1.pdf")
     plt.close(fig)
-    print("Wrote figures/frontier.pdf", flush=True)
+    print("Wrote figures/figureS1.pdf", flush=True)
 
 
 def make_reversal_figure() -> None:
@@ -596,9 +596,9 @@ def make_reversal_figure() -> None:
     ax2.set_title(r"$\mathbf{b}$  Finite-depth crossover at $\delta=4$", loc="left")
 
     Path("figures").mkdir(exist_ok=True)
-    fig.savefig("figures/reversal.pdf")
+    fig.savefig("figures/figure3.pdf")
     plt.close(fig)
-    print("Wrote figures/reversal.pdf", flush=True)
+    print("Wrote figures/figure3.pdf", flush=True)
 
 
 def make_multibatch_figure() -> None:
@@ -658,25 +658,25 @@ def make_multibatch_figure() -> None:
     ax2.set_title(r"$\mathbf{b}$  Depth-6 sequential stopping under deadlines", loc="left")
 
     Path("figures").mkdir(exist_ok=True)
-    fig.savefig("figures/multibatch.pdf")
+    fig.savefig("figures/figure4.pdf")
     plt.close(fig)
-    print("Wrote figures/multibatch.pdf", flush=True)
+    print("Wrote figures/figure4.pdf", flush=True)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--only",
-        choices=("retry-route", "cover-plan", "reversal", "multibatch", "frontier"),
+        choices=("figure1", "figure2", "figure3", "figure4", "figureS1"),
         default=None,
     )
     args = parser.parse_args()
     dispatch = {
-        "retry-route": make_retry_route_figure,
-        "cover-plan": make_cover_plan_figure,
-        "reversal": make_reversal_figure,
-        "multibatch": make_multibatch_figure,
-        "frontier": make_frontier_figure,
+        "figure1": make_retry_route_figure,
+        "figure2": make_cover_plan_figure,
+        "figure3": make_reversal_figure,
+        "figure4": make_multibatch_figure,
+        "figureS1": make_frontier_figure,
     }
     if args.only is not None:
         dispatch[args.only]()

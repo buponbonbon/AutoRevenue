@@ -37,7 +37,7 @@ The observation contract dictates the answer. Where security boundaries permit s
 
 \begin{figure}[bp]
 \centering
-\includegraphics[width=0.92\linewidth]{retry-route.pdf}
+\includegraphics[width=0.92\linewidth]{figure1.pdf}
 \caption{Four-level preorder SLA verification tree with expiring probe slots. Hexagons show diagnostics, circles show candidate retries, and the timeline contrasts observed slots on route $p_6$ (replies $0,1,0$ at times $1,9,10$; outcome at time $12$) against skipped slots that expire.}
 \label{fig:route}
 \end{figure}
@@ -130,7 +130,7 @@ On Figure~\ref{fig:route} ($q=4, r=2$), quotas $b=4$ through $8$ retain $1/4,4/7
 
 \begin{figure}[tb]
 \centering
-\includegraphics[width=0.92\linewidth]{cover-plan.pdf}
+\includegraphics[width=0.92\linewidth]{figure2.pdf}
 \caption{Balanced two-batch cover of Figure~\ref{fig:route} attaining $1/W(T)=2/3$ at $b\le6$. Drawing A, B, or C with probability $1/3$ covers every route in two plans; highlighted column $p_6$ matches Figure~\ref{fig:route}.}
 \label{fig:plans}
 \end{figure}
@@ -167,7 +167,7 @@ The mechanism is geometric. Spending $c$ batch-1 probes in breadth-first order o
 
 \begin{figure}[tb]
 \centering
-\includegraphics[width=0.93\linewidth]{reversal.pdf}
+\includegraphics[width=0.93\linewidth]{figure3.pdf}
 \caption{The Spine-Depth Paradox (Theorem~3). \textbf{a} Asymptotic ratio $K_{\mathrm{pre}}(\delta)/K_{\mathrm{lvl}}(\delta)$ across read surplus $\delta=b-q$: $\delta=2$ uniquely favors level order ($7/8$), after which preorder overtakes level order toward $2\times$. \textbf{b} Finite-depth retention $2^{q-1}/W_2(T,q+4)$ at $\delta=4$: level order is capped at $K_{\mathrm{lvl}}(4)=13$; exact preorder LP crosses $13$ at $q=8$ ($13.50$); base-seeded $O(q)$ Shifted-Spine ($d\le8$ lookup, zero online LP) reaches $14.25$ at $q=16$ ($+9.6\%$) and $15.47$ at $q=32$; unseeded recursion surpasses $13$ for all $q\ge26$ ($14.14$ at $q=32$).}
 \label{fig:reversal}
 \end{figure}
@@ -287,7 +287,7 @@ $q$ ($b$) & $r=1$ & $r=2$ & $r=3$ & Naive $r=2$ & $r=1$ & Opt $r=2$ & Opt $r=3$\
 
 \begin{figure}[tb]
 \centering
-\includegraphics[width=0.92\linewidth]{multibatch.pdf}
+\includegraphics[width=0.92\linewidth]{figure4.pdf}
 \caption{Multi-batch deadline optimization (Theorem~4). \textbf{a} Certified retention across depths $q=4$--$7$ ($b=q+2$) under $F_k=\min(k/4,1)$: naive lossless $r=2$ covers fall below single-batch polling ($r=1$), whereas deadline-optimal $r=2,3$ recover $2.4\times$--$4.75\times$. \textbf{b} Exact depth-6 detection power.}
 \label{fig:multibatch}
 \end{figure}
@@ -342,7 +342,7 @@ Worker-local & 4 & 22 & 1.48 & 11,844 & 11,844\\
 
 \begin{figure}[tb]
 \centering
-\includegraphics[width=0.90\linewidth]{systems.pdf}
+\includegraphics[width=0.90\linewidth]{figure5.pdf}
 \caption{Reply loss shifts the optimal schedule. Curves plot the three branches of Equation~\eqref{eq:loss} divided by $s$; symbols show measured TCP completion fractions divided by $s$, confirming switch points $s=1/3$ and $s=1/2$.}
 \label{fig:loss}
 \end{figure}

@@ -108,7 +108,7 @@ def stopping():
         if p < .5:
             ax.axhline(1/32, lw=.7, color='black', label='Error limit')
         ax.legend(fontsize=8, loc='lower right')
-    fig.savefig('figures/stopping.pdf')
+    fig.savefig('figures/figureS2.pdf')
 
 
 if __name__ == '__main__':

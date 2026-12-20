@@ -169,7 +169,7 @@ We counted the nodes in every nonempty subset of last-node paths through depth f
 
 \begin{figure}[tb]
 \centering
-\includegraphics[width=\linewidth]{frontier.pdf}
+\includegraphics[width=\linewidth]{figureS1.pdf}
 \caption{Cost of committing to a batch. \textbf{a} Sharp worst-case log-rate fraction $m/M$ (Theorem~1) for a depth-four monitor across prefix lengths $h\in\{0,1,2\}$. \textbf{b} Across the 114 replay contrasts in Appendix~E, the fitted two-read fixed-pair / adaptive log-rate ratio stays well above the universal floor of $1/2$ (minimum $0.565$, median $0.957$, with 12 workflows reaching $1.000$).}
 \label{fig:frontier}
 \end{figure}
@@ -275,7 +275,7 @@ Depth & Greedy & Two batches & Three batches & Two, instant\\
 
 \begin{figure}[tb]
 \centering
-\includegraphics[width=\linewidth]{stopping.pdf}
+\includegraphics[width=\linewidth]{figureS2.pdf}
 \caption{Cumulative first crossings at depth eight (reliable replies, $b=10$) computed by propagating the surviving walk across 1,500 incidents. At 1,500 incidents, two-batch and one-batch powers reach $99.83\%$ and $83.15\%$; a lower finite-horizon null crossing rate reflects slower observation.}
 \label{fig:stop}
 \end{figure}
@@ -417,7 +417,7 @@ Both scores use the same measurements (Table~\ref{tab:costs}). Resample clusters
 
 \begin{figure}[tb]
 \centering
-\includegraphics[width=\linewidth]{precision.pdf}
+\includegraphics[width=\linewidth]{figureS3.pdf}
 \caption{Relative reduction in RMSE when the estimator uses incomplete logs. Each point compares a schedule with itself. Bars are paired 95\% cluster intervals conditional on the fit.}
 \label{fig:precision}
 \end{figure}
@@ -475,7 +475,7 @@ In this subset, sequential calibration gains $0.148\pp$ $[0.051,0.271]$ over its
 
 \begin{figure}[tb]
 \centering
-\includegraphics[width=\linewidth]{monitoring.pdf}
+\includegraphics[width=\linewidth]{figureS4.pdf}
 \caption{Sequential replay on 114 workflows. Panel a includes the cost of calibrations that never cross the threshold. Panel b pairs the original candidate mean with a counterfactual minimum preserving all retry outcomes and current-state diagnostic accuracy. Each workflow has its own adverse assignment.}
 \label{fig:monitor}
 \end{figure}
@@ -604,7 +604,7 @@ ms&Bal.&Fixed&Recal.&Oracle&Bal.&Fixed&Recal.&Oracle\\
 
 \begin{figure}[tb]
 \centering
-\includegraphics[width=\linewidth]{deadlines.pdf}
+\includegraphics[width=\linewidth]{figureS5.pdf}
 \caption{Gain over the balanced lottery on the least protected path across slot spacings. Solid lines hold the schedule calibrated for 20 ms fixed; dashed lines show exploratory recalibration on Seattle training delays at each spacing. Negative values favor the balanced lottery.}
 \label{fig:deadlines}
 \end{figure}
@@ -703,7 +703,7 @@ Figure~\ref{fig:routes} decomposes the 286 additional completions. On $p_8$ the 
 
 \begin{figure}[tb]
 \centering
-\includegraphics[width=\linewidth]{routes.pdf}
+\includegraphics[width=\linewidth]{figureS6.pdf}
 \caption{Forward replay by route. Trials count matched attempts per library, with repeated windows. The last column gives the full library's completion fraction minus the restricted library's in percentage points. The highlighted route accounts for 86 of 126 distinct windows.}
 \label{fig:routes}
 \end{figure}
