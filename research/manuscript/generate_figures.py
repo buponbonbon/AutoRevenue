@@ -1,14 +1,15 @@
-"""Generate publication-grade vector figures for the Springer Computing manuscript.
+"""Generate publication-grade vector figures for the Cluster Computing manuscript.
 
 Generates:
   - figures/figure1.pdf   (Main Fig. 1: 4-level preorder retry rule & chronological expiry)
   - figures/figure2.pdf   (Main Fig. 2: balanced two-batch cover with Batch 1/2 branches)
   - figures/figure3.pdf   (Main Fig. 3: Theorem 3 Spine-Depth Paradox & depth-8/16 crossover)
-  - figures/figure4.pdf   (Main Fig. 4: Theorem 4 multi-batch deadline optimization)
+  - figures/figure4.pdf   (Main Fig. 4: Theorem 4 SOTA baseline & deadline optimization)
+  - figures/figure5.pdf   (Main Fig. 5: reply-loss regimes & 1-to-8 worker live TCP scaling)
   - figures/figureS1.pdf  (Supp Fig. S1: Theorem 1 early-commitment frontier & 114 workflows)
 
 Run from research/manuscript:
-    python generate_figures.py [--only figure1|figure2|figure3|figure4|figureS1]
+    python generate_figures.py [--only figure1|figure2|figure3|figure4|figure5|figureS1]
 """
 from __future__ import annotations
 
@@ -602,36 +603,64 @@ def make_reversal_figure() -> None:
 
 
 def make_multibatch_figure() -> None:
-    data = json.loads(Path("multibatch_results.json").read_text())
-    deadlines = data["deadlines"]
-    qs = [d["q"] for d in deadlines]
-    r1 = [d["r1"] * 100 for d in deadlines]
-    naive = [d["naive_r2_under_delay"] * 100 for d in deadlines]
-    opt2 = [d["opt_r2_delay"] * 100 for d in deadlines]
-    opt3 = [d["opt_r3_delay"] * 100 for d in deadlines]
+    """Main Fig. 4: SOTA baseline comparison under delivery deadlines F_k = min(k/4, 1)."""
+    sota = json.loads(Path("sota_benchmark_results.json").read_text())
+    rows = sota["deadline_comparison_q4_to_q7"]
+    qs = [d["q"] for d in rows]
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.1, 2.65), layout="constrained")
+    ours_r3 = [d["ours_cutsweep_r3_pct"] for d in rows]
+    ours_r2 = [d["ours_cutsweep_r2_pct"] for d in rows]
+    stoch_r2 = [d["sota_stochprobe_greedy_r2_pct"] for d in rows]
+    dist_r2 = [d["sota_dist_greedy_r2_pct"] for d in rows]
+    r1_vals = [d["one_batch_pct"] for d in rows]
+    ll_r2 = [d["sota_lossless_cg_r2_pct"] for d in rows]
+    ll_r3 = [d["sota_lossless_cg_r3_pct"] for d in rows]
 
-    x = np.arange(len(qs))
-    w = 0.20
-    ax1.bar(x - 1.5 * w, naive, w, color=RUST, alpha=0.88, label="Naive lossless $r=2$")
-    ax1.bar(x - 0.5 * w, r1, w, color=SLATE_MID, alpha=0.82, label="One batch ($r=1$)")
-    ax1.bar(x + 0.5 * w, opt2, w, color=TEAL_DARK, alpha=0.92, label="Deadline-opt $r=2$")
-    ax1.bar(x + 1.5 * w, opt3, w, color=GREEN, alpha=0.92, label="Deadline-opt $r=3$")
-    ax1.set_xticks(x)
+    OCHRE = "#CA6702"
+    CRIMSON = "#9B2226"
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.2, 3.15), layout="constrained")
+
+    # --- Panel a: Semilogy retention across q = 4..7 (b = q+2) ---
+    l1, = ax1.plot(qs, ours_r3, color=GREEN, marker="o", ms=4.8, lw=1.8, label="Cut-Sweep Opt $r=3$ (Ours; 75 inc.)", zorder=6)
+    l2, = ax1.plot(qs, ours_r2, color=TEAL_DARK, marker="s", ms=4.4, lw=1.6, ls="--", label="Cut-Sweep Opt $r=2$ (Ours; 97 inc.)", zorder=5)
+    l3, = ax1.plot(qs, stoch_r2, color=NAVY, marker="^", ms=4.2, lw=1.35, ls="-.", label="StochProbe-Gr $r=2$ [Ghuge '24] (99 inc.)", zorder=4)
+    l4, = ax1.plot(qs, dist_r2, color=OCHRE, marker="D", ms=3.9, lw=1.35, ls=":", label="Dist-Greedy $r=2$ [Hellerstein '22] (210 inc.)", zorder=4)
+    l5, = ax1.plot(qs, r1_vals, color=SLATE_MID, lw=1.2, ls=":", label="One batch $r=1$ (240 inc.)", zorder=3)
+    l6, = ax1.plot(qs, ll_r2, color=RUST, marker="v", ms=4.2, lw=1.4, ls="--", label="Lossless-CG $r=2$ [Dahan '22] (292 inc.)", zorder=4)
+    l7, = ax1.plot(qs, ll_r3, color=CRIMSON, marker="x", ms=5.0, lw=1.55, ls="-", label="Lossless-CG $r=3$ [Dahan '22] (528 inc.)", zorder=5)
+
+    # Clean annotation highlighting 8.04x gap at q=7 completely clear of markers
+    ax1.annotate(
+        "", xy=(7.14, ours_r3[-1]), xytext=(7.14, ll_r3[-1]),
+        arrowprops=dict(arrowstyle="<->", color=CRIMSON, lw=1.0),
+    )
+    ax1.text(7.21, math.sqrt(ours_r3[-1] * ll_r3[-1]), "8.04$\\times$",
+             ha="left", va="center", fontsize=7.3, fontweight="bold", color=CRIMSON)
+    ax1.text(4.02, 3.15, "Lossless collapse\n(< 1 batch!)", ha="left", va="top",
+             fontsize=6.6, color=CRIMSON, style="italic")
+
+    ax1.set_yscale("log")
+    ax1.set_xticks(qs)
     ax1.set_xticklabels([f"q={q}\n(b={q+2})" for q in qs])
-    ax1.set_ylabel("Worst-case retained fraction (%)")
-    ax1.set_ylim(0, max(opt3) * 1.18)
-    ax1.grid(axis="y", alpha=0.25, lw=0.6)
-    ax1.legend(loc="upper right", frameon=True, framealpha=0.94, edgecolor=SLATE_LIGHT)
-    ax1.set_title(r"$\mathbf{a}$  Preorder retention under $F_k=\min(k/4,1)$", loc="left")
+    ax1.set_yticks([2, 5, 10, 20, 40])
+    ax1.set_yticklabels(["2%", "5%", "10%", "20%", "40%"])
+    ax1.set_xlim(3.8, 7.72)
+    ax1.set_ylim(1.2, 60)
+    ax1.set_ylabel("Worst-case retained fraction (log)")
+    ax1.grid(axis="y", which="major", alpha=0.28, lw=0.6)
+    ax1.set_title(r"$\mathbf{a}$  SOTA retention under $F_k=\min(k/4,1)$", loc="left")
 
-    q6 = [d for d in deadlines if d["q"] == 6][0]
+    # --- Panel b: Exact depth-6 detection power curves across SOTA baselines ---
+    q6 = [d for d in rows if d["q"] == 6][0]
     curves = [
-        ("Deadline-opt $r=3$", q6["opt_r3_delay"], GREEN, "-"),
-        ("Deadline-opt $r=2$", q6["opt_r2_delay"], TEAL_DARK, "--"),
-        ("One batch ($r=1$)", q6["r1"], SLATE_MID, ":"),
-        ("Naive lossless $r=2$", q6["naive_r2_under_delay"], RUST, "-."),
+        ("Cut-Sweep Opt $r=3$", q6["ours_cutsweep_r3_pct"] / 100.0, GREEN, "-"),
+        ("Cut-Sweep Opt $r=2$", q6["ours_cutsweep_r2_pct"] / 100.0, TEAL_DARK, "--"),
+        ("StochProbe-Gr $r=2$", q6["sota_stochprobe_greedy_r2_pct"] / 100.0, NAVY, "-."),
+        ("Dist-Greedy $r=2$", q6["sota_dist_greedy_r2_pct"] / 100.0, OCHRE, ":"),
+        ("One batch ($r=1$)", q6["one_batch_pct"] / 100.0, SLATE_MID, ":"),
+        ("Lossless-CG $r=2$", q6["sota_lossless_cg_r2_pct"] / 100.0, RUST, "--"),
+        ("Lossless-CG $r=3$", q6["sota_lossless_cg_r3_pct"] / 100.0, CRIMSON, "-"),
     ]
     H = 600
     p = 2.0 / 3.0
@@ -646,16 +675,34 @@ def make_multibatch_figure() -> None:
             new[1:] += live[:-1] * pi * p
             new[:-1] += live[1:] * pi * (1.0 - p)
             live = new
-        ax2.plot(xs, np.cumsum(hit) * 100.0, color=col, ls=ls, lw=1.6, label=f"{label} ({15.0/pi:.0f} inc.)")
+        lw_c = 1.8 if "Cut-Sweep" in label or "r=3" in label else 1.35
+        ax2.plot(xs, np.cumsum(hit) * 100.0, color=col, ls=ls, lw=lw_c)
 
+    ax2.axvline(300, color=SLATE_LIGHT, lw=0.9, ls="--", zorder=1)
+    ax2.text(308, 6, "$H=300$\n(Power: 99.2%\nvs 32.8%)", fontsize=6.5, color=SLATE_DARK, va="bottom")
+    ax2.annotate("7.06$\\times$ faster\n(75 vs 528 inc.)", xy=(112, 82), xytext=(345, 56),
+                 arrowprops=dict(arrowstyle="->", lw=0.85, color=GREEN),
+                 fontsize=6.8, fontweight="bold", color=GREEN,
+                 bbox=dict(boxstyle="round,pad=0.18", fc="white", ec=SLATE_LIGHT, alpha=0.95))
     ax2.set_xlabel("Incidents")
-    ax2.set_ylabel("Detection power (%)")
+    ax2.set_ylabel("Worst-case detection power (%)")
     ax2.set_xlim(0, H)
-    ax2.set_ylim(0, 103)
+    ax2.set_ylim(0, 104)
     ax2.grid(axis="y", alpha=0.25, lw=0.6)
-    ax2.legend(loc="lower right", frameon=True, framealpha=0.94, edgecolor=SLATE_LIGHT,
-               title="Mean stopping time", title_fontsize=7.3)
-    ax2.set_title(r"$\mathbf{b}$  Depth-6 sequential stopping under deadlines", loc="left")
+    ax2.set_title(r"$\mathbf{b}$  Depth-6 sequential stopping vs. SOTA", loc="left")
+
+    # Shared figure-level legend below both panels so zero data lines are occluded
+    fig.legend(
+        handles=[l1, l2, l3, l4, l5, l6, l7],
+        loc="outside lower center",
+        ncol=3,
+        frameon=True,
+        framealpha=0.96,
+        edgecolor=SLATE_LIGHT,
+        fontsize=6.3,
+        columnspacing=1.0,
+        handlelength=2.1,
+    )
 
     Path("figures").mkdir(exist_ok=True)
     fig.savefig("figures/figure4.pdf")
@@ -663,11 +710,93 @@ def make_multibatch_figure() -> None:
     print("Wrote figures/figure4.pdf", flush=True)
 
 
+def make_systems_figure() -> None:
+    """Main Fig. 5: Panel a reply-loss phase transitions (Cor. 3(i)); Panel b 1-to-8 worker TCP scaling."""
+    ws = json.loads(Path("worker_scaling_results.json").read_text())
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.2, 2.78), layout="constrained")
+
+    # --- Panel a: Reply-loss phase transitions (Corollary 3(i) + measured TCP points) ---
+    s_grid = np.linspace(0.05, 1.0, 300)
+    y_pair = np.full_like(s_grid, 0.25)
+    y_mix = s_grid / (1.0 + s_grid)
+    y_bal = (2.0 / 3.0) * s_grid
+
+    ax1.axvline(1.0 / 3.0, color=SLATE_LIGHT, lw=0.95, ls="--", zorder=1)
+    ax1.axvline(0.5, color=SLATE_LIGHT, lw=0.95, ls="--", zorder=1)
+    ax1.plot(s_grid, y_pair, color=SLATE_MID, lw=1.45, ls=":", label="Uniform pair ($s/4$)")
+    ax1.plot(s_grid, y_mix, color=NAVY, lw=1.55, ls="--", label="Optimal mixture ($s^2/(1+s)$)")
+    ax1.plot(s_grid, y_bal, color=TEAL_DARK, lw=1.75, ls="-", label="Balanced cover ($2s^2/3$)")
+
+    # Exact measured TCP completion fractions divided by s (Appendix F: s = 0.2, 0.4, 0.6)
+    s_meas = np.array([0.2, 0.4, 0.6])
+    pair_meas = np.array([5.03, 10.17, 15.22]) / (100.0 * s_meas)
+    mix_meas = np.array([3.39, 11.43, 22.70]) / (100.0 * s_meas)
+    bal_meas = np.array([2.67, 10.63, 24.43]) / (100.0 * s_meas)
+
+    ax1.scatter(s_meas, pair_meas, color=SLATE_MID, marker="s", s=28, edgecolor="white", lw=0.6, zorder=6)
+    ax1.scatter(s_meas, mix_meas, color=NAVY, marker="^", s=34, edgecolor="white", lw=0.6, zorder=6)
+    ax1.scatter(s_meas, bal_meas, color=TEAL_DARK, marker="o", s=32, edgecolor="white", lw=0.6, zorder=6)
+
+    ax1.text(1.0 / 3.0 - 0.02, 0.62, "$s=1/3$", ha="right", va="top", fontsize=6.9, color=SLATE_MID)
+    ax1.text(0.5 + 0.02, 0.62, "$s=1/2$", ha="left", va="top", fontsize=6.9, color=SLATE_MID)
+    ax1.set_xlabel("Per-batch reply survival $s$")
+    ax1.set_ylabel("Scaled retention $(1/W_{2,1,s}) / s$")
+    ax1.set_xlim(0.05, 1.02)
+    ax1.set_ylim(0.05, 0.70)
+    ax1.grid(axis="y", alpha=0.25, lw=0.6)
+    ax1.legend(loc="lower right", frameon=True, framealpha=0.95, edgecolor=SLATE_LIGHT, fontsize=6.5)
+    ax1.set_title(r"$\mathbf{a}$  Reply-loss regimes (Cor. 3i, TCP)", loc="left")
+
+    # --- Panel b: Live 1-to-8 worker multi-process TCP horizontal scaling ---
+    workers = [1, 2, 4, 8]
+
+    def series_from(key: str, arm: str, field: str) -> list[float]:
+        lookup = {r["workers"]: r[field] / 1000.0 for r in ws[key] if r["arm"] == arm}
+        return [lookup[w] for w in workers]
+
+    y_local = series_from("q16_scaling", "worker_local", "complete_per_sec")
+    y_q16_spine = series_from("q16_scaling", "q16_spine", "attempts_per_sec")
+    y_q4_bal = series_from("q4_scaling", "q4_balanced", "complete_per_sec")
+    y_q4_three = series_from("q4_scaling", "q4_three", "complete_per_sec")
+    y_q4_int = series_from("q4_scaling", "interactive", "complete_per_sec")
+    y_q16_int = series_from("q16_scaling", "interactive", "complete_per_sec")
+
+    ax2.plot(workers, y_local, color=SLATE_MID, lw=1.2, ls=":", marker=".", ms=4.5, label="Worker-local $r=1$ (upper bound)")
+    ax2.plot(workers, y_q16_spine, color=GREEN, lw=1.8, ls="-", marker="o", ms=4.6, label="$q=16$ $O(q)$ Spine $r=2$ (intake)")
+    ax2.plot(workers, y_q4_bal, color=TEAL_DARK, lw=1.65, ls="-", marker="s", ms=4.2, label="$q=4$ Balanced $r=2$ (comp/s)")
+    ax2.plot(workers, y_q4_three, color=NAVY, lw=1.4, ls="--", marker="^", ms=4.2, label="$q=4$ Three calls $r=3$ (comp/s)")
+    ax2.plot(workers, y_q4_int, color="#CA6702", lw=1.35, ls="-.", marker="D", ms=3.7, label="$q=4$ Interactive $r=4$ (comp/s)")
+    ax2.plot(workers, y_q16_int, color=RUST, lw=1.45, ls="-", marker="x", ms=4.8, label="$q=16$ Interactive $r=16$ (comp/s)")
+
+    ax2.annotate(
+        "13.0$\\times$ intake\n(5.1 vs 40.0 ms p95)",
+        xy=(7.88, y_q16_spine[-1] - 0.15), xytext=(4.85, 5.65),
+        arrowprops=dict(arrowstyle="->", lw=0.85, color=GREEN),
+        fontsize=6.6, fontweight="bold", color=GREEN,
+        bbox=dict(boxstyle="round,pad=0.18", fc="white", ec=SLATE_LIGHT, alpha=0.96),
+    )
+
+    ax2.set_xticks(workers)
+    ax2.set_xticklabels(["1\n(4 str)", "2\n(8 str)", "4\n(16 str)", "8\n(32 str)"])
+    ax2.set_xlabel("Independent OS TCP worker processes $W$")
+    ax2.set_ylabel("Throughput (k incidents / s)")
+    ax2.set_xlim(0.7, 8.4)
+    ax2.set_ylim(0, 15.0)
+    ax2.grid(axis="y", alpha=0.25, lw=0.6)
+    ax2.legend(loc="upper left", frameon=True, framealpha=0.94, edgecolor=SLATE_LIGHT, fontsize=5.9, handlelength=1.9)
+    ax2.set_title(r"$\mathbf{b}$  Horizontal TCP scaling (1–8 workers)", loc="left")
+
+    Path("figures").mkdir(exist_ok=True)
+    fig.savefig("figures/figure5.pdf")
+    plt.close(fig)
+    print("Wrote figures/figure5.pdf", flush=True)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--only",
-        choices=("figure1", "figure2", "figure3", "figure4", "figureS1"),
+        choices=("figure1", "figure2", "figure3", "figure4", "figure5", "figureS1"),
         default=None,
     )
     args = parser.parse_args()
@@ -676,6 +805,7 @@ if __name__ == "__main__":
         "figure2": make_cover_plan_figure,
         "figure3": make_reversal_figure,
         "figure4": make_multibatch_figure,
+        "figure5": make_systems_figure,
         "figureS1": make_frontier_figure,
     }
     if args.only is not None:

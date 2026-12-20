@@ -1,12 +1,12 @@
 # When Depth Beats Breadth: Scheduling Expiring Diagnostic Probes for Distributed SLA Verification
 
-**Target Journal:** *Computing* (Springer, Journal ID 607, single-blind review)  
+**Target Journal:** *Cluster Computing* (Springer Nature, JCR Q1 / SJR Q1, single-blind review, Hybrid Subscription 0 VND)  
 **Author:** Tran An Khang — FPT University, Vietnam (`khangtase201860@fpt.edu.vn`)
 
 ## Manuscript Files
-- `main.tex` / `main.pdf`: 19-page main manuscript formatted with `sn-jnl.cls` (`pdflatex,sn-basic,Numbered`) and `sn-basic.bst` (0 errors, 0 warnings in both repository and flat Overleaf/SNAPP layouts via `\graphicspath{{./}{figures/}}`). Includes 7 tables (including the Spine-Depth Paradox $\delta=4$ bridge in Table 1, five-VM Linux QEMU summary in Table 5, practitioner decision matrix in Table 6, and artifact index in Table 7) and 5 vector figures.
-- `supplementary.tex` / `supplementary.pdf`: 39-page Supplementary Information (Appendices A–G, Figures S1–S6, Tables S1–S12, complete proofs, base-seeded $O(q)$ Shifted-Spine implementation & runtime verification, extended sensitivity checks, and empirical protocols).
-- `references.bib`: Verified bibliography (41 cited works in `main.tex`; published venues, DOIs, consistent preprint URLs, and `[T1]{fontenc}` diacritics checked).
+- `main.tex` / `main.pdf`: 22-page main manuscript (17 pages main text + 5 pages references) formatted with `sn-jnl.cls` (`pdflatex,sn-basic,Numbered`) and `sn-basic.bst` (0 errors, 0 warnings, 0 overfull/underfull hboxes in both repository and flat Overleaf/SNAPP layouts via `\graphicspath{{./}{figures/}}`). Includes 7 tables (Spine-Depth Paradox $\delta=4$ bridge & 5-paradigm SOTA stopping in Table 1, $q=4$--$7$ SOTA deadline comparison in Table 2, finite-archive RMSE in Table 3, loopback TCP in Table 4, five-VM Linux QEMU summary in Table 5, practitioner decision matrix in Table 6, and artifact index in Table 7) and 5 vector figures (`figure1.pdf`--`figure5.pdf`).
+- `supplementary.tex` / `supplementary.pdf`: 41-page Supplementary Information (Appendices A–G, Figures S1–S6, Tables S1–S13, complete proofs, base-seeded $O(q)$ Shifted-Spine implementation & runtime verification, five-paradigm SOTA baseline protocols, 1-to-8 worker multi-process TCP scaling table, extended sensitivity checks, and empirical protocols).
+- `references.bib`: Verified bibliography (61 cited works in `main.tex`, including 15 CrossRef-verified papers from IEEE TKDE, ACM TKDD, Springer KAIS, ACM KDD, and IEEE ICDM plus 4 recent *Cluster Computing* articles and 5 SOTA scheduling baselines; `[T1]{fontenc}` diacritics and DOIs verified).
 - `figures/`: Vector PDF figures (`figure1.pdf`–`figure5.pdf` for the main manuscript; `figureS1.pdf`–`figureS6.pdf` for Supplementary Information).
 - `offline_companion.html`: Zero-dependency interactive HTML verifier for the four-level preorder SLA tree (Figure 1), Plans A/B/C (Figure 2), deadline slack, balanced Horvitz–Thompson scores, and Section 6 HTTP transcript scores.
 
@@ -32,21 +32,33 @@ Run from `research/manuscript/` with Python 3.10+, `numpy`, `scipy`, `sympy`, an
    ```
    Cross-checks against `cover_pricing.py` and `timing_study.py`, solves exact $r=1, 2, 3$ reliable and deadline-constrained ($F_k = \min(k/4, 1)$) fractional path covers, verifies rational weights, runs 50,000-stream stopping tests (seed `94017`), and saves `multibatch_results.json`.
 
-4. **Reproduce baseline stopping & deadline-pricing tables (`figures/figureS2.pdf`, Table S1):**
+4. **Run five-paradigm SOTA baseline benchmarks across $q=4$--$7$ and depth-6 50,000-stream stopping (up to 8 parallel workers):**
+   ```bash
+   python sota_baselines.py
+   ```
+   Benchmarks `Cut-Sweep Opt` ($r=2,3$) against `Lossless-CG` ($r=2,3$), `StochProbe-Greedy` ($r=2$), `Dist-Greedy` ($r=2$), `BFS-Level Opt` ($r=2$), and `EXP3 Online Bandit` ($r=2$), saving `sota_benchmark_results.json`.
+
+5. **Run 1-to-8 independent OS worker multi-process TCP horizontal scaling benchmark (depth 4 & live depth-16 $O(q)$ Shifted-Spine):**
+   ```bash
+   python worker_scaling_tcp.py
+   ```
+   Verifies 100% outcome exactness across all 76,800 attempts (`W in {1, 2, 4, 8}`, 4 persistent `TCP_NODELAY` streams/worker, 1 ms reply delay) and saves `worker_scaling_results.json`.
+
+6. **Reproduce baseline stopping & deadline-pricing tables (`figures/figureS2.pdf`, Table S1):**
    ```bash
    python timing_study.py
    ```
 
-5. **Regenerate vector figures (`figure1.pdf`, `figure2.pdf`, `figure3.pdf`, `figure4.pdf`, `figureS1.pdf`):**
+7. **Regenerate vector figures (`figure1.pdf`–`figure5.pdf`, `figureS1.pdf`):**
    ```bash
    python generate_figures.py
    ```
 
-6. **Compile PDFs (`pdflatex` + `bibtex`):**
+8. **Compile PDFs (`pdflatex` + `bibtex`):**
    ```bash
    pdflatex main && bibtex main && pdflatex main && pdflatex main
    pdflatex supplementary && bibtex supplementary && pdflatex supplementary && pdflatex supplementary
    ```
 
 ## Provenance Note
-The superseded MDPI *Applied Sciences* working draft remains archived on branch `research/applsci-manuscript` (commit `9f60024`) and is cleanly separated from this Springer *Computing* submission directory.
+The superseded MDPI *Applied Sciences* working draft remains archived on branch `research/applsci-manuscript` (commit `9f60024`), and earlier Springer *Computing* revisions remain archived on `research/chronological-cover-computing-v2..v4`.

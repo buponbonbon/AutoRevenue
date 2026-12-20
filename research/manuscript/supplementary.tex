@@ -256,7 +256,7 @@ Then $V(v,B,r)=\max_{c,t} K(v,c)$. An empty schedule has value zero. Before the 
 
 For the shared-delay check, draw a single integer $D$ uniformly from 1 to 4 per incident. When only the fact of timely arrival is used, $D$ remains uniform on $1,\ldots,a$, where $a$ starts at four and is the smallest deadline passed so far, capped at four. Cache $a$ as an additional state. At the frontier set $a'=\min(a,u-t)$ and substitute $(a'/a)V(u,B-c,r-1,a')$. This uses at most four copies of each state. No extra timing measurement is required.
 
-Under independent delays there are at most $n b r$ positive-budget cached states. Rebuilding a fresh split table for every cut and allocation takes $O(rn^3b^4)$ time (\texttt{timing\_\allowbreak study.py}). When the delay distribution has bounded horizon $D$ ($F_k=1$ for $k\ge D$), advancing the cut $t$ by one slot changes at most the newly crossed node and the $D-1$ immediately following nodes in chronological order, together with their at most $q$ ancestors inside the current subtree. Updating only those at most $Dq$ affected tables reduces the per-state work to $O(D n_v q b^3)$ and the total pricing complexity to $O(r D n^2 q b^4)$ (or $O(r n^2 q b^4)$ when $D=1$ under uniform reply survival), saving a factor of $n/(Dq)$ over naive table reconstruction. The bounded-horizon compiler, exact multi-batch tree decoder, rational verifier and stopping tests are implemented in \texttt{multi\_\allowbreak batch\_\allowbreak cover.py}. For the synthetic baseline comparisons run \texttt{timing\_\allowbreak study.py} from the manuscript directory. The stopping simulations use NumPy seed 94017 and independent geometric interarrival times for retained observations. Table~\ref{tab:price} compares single-schedule weighted completion under $F_k=\min(k/4,1)$ ($b=q+2$, preorder) against a level-prefix frequency greedy baseline, and Figure~\ref{fig:stop} plots the exact depth-eight cumulative first-crossing curves corresponding to the top panel of Table~1 in the main article.
+Under independent delays there are at most $n b r$ positive-budget cached states. Rebuilding a fresh split table for every cut and allocation takes $O(rn^3b^4)$ time (\texttt{timing\_\allowbreak study.py}). When the delay distribution has bounded horizon $D$ ($F_k=1$ for $k\ge D$), advancing the cut $t$ by one slot changes at most the newly crossed node and the $D-1$ immediately following nodes in chronological order, together with their at most $q$ ancestors inside the current subtree. Updating only those at most $Dq$ affected tables reduces the per-state work to $O(D n_v q b^3)$ and the total pricing complexity to $O(r D n^2 q b^4)$ (or $O(r n^2 q b^4)$ when $D=1$ under uniform reply survival), saving a factor of $n/(Dq)$ over naive table reconstruction. The bounded-horizon compiler, exact multi-batch tree decoder, rational verifier and stopping tests are implemented in \texttt{multi\_\allowbreak batch\_\allowbreak cover.py}. For the synthetic baseline comparisons run \texttt{timing\_\allowbreak study.py} from the manuscript directory, and for the five-paradigm SOTA benchmark run \texttt{sota\_\allowbreak baselines.py} (8 parallel workers, saving \texttt{sota\_\allowbreak benchmark\_\allowbreak results.json}). Specifically, under the identical expiring chronological contract ($F_k=\min(k/4,1)$, $b=q+2$, depths $q=4$--$7$), \texttt{sota\_\allowbreak baselines.py} evaluates: (i)~\emph{Lossless-CG} ($r=2,3$) \citep{dahan2017inspection,bahamondes2024inspection}, obtained by solving maximin column generation at $D=1$ and evaluating the exact realized timely-retention vector under $F_k$; (ii)~\emph{StochProbe-Greedy} ($r=2$) \citep{ghuge2021cover}, which sweeps feasible first-batch cuts and greedily fills each remaining subtree by marginal weighted coverage per added read, then wraps that oracle inside our exact master LP to give the strongest possible randomized cover attainable by the greedy oracle (deterministic single-schedule means under uniform weights: $56.25,34.38,17.19,8.59\%$ across $q=4$--$7$); (iii)~\emph{Dist-Greedy} ($r=2$) \citep{hellerstein2022gaps}, which selects the deepest complete first-batch prefix and fills each branch by descending route weight, again strengthened by master-LP randomization (deterministic means: $31.25,15.63,7.81,3.91\%$); (iv)~\emph{BFS-Level Opt} ($r=2$) \citep{branzei2020rounds}, running our exact Theorem~4 deadline compiler on breadth-first level order; and (v)~\emph{EXP3 Online Bandit} ($r=2$) \citep{auer2002exp3}, evaluated over 50,000 sequential stopping streams at depth~6 over the $K=30$-arm exact optimal $r=2$ support pool ($\gamma=\min(0.5,\sqrt{K\ln K/((e-1)H)})\approx0.4449$, $H=300$, stationary worst-case route whose uniform-pool hit rate is $10.00\%$). The stopping simulations use NumPy seed 94017 and independent geometric interarrival times for retained observations. Table~\ref{tab:price} compares single-schedule weighted completion under $F_k=\min(k/4,1)$ ($b=q+2$, preorder) against a level-prefix frequency greedy baseline, and Figure~\ref{fig:stop} plots the exact depth-eight cumulative first-crossing curves corresponding to the top panel of Table~1 in the main article.
 
 \begin{table}[tb]
 \centering
@@ -557,6 +557,42 @@ Burst &93.75&2,776&93.75&3,660&63.07&3,701\\
 The three-call p95 rose from 4.45 ms under 5\% closure to 22.62 ms under 5\% timeouts. After bursts, each design had 112 immediate follow-up attempts without transport failure. Both exact schedules completed all 112 and the balanced cover completed 68. This statistic conditions on an unaffected next attempt and does not measure time to recovery.
 
 The secondary extension added 63 blocks and 368,640 attempts including the full address sweep. In the loss comparison each design used six blocks of 4,096 attempts per survival value, with a new seed sequence and the same delay. At $s=0.2,0.4,0.6$ completion percentages for the uniform sibling pair were 5.03, 10.17 and 15.22. For the mixture they were 3.39, 11.43 and 22.70. For the balanced design they were 2.67, 10.63 and 24.43. All three designs have path-independent completion probabilities in the model. The workload checks implementation of those probabilities. It does not test whether a real network loses replies independently or reveal the switch points empirically.
+
+\subsection{Horizontal multi-process TCP scaling up to eight workers}
+To test horizontal worker scaling without fixed-concurrency bottlenecks and to verify live $O(q)$ deep-tree scheduling over real TCP sockets, \texttt{worker\_\allowbreak scaling\_\allowbreak tcp.py} spawns $W\in\{1,2,4,8\}$ independent OS worker processes serving 4 persistent \texttt{TCP\_NODELAY} client streams per worker ($4,8,16,32$ concurrent streams; 1.0 ms worker reply delay via high-resolution OS timer; binary framing with 6-byte request header and 4-byte reply header; saved to \texttt{worker\_\allowbreak scaling\_\allowbreak results.json}). Every completed incident bit is verified against the ground-truth tape ($76{,}800$ total attempts across $q=4$ and $q=16$, zero mismatches). For $q=16$ ($b=20,\;\delta=4$, $32{,}768$ routes), the coordinator executes the base-seeded $O(q)$ Shifted-Spine sampler live on each incident and dispatches Batch~1 and conditional Batch~2 over TCP; because the worst-case route completion rate at depth~16 is $14.252/32{,}768\approx0.0435\%$, Table~\ref{tab:scaling} reports both attempt throughput (incident intake rate) and completed outcomes/s alongside p50/p95 latencies and mean reads.
+
+\begin{table}[tb]
+\centering
+\caption{Horizontal multi-process TCP scaling across $W\in\{1,2,4,8\}$ independent OS workers (4 persistent streams/worker, 1.0 ms reply delay; $100\%$ verified exactness across $76{,}800$ attempts). At $q=16$, \emph{Shifted-Spine} executes the live $O(q)$ base-seeded sampler on every incident (mean $13.00$ reads; $10$ verified full depth-16 completions observed across $19{,}200$ attempts, matching $14.252/32{,}768$).}
+\label{tab:scaling}
+\footnotesize\renewcommand{\arraystretch}{0.88}\setlength{\tabcolsep}{3.4pt}\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Workload / schedule & $W$ & Str. & Att./s & Comp./s & p50 (ms) & p95 (ms) & Reads\\
+\midrule
+$q=4$ Interactive ($r=4$) & 1 & 4 & 504.3 & 504.3 & 7.92 & 9.12 & 4.00\\
+$q=4$ Interactive ($r=4$) & 2 & 8 & 970.3 & 970.3 & 8.24 & 9.42 & 4.00\\
+$q=4$ Interactive ($r=4$) & 4 & 16 & 1,801.2 & 1,801.2 & 8.94 & 9.86 & 4.00\\
+$q=4$ Interactive ($r=4$) & 8 & 32 & 3,399.0 & 3,399.0 & 9.37 & 10.53 & 4.00\\
+$q=4$ Three ($1+1+3$, $r=3$) & 1 & 4 & 659.3 & 659.3 & 6.09 & 7.03 & 5.00\\
+$q=4$ Three ($1+1+3$, $r=3$) & 8 & 32 & 4,487.4 & 4,487.4 & 7.12 & 7.99 & 5.00\\
+$q=4$ Balanced ($r=2$, $b\le6$) & 1 & 4 & 1,029.2 & 673.0 & 4.17 & 4.74 & 4.85\\
+$q=4$ Balanced ($r=2$, $b\le6$) & 2 & 8 & 2,001.3 & 1,330.5 & 4.27 & 4.90 & 4.86\\
+$q=4$ Balanced ($r=2$, $b\le6$) & 4 & 16 & 3,884.1 & 2,589.1 & 4.49 & 5.05 & 4.85\\
+$q=4$ Balanced ($r=2$, $b\le6$) & 8 & 32 & 7,371.8 & 4,929.2 & 4.59 & 5.40 & 4.85\\
+$q=4$ Worker-local ($r=1$) & 8 & 32 & 13,397.5 & 13,397.5 & 2.36 & 2.89 & 4.00\\
+\midrule
+$q=16$ Interactive ($r=16$) & 1 & 4 & 124.4 & 124.4 & 32.16 & 34.59 & 16.00\\
+$q=16$ Interactive ($r=16$) & 2 & 8 & 238.7 & 238.7 & 33.52 & 35.86 & 16.00\\
+$q=16$ Interactive ($r=16$) & 4 & 16 & 456.8 & 456.8 & 34.85 & 37.35 & 16.00\\
+$q=16$ Interactive ($r=16$) & 8 & 32 & 847.8 & 847.8 & 37.42 & 39.97 & 16.00\\
+$q=16$ $O(q)$ Spine ($r=2$) & 1 & 4 & 1,550.8 & 0.0 & 2.27 & 4.63 & 13.11\\
+$q=16$ $O(q)$ Spine ($r=2$) & 2 & 8 & 3,018.1 & 0.0 & 2.30 & 4.62 & 13.01\\
+$q=16$ $O(q)$ Spine ($r=2$) & 4 & 16 & 5,722.0 & 3.4 & 2.45 & 4.96 & 13.01\\
+$q=16$ $O(q)$ Spine ($r=2$) & 8 & 32 & 11,024.7 & 7.5 & 2.51 & 5.07 & 13.00\\
+$q=16$ Worker-local ($r=1$) & 8 & 32 & 13,711.4 & 13,711.4 & 2.33 & 2.90 & 16.00\\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Timely path recovery on a virtual cluster}
 \subsection{A finite certificate for Corollary 3 (timely recovery)}
