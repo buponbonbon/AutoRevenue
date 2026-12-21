@@ -711,41 +711,65 @@ def make_multibatch_figure() -> None:
 
 
 def make_systems_figure() -> None:
-    """Main Fig. 5: Panel a reply-loss phase transitions (Cor. 3(i)); Panel b 1-to-8 worker TCP scaling."""
+    """Main Fig. 5: Panel a i.i.d. + GE burst-loss regimes (TCP); Panel b 1-to-8 worker TCP scaling."""
     ws = json.loads(Path("worker_scaling_results.json").read_text())
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.2, 2.78), layout="constrained")
+    bl = json.loads(Path("burst_loss_results.json").read_text())
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.2, 2.86), layout="constrained")
 
-    # --- Panel a: Reply-loss phase transitions (Corollary 3(i) + measured TCP points) ---
+    # --- Panel a: Reply-loss phase transitions (i.i.d. Cor. 3(i) + GE correlated burst rho=0.6) ---
     s_grid = np.linspace(0.05, 1.0, 300)
     y_pair = np.full_like(s_grid, 0.25)
     y_mix = s_grid / (1.0 + s_grid)
     y_bal = (2.0 / 3.0) * s_grid
 
-    ax1.axvline(1.0 / 3.0, color=SLATE_LIGHT, lw=0.95, ls="--", zorder=1)
-    ax1.axvline(0.5, color=SLATE_LIGHT, lw=0.95, ls="--", zorder=1)
-    ax1.plot(s_grid, y_pair, color=SLATE_MID, lw=1.45, ls=":", label="Uniform pair ($s/4$)")
-    ax1.plot(s_grid, y_mix, color=NAVY, lw=1.55, ls="--", label="Optimal mixture ($s^2/(1+s)$)")
-    ax1.plot(s_grid, y_bal, color=TEAL_DARK, lw=1.75, ls="-", label="Balanced cover ($2s^2/3$)")
+    # Persistent-link per-batch GE(s, rho=0.6) exact renewal curve for Balanced cover (q2 = 5/6)
+    rho_b = 0.6
+    p_bg_g = (1.0 - rho_b) * s_grid
+    p_gb_g = (1.0 - rho_b) * (1.0 - s_grid)
+    sc_g = 1.0 - p_gb_g
+    g1_g = p_bg_g / (1.0 - rho_b * (1.0 - (5.0 / 6.0) * p_gb_g))
+    y_bal_burst_ren = (2.0 / 3.0) * (g1_g / s_grid) * sc_g
 
-    # Exact measured TCP completion fractions divided by s (Appendix F: s = 0.2, 0.4, 0.6)
+    ax1.axvline(1.0 / 3.0, color=SLATE_LIGHT, lw=0.9, ls="--", zorder=1)
+    ax1.axvline(0.5, color=SLATE_LIGHT, lw=0.9, ls="--", zorder=1)
+    ax1.plot(s_grid, y_pair, color=SLATE_MID, lw=1.35, ls=":", label="Uniform pair ($s/4$)")
+    ax1.plot(s_grid, y_mix, color=NAVY, lw=1.45, ls="--", label="Mixture (i.i.d., $\\rho=0$)")
+    ax1.plot(s_grid, y_bal, color=TEAL_DARK, lw=1.65, ls="-", label="Balanced (i.i.d., $\\rho=0$)")
+    ax1.plot(s_grid, y_bal_burst_ren, color=RUST, lw=1.75, ls="-", label="Balanced (GE burst $\\rho=0.6$)")
+
+    # Exact measured i.i.d. TCP completion fractions divided by s (Appendix F: s = 0.2, 0.4, 0.6)
     s_meas = np.array([0.2, 0.4, 0.6])
     pair_meas = np.array([5.03, 10.17, 15.22]) / (100.0 * s_meas)
     mix_meas = np.array([3.39, 11.43, 22.70]) / (100.0 * s_meas)
     bal_meas = np.array([2.67, 10.63, 24.43]) / (100.0 * s_meas)
 
-    ax1.scatter(s_meas, pair_meas, color=SLATE_MID, marker="s", s=28, edgecolor="white", lw=0.6, zorder=6)
-    ax1.scatter(s_meas, mix_meas, color=NAVY, marker="^", s=34, edgecolor="white", lw=0.6, zorder=6)
-    ax1.scatter(s_meas, bal_meas, color=TEAL_DARK, marker="o", s=32, edgecolor="white", lw=0.6, zorder=6)
+    ax1.scatter(s_meas, pair_meas, color=SLATE_MID, marker="s", s=24, edgecolor="white", lw=0.6, zorder=6)
+    ax1.scatter(s_meas, mix_meas, color=NAVY, marker="^", s=30, edgecolor="white", lw=0.6, zorder=6)
+    ax1.scatter(s_meas, bal_meas, color=TEAL_DARK, marker="o", s=28, edgecolor="white", lw=0.6, zorder=6)
 
-    ax1.text(1.0 / 3.0 - 0.02, 0.62, "$s=1/3$", ha="right", va="top", fontsize=6.9, color=SLATE_MID)
-    ax1.text(0.5 + 0.02, 0.62, "$s=1/2$", ha="left", va="top", fontsize=6.9, color=SLATE_MID)
-    ax1.set_xlabel("Per-batch reply survival $s$")
-    ax1.set_ylabel("Scaled retention $(1/W_{2,1,s}) / s$")
+    # Live 8-worker TCP burst-drop measurements (rho=0.6, Balanced cover at s=0.25, 0.40, 0.60)
+    burst_pts = [r for r in bl["live_tcp_8w_burst"] if r["rho"] == 0.6 and r["arm"] == "balanced"]
+    s_b_meas = np.array([r["s"] for r in burst_pts], dtype=float)
+    y_b_meas = np.array([r["mean_complete_pct"] / (100.0 * r["s"]) for r in burst_pts], dtype=float)
+    ax1.scatter(s_b_meas, y_b_meas, color=RUST, marker="D", s=30, edgecolor="white", lw=0.6, zorder=7)
+
+    ax1.text(1.0 / 3.0 - 0.015, 0.67, "$1/3$", ha="right", va="top", fontsize=6.6, color=SLATE_MID)
+    ax1.text(0.5 + 0.015, 0.67, "$1/2$", ha="left", va="top", fontsize=6.6, color=SLATE_MID)
+    ax1.annotate(
+        "Burst inversion:\nBal beats Pair & Mix",
+        xy=(0.25, y_b_meas[0] + 0.01), xytext=(0.07, 0.545),
+        arrowprops=dict(arrowstyle="->", lw=0.8, color=RUST),
+        fontsize=6.3, fontweight="bold", color=RUST,
+        bbox=dict(boxstyle="round,pad=0.16", fc="white", ec=SLATE_LIGHT, alpha=0.94),
+    )
+
+    ax1.set_xlabel("Per-batch marginal survival $s$")
+    ax1.set_ylabel("Scaled retention $\\pi / s$")
     ax1.set_xlim(0.05, 1.02)
     ax1.set_ylim(0.05, 0.70)
     ax1.grid(axis="y", alpha=0.25, lw=0.6)
-    ax1.legend(loc="lower right", frameon=True, framealpha=0.95, edgecolor=SLATE_LIGHT, fontsize=6.5)
-    ax1.set_title(r"$\mathbf{a}$  Reply-loss regimes (Cor. 3i, TCP)", loc="left")
+    ax1.legend(loc="lower right", frameon=True, framealpha=0.95, edgecolor=SLATE_LIGHT, fontsize=6.0)
+    ax1.set_title(r"$\mathbf{a}$  Reply-loss & GE burst regimes (TCP)", loc="left")
 
     # --- Panel b: Live 1-to-8 worker multi-process TCP horizontal scaling ---
     workers = [1, 2, 4, 8]

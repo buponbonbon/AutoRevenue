@@ -594,6 +594,59 @@ $q=16$ Worker-local ($r=1$) & 8 & 32 & 13,711.4 & 13,711.4 & 2.33 & 2.90 & 16.00
 \end{tabular}
 \end{table}
 
+\subsection{Correlated Gilbert--Elliott burst loss and live TCP drop validation}
+To test robustness beyond i.i.d.\ Bernoulli erasures, \texttt{burst\_\allowbreak loss\_\allowbreak study.py} (output saved to \texttt{burst\_\allowbreak loss\_\allowbreak results.json}) models reply loss with a stationary two-state Gilbert--Elliott (GE) Markov channel having Good state $G$ (survival $1$), Bad burst state $B$ (survival $0$), marginal survival $s$, and lag-1 autocorrelation $\rho\in[0,1)$, with transition probabilities $p_{BG}=(1-\rho)s$ (mean burst length $L_B=1/p_{BG}$) and $p_{GB}=(1-\rho)(1-s)$. Given batch~$\ell$ survived ($G$), batch~$\ell+1$ survives with conditional probability $s_{\mathrm{cond}}=1-p_{GB}=s+\rho(1-s)\ge s$.
+
+\noindent\textbf{Fresh-incident Markov invariance and persistent-link renewal.}
+When each incident observes an independent realization of the GE chain, a $j$-batch route completes with probability $s\,s_{\mathrm{cond}}^{j-1}=(s/s_{\mathrm{cond}})\,s_{\mathrm{cond}}^j$, so solving Theorem~4 with effective per-round survival $s_{\mathrm{eff}}=s_{\mathrm{cond}}$ yields the exact Markov optimum (scaling retention by $s/s_{\mathrm{cond}}$). On the depth-4 preorder tree ($b=6, r=2$), Corollary~3(i)'s switch points shift to $s_1^*(\rho)=\max(0,(1/3-\rho)/(1-\rho))$ and $s_2^*(\rho)=\max(0,(1/2-\rho)/(1-\rho))$; for any $\rho\ge1/2$, the balanced cover strictly dominates across all $s\in(0,1]$ (reaching $11.67\%$ vs.\ $6.25\%$ at $s=0.25,\rho=0.6$ and $23.47\%$ vs.\ $11.43\%$ at $s=0.40,\rho=0.8$). When consecutive incidents instead share a single persistent TCP link whose GE state advances once per batch RPC, issuing a second batch with conditional probability $q_2$ upon batch-1 survival consumes an extra Good-state step ($q_2=2/3$ on the worst route in the stopping simulation; $q_2=5/6$ averaged across Plans A, B, C in balanced-route TCP). Solving the two-state incident equilibrium gives the exact renewal batch-1 survival probability
+\[
+ g_1=\frac{p_{BG}}{1-\rho(1-q_2 p_{GB})},\qquad
+ \pi_{\mathrm{bal}}^{\mathrm{ren}}=\frac{2}{3}\,g_1\,s_{\mathrm{cond}},
+\]
+predicting $8.48\%$, $15.59\%$, and $28.00\%$ for balanced covers over persistent TCP at $s=0.25,0.40,0.60$ ($\rho=0.6$), matching live 8-worker OS TCP measurements ($9.05\%, 15.36\%, 27.56\%$) across $143{,}360$ attempts with $100\%$ verified bit exactness. Table~\ref{tab:burst} reports all depth-6 combined burst-plus-deadline covers, 50,000-stream persistent Markov stopping tests, and live 8-worker TCP socket burst-drop runs.
+
+\begin{table}[tb]
+\centering
+\caption{Correlated Gilbert--Elliott burst-loss evaluation (\texttt{burst\_loss\_study.py}). Top: exact depth-6 retention (\%) under simultaneous GE($s,\rho$) burst loss and delivery deadline $F_k=\min(k/4,1)$ ($b=8$). Middle: 50,000-stream cross-incident persistent Markov stopping at $q=4$ (seed 94017, error limit $3.125\%$, $H=300$ power). Bottom: live 8-worker OS TCP burst-drop sockets (10,240 attempts/row, 1 ms reply delay, $100\%$ exactness; $^*$: worst-route theory, whereas live mean averages six boosted two-batch routes with two single-batch routes).}
+\label{tab:burst}
+\scriptsize\renewcommand{\arraystretch}{0.88}\setlength{\tabcolsep}{3.0pt}\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\multicolumn{6}{@{}l}{\emph{Depth 6 combined GE burst + deadline $F_k=\min(k/4,1)$ ($b=8$, retention \%)}}\\
+Channel $(s,\rho)$ & $r\!=\!1$ & LL $r\!=\!2$ & i.i.d.\ $r\!=\!2$ & GE $r\!=\!2$ & GE $r\!=\!3$\\
+\midrule
+$(0.40, 0.0)$ (i.i.d.) & 2.50 & 0.82 & 2.62 & 2.62 & 2.62\\
+$(0.40, 0.6)$ ($L_B\!=\!6.25$) & 2.50 & 1.56 & 2.62 & 4.72 & \textbf{5.13}\\
+$(0.40, 0.8)$ ($L_B\!=\!12.5$) & 2.50 & 1.81 & 2.62 & 5.46 & \textbf{6.43}\\
+$(0.25, 0.6)$ ($L_B\!=\!10.0$) & 1.56 & 0.90 & 1.56 & 2.72 & \textbf{2.92}\\
+\midrule
+\multicolumn{6}{@{}l}{\emph{50,000-stream persistent cross-incident Markov stopping ($q=4, b=6$)}}\\
+$(s,\rho)$ / design & $\pi_{\mathrm{fresh}}$ (\%) & Null (\%) & Pow@300 & Mean & $15/\pi_{\mathrm{ren}}$\\
+\midrule
+$(0.25,0.0)$ Uniform pair (i.i.d.\ opt) & 6.25 & 3.140 & 74.58 & 238.61 & 240.00\\
+$(0.25,0.0)$ Balanced cover & 4.17 & 3.014 & 53.69 & 358.81 & 360.00\\
+$(0.25,0.6)$ Uniform pair (i.i.d.) & 6.25 & 3.276 & 72.77 & 245.09 & 240.00\\
+$(0.25,0.6)$ Balanced (GE opt) & 11.67 & 2.948 & \textbf{86.44} & \textbf{172.10} & 167.14\\
+$(0.40,0.6)$ i.i.d.\ Mixture (worst) & 11.43 & 3.142 & 93.04 & 133.18 & 131.25\\
+$(0.40,0.6)$ Balanced (GE opt) & 20.27 & 3.212 & \textbf{97.73} & \textbf{94.53} & 91.78\\
+$(0.40,0.8)$ i.i.d.\ Mixture (worst) & 11.43 & 3.120 & 92.29 & 137.15 & 131.25\\
+$(0.40,0.8)$ Balanced (GE opt) & 23.47 & 3.092 & \textbf{97.94} & \textbf{90.10} & 84.37\\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Live 8-worker OS TCP burst-drop sockets (10,240 attempts/row, $100\%$ exact)}}\\
+$(s,\rho)$ / arm & Mean (\%) & Min (\%) & Comp./s & Drops & Theory (\%)\\
+\midrule
+$(0.25,0.0)$ Uniform pair & 6.30 & 5.00 & 270.4 & 7,697 & 6.25\\
+$(0.25,0.0)$ Balanced cover & 4.15 & 3.52 & 147.3 & 9,253 & 4.17\\
+$(0.25,0.6)$ Uniform pair & 6.54 & 6.02 & 264.8 & 7,591 & 6.25\\
+$(0.25,0.6)$ i.i.d.\ Mixture & 9.53 & 3.59 & 79.5 & 8,733 & 5.00$^*$\\
+$(0.25,0.6)$ Balanced (GE opt) & \textbf{9.05} & \textbf{8.36} & \textbf{337.9} & 8,768 & 8.48\\
+$(0.40,0.6)$ Uniform pair & 10.49 & 9.53 & 478.5 & 6,253 & 10.00\\
+$(0.40,0.6)$ i.i.d.\ Mixture & 15.12 & 8.36 & 584.4 & 7,615 & 11.43$^*$\\
+$(0.40,0.6)$ Balanced (GE opt) & \textbf{15.36} & \textbf{14.22} & \textbf{605.9} & 7,733 & 15.59\\
+$(0.60,0.6)$ Balanced (GE opt) & \textbf{27.56} & \textbf{26.02} & \textbf{1,000.5} & 5,869 & 28.00\\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \section{Timely path recovery on a virtual cluster}
 \subsection{A finite certificate for Corollary 3 (timely recovery)}
 Fix a pruned list and its contingent second lists. A first completion incurs no feedback risk. For a second completion the earliest unobserved ancestor in its subtree is the first required coordinate of the next list. All paths in that subtree have the same slack. The coefficients in Corollary~3 follow from Theorem~4 ($r=2$, $s=1$). Normalization of the cover and rescaling of any lottery with positive minimum give the optimization identity, and Theorem~4 (Appendix~\ref{app:unified}) establishes the matching statistical converse even for tests using censored transcripts and arrival timestamps.
