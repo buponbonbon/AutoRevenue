@@ -8,25 +8,12 @@
 \usepackage{xurl}
 \usepackage{placeins}
 \usepackage{array}
-\geometry{reset,a4paper,margin=20mm,footskip=9mm}
 \graphicspath{{./}{figures/}}
 \hypersetup{bookmarksdepth=2}
 \raggedbottom
 \emergencystretch=1.5em
-\setlength{\textfloatsep}{7pt plus 2pt minus 2pt}
-\setlength{\floatsep}{5pt plus 2pt minus 2pt}
-\setlength{\intextsep}{7pt plus 2pt minus 2pt}
-\renewcommand{\topfraction}{0.90}
-\renewcommand{\bottomfraction}{0.55}
-\renewcommand{\textfraction}{0.08}
-\renewcommand{\floatpagefraction}{0.78}
 \makeatletter
-\AtBeginDocument{%
-  \@ifundefined{bibsep}{}{\setlength{\bibsep}{0.5pt plus 0.5pt minus 0.5pt}}%
-  \renewcommand\bibfont{\reset@font\fontfamily{\rmdefault}\fontsize{8.5bp}{10bp}\selectfont}%
-  \setlength{\abovedisplayskip}{6pt plus 2pt minus 2pt}%
-  \setlength{\belowdisplayskip}{6pt plus 2pt minus 2pt}%
-}
+\AtBeginDocument{\@ifundefined{bibsep}{}{\setlength{\bibsep}{2pt plus 1pt minus 1pt}}}
 \makeatother
 \newcommand{\pp}{\,\text{pp}}
 \begin{document}
@@ -187,7 +174,7 @@ We counted the nodes in every nonempty subset of last-node paths through depth f
 
 \begin{figure}[tb]
 \centering
-\includegraphics[width=0.78\linewidth]{figureS1.pdf}
+\includegraphics[width=\linewidth]{figureS1.pdf}
 \caption{Cost of committing to a batch. \textbf{a} Sharp worst-case log-rate fraction $m/M$ (Theorem~1) for a depth-four monitor across prefix lengths $h\in\{0,1,2\}$. \textbf{b} Across the 114 replay contrasts in Appendix~E, the fitted two-read fixed-pair / adaptive log-rate ratio stays well above the universal floor of $1/2$ (minimum $0.565$, median $0.957$, with 12 workflows reaching $1.000$).}
 \label{fig:frontier}
 \end{figure}
@@ -293,7 +280,7 @@ Depth & Greedy & Two batches & Three batches & Two, instant\\
 
 \begin{figure}[tb]
 \centering
-\includegraphics[width=0.78\linewidth]{figureS2.pdf}
+\includegraphics[width=\linewidth]{figureS2.pdf}
 \caption{Cumulative first crossings at depth eight (reliable replies, $b=10$) computed by propagating the surviving walk across 1,500 incidents. At 1,500 incidents, two-batch and one-batch powers reach $99.83\%$ and $83.15\%$; a lower finite-horizon null crossing rate reflects slower observation.}
 \label{fig:stop}
 \end{figure}
@@ -411,7 +398,7 @@ The fitted leaf counts add 32 pseudo-observations distributed uniformly over the
 \caption{RMSE in percentage points for the finite archive mean across HTTP, Seattle, and PlanetLab (Section~7.2 of the main article). The first three columns use the prespecified path score; the final three use exploratory transcript scores with identical probes. Lower is better within each column.}
 \label{tab:rmse_supp}
 \centering
-\footnotesize\renewcommand{\arraystretch}{0.86}\setlength{\tabcolsep}{4.5pt}\begin{tabular}{@{}lrrrrrr@{}}
+\renewcommand{\arraystretch}{1.02}\setlength{\tabcolsep}{4.2pt}\begin{tabular}{@{}lrrrrrr@{}}
 \toprule
 &\multicolumn{3}{c}{Path score}&\multicolumn{3}{c}{Transcript score}\\
 \cmidrule(lr){2-4}\cmidrule(l){5-7}
@@ -453,7 +440,7 @@ Both scores use the same measurements (Table~\ref{tab:costs}). Resample clusters
 
 \begin{figure}[tb]
 \centering
-\includegraphics[width=0.78\linewidth]{figureS3.pdf}
+\includegraphics[width=\linewidth]{figureS3.pdf}
 \caption{Relative reduction in RMSE when the estimator uses incomplete logs. Each point compares a schedule with itself. Bars are paired 95\% cluster intervals conditional on the fit.}
 \label{fig:precision}
 \end{figure}
@@ -511,7 +498,7 @@ In this subset, sequential calibration gains $0.148\pp$ $[0.051,0.271]$ over its
 
 \begin{figure}[tb]
 \centering
-\includegraphics[width=0.78\linewidth]{figureS4.pdf}
+\includegraphics[width=\linewidth]{figureS4.pdf}
 \caption{Sequential replay on 114 workflows. Panel a includes the cost of calibrations that never cross the threshold. Panel b pairs the original candidate mean with a counterfactual minimum preserving all retry outcomes and current-state diagnostic accuracy. Each workflow has its own adverse assignment.}
 \label{fig:monitor}
 \end{figure}
@@ -601,7 +588,7 @@ To test horizontal worker scaling without fixed-concurrency bottlenecks and to v
 \centering
 \caption{Horizontal multi-process TCP scaling across $W\in\{1,2,4,8\}$ independent OS workers (4 persistent streams/worker, 1.0 ms reply delay; $100\%$ verified exactness across $76{,}800$ attempts). At $q=16$, \emph{Shifted-Spine} executes the live $O(q)$ base-seeded sampler on every incident (mean $13.00$ reads; $10$ verified full depth-16 completions observed across $19{,}200$ attempts, matching $14.252/32{,}768$).}
 \label{tab:scaling}
-\footnotesize\renewcommand{\arraystretch}{0.88}\setlength{\tabcolsep}{3.4pt}\begin{tabular}{@{}lrrrrrrr@{}}
+\renewcommand{\arraystretch}{1.00}\setlength{\tabcolsep}{3.0pt}\begin{tabular}{@{}lrrrrrrr@{}}
 \toprule
 Workload / schedule & $W$ & Str. & Att./s & Comp./s & p50 (ms) & p95 (ms) & Reads\\
 \midrule
@@ -645,7 +632,7 @@ predicting $8.48\%$, $15.59\%$, and $28.00\%$ for balanced covers over persisten
 \centering
 \caption{Correlated Gilbert--Elliott burst-loss evaluation (\texttt{burst\_loss\_study.py}). Top: exact depth-6 retention (\%) under simultaneous GE($s,\rho$) burst loss and delivery deadline $F_k=\min(k/4,1)$ ($b=8$). Middle: 50,000-stream cross-incident persistent Markov stopping at $q=4$ (seed 94017, error limit $3.125\%$, $H=300$ power). Bottom: live 8-worker OS TCP burst-drop sockets (10,240 attempts/row, 1 ms reply delay, $100\%$ exactness; $^*$: worst-route theory, whereas live mean averages six boosted two-batch routes with two single-batch routes).}
 \label{tab:burst}
-\footnotesize\renewcommand{\arraystretch}{0.86}\setlength{\tabcolsep}{4.2pt}\begin{tabular}{@{}lrrrrr@{}}
+\renewcommand{\arraystretch}{1.00}\setlength{\tabcolsep}{3.0pt}\begin{tabular}{@{}lrrrrr@{}}
 \toprule
 \multicolumn{6}{@{}l}{\emph{Depth 6 combined GE burst + deadline $F_k=\min(k/4,1)$ ($b=8$, retention \%)}}\\
 Channel $(s,\rho)$ & $r\!=\!1$ & LL $r\!=\!2$ & i.i.d.\ $r\!=\!2$ & GE $r\!=\!2$ & GE $r\!=\!3$\\
@@ -729,7 +716,7 @@ ms&Bal.&Fixed&Recal.&Oracle&Bal.&Fixed&Recal.&Oracle\\
 
 \begin{figure}[tb]
 \centering
-\includegraphics[width=0.78\linewidth]{figureS5.pdf}
+\includegraphics[width=\linewidth]{figureS5.pdf}
 \caption{Gain over the balanced lottery on the least protected path across slot spacings. Solid lines hold the schedule calibrated for 20 ms fixed; dashed lines show exploratory recalibration on Seattle training delays at each spacing. Negative values favor the balanced lottery.}
 \label{fig:deadlines}
 \end{figure}
@@ -828,7 +815,7 @@ Figure~\ref{fig:routes} decomposes the 286 additional completions. On $p_8$ the 
 
 \begin{figure}[tb]
 \centering
-\includegraphics[width=0.78\linewidth]{figureS6.pdf}
+\includegraphics[width=\linewidth]{figureS6.pdf}
 \caption{Forward replay by route. Trials count matched attempts per library, with repeated windows. The last column gives the full library's completion fraction minus the restricted library's in percentage points. The highlighted route accounts for 86 of 126 distinct windows.}
 \label{fig:routes}
 \end{figure}
@@ -888,7 +875,7 @@ Table~\ref{tab:artifacts_supp} indexes all verification scripts, exact rational 
 \centering
 \caption{Reproducible verification artifacts bundled with the manuscript.}
 \label{tab:artifacts_supp}
-\footnotesize\renewcommand{\arraystretch}{0.88}\setlength{\tabcolsep}{4.5pt}\begin{tabular}{@{} >{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{5.5cm}>{\raggedright\arraybackslash}p{6.6cm}@{}}
+\renewcommand{\arraystretch}{1.02}\setlength{\tabcolsep}{3.5pt}\begin{tabular}{@{} >{\raggedright\arraybackslash}p{2.35cm}>{\raggedright\arraybackslash}p{4.35cm}>{\raggedright\arraybackslash}p{4.65cm}@{}}
 \toprule
 Component & Artifact file(s) & Verified scope\\
 \midrule

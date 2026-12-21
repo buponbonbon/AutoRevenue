@@ -31,7 +31,7 @@ Expected output: `exact`.
 
 | Category | File(s) | Description |
 |---|---|---|
-| **Manuscript & Supplement** | `main.tex`, `main.pdf`, `supplementary.tex`, `supplementary.pdf`, `references.bib`, `sn-jnl.cls`, `sn-basic.bst` | Main manuscript (19 pages total, 5 tables, 5 figures, 61 references) and compact Supplementary Information (26 pages, Appendices A–H, Figures S1–S6, Tables S1–S16). Compiles with zero warnings in both folder and flat layouts. |
+| **Manuscript & Supplement** | `main.tex`, `main.pdf`, `supplementary.tex`, `supplementary.pdf`, `references.bib`, `sn-jnl.cls`, `sn-basic.bst` | Main manuscript (21 pages: 16.2 pages text + full 10pt references; 5 tables, 5 full-width figures, 61 references) and Supplementary Information (43 pages, native Springer typography, Appendices A–H, Figures S1–S6, Tables S1–S16). Compiles with zero warnings in both folder and flat layouts. |
 | **Figures** | `figures/figure1.pdf`–`figure5.pdf`, `figures/figureS1.pdf`–`figureS6.pdf`, `generate_figures.py` | Publication vector figures and generator script. |
 | **Two-Batch Cover & Exact Rational Verification** | `cover_pricing.py`, `depth.py`, `verify_depth.py`, `depth8.json` | $O(nqb^3)$ chronological cut-sweep pricing and exact rational certificate for $1/W = 7/128$ at depth $q=8, b=10$. |
 | **Spine-Depth Paradox & $O(q)$ Sampler** | `order_reversal.py`, `crossover_d4_q8.json`, `spine_bridge_results.json` | Theorem 3 verification ($\delta \in [0, 200]$), exact rational base covers ($d \in \{5,6,7,8\}$), pure-Python $O(q)$ Shifted-Spine Lottery (`143,062` schedules/s at $q=16$), and 50,000-stream $\delta=4$ stopping tests ($q=8, 16$). |

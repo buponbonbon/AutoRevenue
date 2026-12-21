@@ -11,20 +11,15 @@
 \hypersetup{bookmarksdepth=2}
 \raggedbottom
 \emergencystretch=1.5em
-\setlength{\textfloatsep}{7pt plus 2pt minus 2pt}
-\setlength{\floatsep}{5pt plus 2pt minus 2pt}
-\setlength{\intextsep}{7pt plus 2pt minus 2pt}
-\renewcommand{\topfraction}{0.90}
-\renewcommand{\bottomfraction}{0.55}
-\renewcommand{\textfraction}{0.08}
-\renewcommand{\floatpagefraction}{0.78}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+\renewcommand{\topfraction}{0.88}
+\renewcommand{\bottomfraction}{0.50}
+\renewcommand{\textfraction}{0.10}
+\renewcommand{\floatpagefraction}{0.75}
 \makeatletter
-\AtBeginDocument{%
-  \@ifundefined{bibsep}{}{\setlength{\bibsep}{0.5pt plus 0.5pt minus 0.5pt}}%
-  \renewcommand\bibfont{\reset@font\fontfamily{\rmdefault}\fontsize{8.5bp}{10bp}\selectfont}%
-  \setlength{\abovedisplayskip}{6.5pt plus 2pt minus 2pt}%
-  \setlength{\belowdisplayskip}{6.5pt plus 2pt minus 2pt}%
-}
+\AtBeginDocument{\@ifundefined{bibsep}{}{\setlength{\bibsep}{2pt plus 1pt minus 1pt}}}
 \makeatother
 \newcommand{\pp}{\,\text{pp}}
 \begin{document}
@@ -42,7 +37,7 @@ The cluster observation contract dictates the answer. Where security policy perm
 
 \begin{figure}[bp]
 \centering
-\includegraphics[width=0.82\linewidth]{figure1.pdf}
+\includegraphics[width=0.98\linewidth]{figure1.pdf}
 \caption{Four-level preorder SLA verification tree with expiring probe slots. Hexagons show diagnostics, circles show candidate retries, and the timeline contrasts observed slots on route $p_6$ (replies $0,1,0$ at times $1,9,10$; outcome at time $12$) against skipped slots that expire.}
 \label{fig:route}
 \end{figure}
@@ -137,7 +132,7 @@ On Figure~\ref{fig:route} ($q=4, r=2$), quotas $b=4$--$8$ retain $1/4,4/7,1,1,1$
 
 \begin{figure}[tb]
 \centering
-\includegraphics[width=0.80\linewidth]{figure2.pdf}
+\includegraphics[width=0.98\linewidth]{figure2.pdf}
 \caption{Balanced two-batch cover of Figure~\ref{fig:route} attaining $1/W(T)=2/3$ at $b\le6$. Drawing A, B, or C with probability $1/3$ covers every route in two plans; highlighted column $p_6$ matches Figure~\ref{fig:route}.}
 \label{fig:plans}
 \end{figure}
@@ -170,7 +165,7 @@ The mechanism is geometric. Spending $c$ batch-1 probes in level order opens $c+
 
 \begin{figure}[tb]
 \centering
-\includegraphics[width=0.84\linewidth]{figure3.pdf}
+\includegraphics[width=\linewidth]{figure3.pdf}
 \caption{The Spine-Depth Paradox (Theorem~3). \textbf{a} Asymptotic ratio $K_{\mathrm{pre}}(\delta)/K_{\mathrm{lvl}}(\delta)$ across read surplus $\delta=b-q$: $\delta=2$ uniquely favors level order ($7/8$), after which preorder overtakes level order toward $2\times$. \textbf{b} Finite-depth retention $2^{q-1}/W_2(T,q+4)$ at $\delta=4$: level order is capped at $K_{\mathrm{lvl}}(4)=13$; exact preorder LP crosses $13$ at $q=8$ ($13.50$); base-seeded $O(q)$ Shifted-Spine ($d\le8$ lookup, zero online LP) reaches $14.25$ at $q=16$ ($+9.6\%$) and $15.47$ at $q=32$; unseeded recursion beats $13$ for all $q\ge26$ ($14.14$ at $q=32$).}
 \label{fig:reversal}
 \end{figure}
@@ -250,7 +245,7 @@ Two sharp findings emerge. First, \emph{Lossless-CG} suffers a \emph{cascading e
 \centering
 \caption{Controlled sequential stopping (50,000 streams/row, seed 94017, error limit $3.125\%$). Null crossings and power are percentages; alternative means are uncensored. Horizons: 1,500 null / 300 power except depth-16 ($^\dagger$: 300,000 / 50,000).}
 \label{tab:stop}
-\footnotesize\renewcommand{\arraystretch}{0.83}\setlength{\tabcolsep}{3.3pt}\begin{tabular}{@{}lrrrrr@{}}
+\renewcommand{\arraystretch}{1.02}\setlength{\tabcolsep}{3.5pt}\begin{tabular}{@{}lrrrrr@{}}
 \toprule
 Design & $\pi$ & Null & Power & Mean & Pred.\\
 \midrule
@@ -284,7 +279,7 @@ Lossless-CG $r=3$ \citep{dahan2017inspection} & $0.02841$ & 3.010 & 32.80 & 528.
 \centering
 \caption{Worst-case retained evidence (\%) across depths $q=4$--$7$ ($b=q+2$) under deadline $F_k=\min(k/4,1)$: preorder \emph{Cut-Sweep Opt} vs.\ \emph{Lossless-CG} \citep{dahan2017inspection,bahamondes2024inspection}, \emph{Dist-Greedy} \citep{hellerstein2022gaps}, \emph{StochProbe-Greedy} \citep{ghuge2021cover}, and \emph{BFS-Level Opt} \citep{branzei2020rounds}. Reliable ($F_k\equiv1$) preorder optima: $66.67,38.46,20.55,10.71\%$ ($r=2$) and $100.00,70.00,45.45,26.55\%$ ($r=3$).}
 \label{tab:multibatch}
-\footnotesize\renewcommand{\arraystretch}{0.85}\setlength{\tabcolsep}{2.9pt}\begin{tabular}{@{}rrrrrrrrr@{}}
+\renewcommand{\arraystretch}{1.02}\setlength{\tabcolsep}{3.2pt}\begin{tabular}{@{}rrrrrrrrr@{}}
 \toprule
 $q$ ($b$) & LL $r\!=\!3$ & LL $r\!=\!2$ & $r\!=\!1$ & Dist-Gr & StochPr & Opt $r\!=\!2$ & Opt $r\!=\!3$ & BFS $r\!=\!2$\\
 \midrule
@@ -298,7 +293,7 @@ $q$ ($b$) & LL $r\!=\!3$ & LL $r\!=\!2$ & $r\!=\!1$ & Dist-Gr & StochPr & Opt $r
 
 \begin{figure}[tb]
 \centering
-\includegraphics[width=0.85\linewidth]{figure4.pdf}
+\includegraphics[width=\linewidth]{figure4.pdf}
 \caption{SOTA baseline comparison under delivery deadlines (Theorem~4). \textbf{a} Worst-case retention across $q=4$--$7$ ($b=q+2$, $F_k=\min(k/4,1)$): \emph{Lossless-CG} collapses below single-batch polling and worsens at $r=3$, while \emph{Cut-Sweep Opt} $r=3$ reaches $8.04\times$ higher retention at $q=7$. \textbf{b} Depth-6 detection power curves across worst-case SOTA baselines ($7.06\times$ speedup over \emph{Lossless-CG} $r=3$).}
 \label{fig:multibatch}
 \end{figure}
@@ -313,7 +308,7 @@ We replayed held-out windows over persistent loopback TCP streams (4 workers, 16
 \caption{Median loopback TCP block metrics with 1~ms added per reply (reads and bytes per attempt; final column counts complete correct outcomes/s). Bottom three rows relax the probe quota or tenant-isolation boundary.}
 \label{tab:rpc}
 \centering
-\footnotesize\renewcommand{\arraystretch}{0.84}\begin{tabular}{@{}lrrrrr@{}}
+\renewcommand{\arraystretch}{1.02}\begin{tabular}{@{}lrrrrr@{}}
 \toprule
 Schedule & Reads & Bytes & p95 (ms) & Attempts/s & Complete/s\\
 \midrule
@@ -331,7 +326,7 @@ Worker-local & 4 & 22 & 1.48 & 11,844 & 11,844\\
 
 \begin{figure}[tb]
 \centering
-\includegraphics[width=0.85\linewidth]{figure5.pdf}
+\includegraphics[width=\linewidth]{figure5.pdf}
 \caption{Systems stress tests over TCP. \textbf{a} Reply-loss and Gilbert--Elliott burst regimes: curves plot Equation~\eqref{eq:loss} ($\rho=0$, i.i.d.) and exact persistent-link renewal retention for balanced covers under correlated bursts ($\rho=0.6$), divided by $s$; symbols show measured TCP fractions confirming i.i.d.\ switch points ($s=1/3,1/2$) and burst-regime inversion across all $s$. \textbf{b} Horizontal multi-process TCP scaling across $W\in\{1,2,4,8\}$ independent OS workers (4 persistent streams/worker, 1~ms delay): $q=4$ balanced covers scale at $91.6\%$ efficiency ($4{,}929$ complete/s), and live depth-16 $O(q)$ Shifted-Spine scales at $88.9\%$ ($11{,}025$ attempts/s, $5.07$ vs.\ $39.97$~ms p95).}
 \label{fig:loss}
 \end{figure}
@@ -347,7 +342,7 @@ Calibrating Corollary~3(ii) on earlier Seattle delays (30~ms median, 120~ms cap,
 \centering
 \caption{Five-VM Linux QEMU timed enforcement summary (one coordinator, four workers with separate kernels/TCP stacks; 2,048 attempts/arm, $100\%$ exactness across 19,888 replies; full breakdowns in Supplementary Tables~S12--S14).}
 \label{tab:qemu}
-\footnotesize\renewcommand{\arraystretch}{0.84}\setlength{\tabcolsep}{3.8pt}\begin{tabular}{@{}lrrrrrr@{}}
+\renewcommand{\arraystretch}{1.02}\setlength{\tabcolsep}{3.6pt}\begin{tabular}{@{}lrrrrrr@{}}
 \toprule
 Schedule / workload & Complete & (\%) & Exp. & Uncov. & Comp./s & p95 (ms)\\
 \midrule
@@ -376,7 +371,7 @@ Table~\ref{tab:matrix} distills our theoretical bounds and cluster experiments i
 \centering
 \caption{Practitioner decision matrix for selecting a distributed SLA probing architecture.}
 \label{tab:matrix}
-\footnotesize\renewcommand{\arraystretch}{0.84}\setlength{\tabcolsep}{3.2pt}\begin{tabular}{@{}llll@{}}
+\renewcommand{\arraystretch}{1.02}\setlength{\tabcolsep}{3.0pt}\begin{tabular}{@{}llll@{}}
 \toprule
 Regime & Binding constraint & Recommended design & Primary evidence\\
 \midrule
