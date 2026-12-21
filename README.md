@@ -31,13 +31,13 @@ Expected output: `exact`.
 
 | Category | File(s) | Description |
 |---|---|---|
-| **Manuscript & Supplement** | `main.tex`, `main.pdf`, `supplementary.tex`, `supplementary.pdf`, `references.bib`, `sn-jnl.cls`, `sn-basic.bst` | Main manuscript (23 pages, 7 tables, 5 figures) and Supplementary Information (42 pages, Appendices A–G, Figures S1–S6, Tables S1–S14). Compiles with zero warnings in both folder and flat layouts. |
+| **Manuscript & Supplement** | `main.tex`, `main.pdf`, `supplementary.tex`, `supplementary.pdf`, `references.bib`, `sn-jnl.cls`, `sn-basic.bst` | Main manuscript (19 pages total, 5 tables, 5 figures, 61 references) and compact Supplementary Information (26 pages, Appendices A–H, Figures S1–S6, Tables S1–S16). Compiles with zero warnings in both folder and flat layouts. |
 | **Figures** | `figures/figure1.pdf`–`figure5.pdf`, `figures/figureS1.pdf`–`figureS6.pdf`, `generate_figures.py` | Publication vector figures and generator script. |
 | **Two-Batch Cover & Exact Rational Verification** | `cover_pricing.py`, `depth.py`, `verify_depth.py`, `depth8.json` | $O(nqb^3)$ chronological cut-sweep pricing and exact rational certificate for $1/W = 7/128$ at depth $q=8, b=10$. |
 | **Spine-Depth Paradox & $O(q)$ Sampler** | `order_reversal.py`, `crossover_d4_q8.json`, `spine_bridge_results.json` | Theorem 3 verification ($\delta \in [0, 200]$), exact rational base covers ($d \in \{5,6,7,8\}$), pure-Python $O(q)$ Shifted-Spine Lottery (`143,062` schedules/s at $q=16$), and 50,000-stream $\delta=4$ stopping tests ($q=8, 16$). |
 | **Multi-Batch Deadlines & 5 SOTA Baselines** | `multi_batch_cover.py`, `multibatch_results.json`, `sota_baselines.py`, `sota_benchmark_results.json` | $O(rDn^2qb^4)$ bounded-horizon cut-sweep compiler (Theorem 4) and 5-paradigm SOTA benchmark (`Lossless-CG`, `StochProbe-Greedy`, `Dist-Greedy`, `BFS-Level Opt`, `EXP3 Bandit`) across $q=4$–$7$ and depth-6 50k stopping. |
 | **Horizontal TCP Scaling (1–8 Workers)** | `worker_scaling_tcp.py`, `worker_scaling_results.json` | Multi-process OS TCP worker scaling ($W \in \{1,2,4,8\}$, 4 persistent `TCP_NODELAY` streams/worker, 1 ms reply delay) for $q=4$ and live depth-16 $O(q)$ Shifted-Spine probing (76,800 verified attempts). |
-| **Correlated Gilbert–Elliott Burst Loss** | `burst_loss_study.py`, `burst_loss_results.json` | Exact Markov cut-sweep + deadline interaction ($q=6$), 50k cross-incident persistent Markov stopping, and live 8-worker OS TCP burst-drop sockets (143,360 verified attempts; Figure 5a, Table S9). |
+| **Correlated Gilbert–Elliott Burst Loss** | `burst_loss_study.py`, `burst_loss_results.json` | Exact Markov cut-sweep + deadline interaction ($q=6$), 50k cross-incident persistent Markov stopping, and live 8-worker OS TCP burst-drop sockets (143,360 verified attempts; Figure 5a, Table S10). |
 | **Timing Study & Interactive Inspector** | `timing_study.py`, `offline_companion.html` | Baseline stopping/pricing reproduction (Table S1, Figure S2) and zero-dependency browser inspector for Figure 1, Plans A/B/C, deadline slack, and transcript scores. |
 
 ---

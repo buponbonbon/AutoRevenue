@@ -7,15 +7,33 @@
 \usepackage{booktabs}
 \usepackage{xurl}
 \usepackage{placeins}
+\usepackage{array}
+\geometry{reset,a4paper,margin=20mm,footskip=9mm}
 \graphicspath{{./}{figures/}}
 \hypersetup{bookmarksdepth=2}
 \raggedbottom
+\emergencystretch=1.5em
+\setlength{\textfloatsep}{7pt plus 2pt minus 2pt}
+\setlength{\floatsep}{5pt plus 2pt minus 2pt}
+\setlength{\intextsep}{7pt plus 2pt minus 2pt}
+\renewcommand{\topfraction}{0.90}
+\renewcommand{\bottomfraction}{0.55}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.78}
+\makeatletter
+\AtBeginDocument{%
+  \@ifundefined{bibsep}{}{\setlength{\bibsep}{0.5pt plus 0.5pt minus 0.5pt}}%
+  \renewcommand\bibfont{\reset@font\fontfamily{\rmdefault}\fontsize{8.5bp}{10bp}\selectfont}%
+  \setlength{\abovedisplayskip}{6pt plus 2pt minus 2pt}%
+  \setlength{\belowdisplayskip}{6pt plus 2pt minus 2pt}%
+}
+\makeatother
 \newcommand{\pp}{\,\text{pp}}
 \begin{document}
 \title[Supplementary Information]{Supplementary Information for When Depth Beats Breadth: Scheduling Expiring Diagnostic Probes for Distributed SLA Verification}
 \author*{\fnm{Tran An} \sur{Khang}}\email{khangtase201860@fpt.edu.vn}
 \affil{\orgname{FPT University}, \orgaddress{\country{Vietnam}}}
-\abstract{Appendices A--C derive the statistical bounds, prove the Spine-Depth Paradox (Theorem~3) and unified multi-batch deadline-and-loss equivalence (Theorem~4), and report single-schedule pricing and depth-eight stopping curves. Appendices D--G report archive pools, RMSE reductions, 114-workflow calibration replays, concurrent loopback TCP metrics, and five-VM Linux deadline and route sensitivity analyses.}
+\abstract{Appendices A--C derive the statistical bounds, prove the Spine-Depth Paradox (Theorem~3) and unified multi-batch deadline-and-loss equivalence (Theorem~4), and report single-schedule pricing and depth-eight stopping curves. Appendices D--H report archive pools and full 12-cell RMSE tables, 114-workflow calibration replays, concurrent loopback TCP metrics (including 1-to-8 worker scaling and Gilbert--Elliott burst loss), five-VM Linux deadline and route sensitivity analyses, and the complete reproducibility artifact index.}
 \maketitle
 \begin{appendices}
 \renewcommand{\thefigure}{S\arabic{figure}}
@@ -169,7 +187,7 @@ We counted the nodes in every nonempty subset of last-node paths through depth f
 
 \begin{figure}[tb]
 \centering
-\includegraphics[width=\linewidth]{figureS1.pdf}
+\includegraphics[width=0.78\linewidth]{figureS1.pdf}
 \caption{Cost of committing to a batch. \textbf{a} Sharp worst-case log-rate fraction $m/M$ (Theorem~1) for a depth-four monitor across prefix lengths $h\in\{0,1,2\}$. \textbf{b} Across the 114 replay contrasts in Appendix~E, the fitted two-read fixed-pair / adaptive log-rate ratio stays well above the universal floor of $1/2$ (minimum $0.565$, median $0.957$, with 12 workflows reaching $1.000$).}
 \label{fig:frontier}
 \end{figure}
@@ -275,7 +293,7 @@ Depth & Greedy & Two batches & Three batches & Two, instant\\
 
 \begin{figure}[tb]
 \centering
-\includegraphics[width=\linewidth]{figureS2.pdf}
+\includegraphics[width=0.78\linewidth]{figureS2.pdf}
 \caption{Cumulative first crossings at depth eight (reliable replies, $b=10$) computed by propagating the surviving walk across 1,500 incidents. At 1,500 incidents, two-batch and one-batch powers reach $99.83\%$ and $83.15\%$; a lower finite-horizon null crossing rate reflects slower observation.}
 \label{fig:stop}
 \end{figure}
@@ -387,7 +405,25 @@ For the subsequent transcript score let $A_{x,(s,l)}$ indicate that tape $x$ yie
 \[
  (K^\top D K)v=-K^\top D z_0 .
 \]
-The fitted leaf counts add 32 pseudo-observations distributed uniformly over the entire tape cube, ensuring positive diagonal entries. The null basis uses eigenvalues of $A^\top A$ below $10^{-8}$. Direct evaluation of $Az-Y$ on all 32,768 tapes had maximum absolute error below $2\times10^{-15}$ across twelve fits. The original path estimator and the full leaf enumeration yielded the same pre-refit variance.
+The fitted leaf counts add 32 pseudo-observations distributed uniformly over the entire tape cube, ensuring positive diagonal entries. The null basis uses eigenvalues of $A^\top A$ below $10^{-8}$. Direct evaluation of $Az-Y$ on all 32,768 tapes had maximum absolute error below $2\times10^{-15}$ across twelve fits. The original path estimator and the full leaf enumeration yielded the same pre-refit variance. As a concrete illustration on highlighted route $p_6$ (Figure~1 of the main article) when only slots~9 and~12 succeed, the HTTP fit assigns probabilities $0.3225$, $0.3954$, and $0.2821$ to Plans~A, B, and~C; Plan~B misses slot~12 yet uses its slot-9 reply to score $0.4268$, while Plans~A and~C return $1.4093$ and $1.3355$ (weighted mean $1.0000$; scores may leave $[0,1]$ and are not clipped). Table~\ref{tab:rmse_supp} gives the full 12-cell finite-archive RMSE breakdown summarized in Section~7.2 of the main article.
+
+\begin{table}[tb]
+\caption{RMSE in percentage points for the finite archive mean across HTTP, Seattle, and PlanetLab (Section~7.2 of the main article). The first three columns use the prespecified path score; the final three use exploratory transcript scores with identical probes. Lower is better within each column.}
+\label{tab:rmse_supp}
+\centering
+\footnotesize\renewcommand{\arraystretch}{0.86}\setlength{\tabcolsep}{4.5pt}\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+&\multicolumn{3}{c}{Path score}&\multicolumn{3}{c}{Transcript score}\\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Design&HTTP&Seattle&PlanetLab&HTTP&Seattle&PlanetLab\\
+\midrule
+Uniform prefix&0.8196&0.1108&0.0463&0.7508&0.0420&\textbf{0.0252}\\
+Fitted prefix&0.8011&0.0894&0.0447&0.7352&\textbf{0.0357}&0.0298\\
+Balanced cover&0.5795&0.0784&0.0327&0.5482&0.0552&0.0256\\
+Fitted cover&\textbf{0.5675}&\textbf{0.0716}&\textbf{0.0306}&\textbf{0.5304}&0.0420&0.0268\\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{table}[tb]
 \caption{Mean reads, rounds and complete path recovery. The four-round reference spends four reads and recovers every path.}
@@ -417,7 +453,7 @@ Both scores use the same measurements (Table~\ref{tab:costs}). Resample clusters
 
 \begin{figure}[tb]
 \centering
-\includegraphics[width=\linewidth]{figureS3.pdf}
+\includegraphics[width=0.78\linewidth]{figureS3.pdf}
 \caption{Relative reduction in RMSE when the estimator uses incomplete logs. Each point compares a schedule with itself. Bars are paired 95\% cluster intervals conditional on the fit.}
 \label{fig:precision}
 \end{figure}
@@ -475,7 +511,7 @@ In this subset, sequential calibration gains $0.148\pp$ $[0.051,0.271]$ over its
 
 \begin{figure}[tb]
 \centering
-\includegraphics[width=\linewidth]{figureS4.pdf}
+\includegraphics[width=0.78\linewidth]{figureS4.pdf}
 \caption{Sequential replay on 114 workflows. Panel a includes the cost of calibrations that never cross the threshold. Panel b pairs the original candidate mean with a counterfactual minimum preserving all retry outcomes and current-state diagnostic accuracy. Each workflow has its own adverse assignment.}
 \label{fig:monitor}
 \end{figure}
@@ -609,7 +645,7 @@ predicting $8.48\%$, $15.59\%$, and $28.00\%$ for balanced covers over persisten
 \centering
 \caption{Correlated Gilbert--Elliott burst-loss evaluation (\texttt{burst\_loss\_study.py}). Top: exact depth-6 retention (\%) under simultaneous GE($s,\rho$) burst loss and delivery deadline $F_k=\min(k/4,1)$ ($b=8$). Middle: 50,000-stream cross-incident persistent Markov stopping at $q=4$ (seed 94017, error limit $3.125\%$, $H=300$ power). Bottom: live 8-worker OS TCP burst-drop sockets (10,240 attempts/row, 1 ms reply delay, $100\%$ exactness; $^*$: worst-route theory, whereas live mean averages six boosted two-batch routes with two single-batch routes).}
 \label{tab:burst}
-\scriptsize\renewcommand{\arraystretch}{0.88}\setlength{\tabcolsep}{3.0pt}\begin{tabular}{@{}lrrrrr@{}}
+\footnotesize\renewcommand{\arraystretch}{0.86}\setlength{\tabcolsep}{4.2pt}\begin{tabular}{@{}lrrrrr@{}}
 \toprule
 \multicolumn{6}{@{}l}{\emph{Depth 6 combined GE burst + deadline $F_k=\min(k/4,1)$ ($b=8$, retention \%)}}\\
 Channel $(s,\rho)$ & $r\!=\!1$ & LL $r\!=\!2$ & i.i.d.\ $r\!=\!2$ & GE $r\!=\!2$ & GE $r\!=\!3$\\
@@ -693,7 +729,7 @@ ms&Bal.&Fixed&Recal.&Oracle&Bal.&Fixed&Recal.&Oracle\\
 
 \begin{figure}[tb]
 \centering
-\includegraphics[width=\linewidth]{figureS5.pdf}
+\includegraphics[width=0.78\linewidth]{figureS5.pdf}
 \caption{Gain over the balanced lottery on the least protected path across slot spacings. Solid lines hold the schedule calibrated for 20 ms fixed; dashed lines show exploratory recalibration on Seattle training delays at each spacing. Negative values favor the balanced lottery.}
 \label{fig:deadlines}
 \end{figure}
@@ -792,7 +828,7 @@ Figure~\ref{fig:routes} decomposes the 286 additional completions. On $p_8$ the 
 
 \begin{figure}[tb]
 \centering
-\includegraphics[width=\linewidth]{figureS6.pdf}
+\includegraphics[width=0.78\linewidth]{figureS6.pdf}
 \caption{Forward replay by route. Trials count matched attempts per library, with repeated windows. The last column gives the full library's completion fraction minus the restricted library's in percentage points. The highlighted route accounts for 86 of 126 distinct windows.}
 \label{fig:routes}
 \end{figure}
@@ -843,6 +879,27 @@ PlanetLab &0.25&39.69&39.69&59.28&59.28\\
 \end{table}
 
 Table~\ref{tab:links} uses 135,981 Seattle windows on 9,542 directed pairs and 51,405 PlanetLab windows on 51,405 pairs. Path 8 accounts for 101,845 and 50,481 windows respectively. At the reference spacing, adding the signal to the full library gained 0.046 points on Seattle and 2.324 on PlanetLab. Resampling senders 10,000 times gave central 95\% intervals $[0.040,0.052]$ and $[2.274,2.378]$. Resampling receivers separately gave $[0.040,0.052]$ and $[2.277,2.375]$. Neither analysis captures all dependence between links. With the signal held fixed, expanding the library gained 14.79 and 1.21 points. The original pooled HTTP lotteries without refitting achieved 77.51\% and 93.66\% for the full library and 57.47\% and 64.33\% for the restriction under different calibration constraints. A refit can therefore lose to the transferred schedule. The results quantify a replay model, without running the monitor on the original network nodes.
+
+\section{Reproducibility artifact index}
+\label{app:artifacts}
+Table~\ref{tab:artifacts_supp} indexes all verification scripts, exact rational certificates, benchmark outputs, vector figures, and the zero-dependency offline interactive inspector bundled in the companion artifact repository (\url{https://github.com/buponbonbon/AutoRevenue/tree/artifact/cluster-computing-v5}).
+
+\begin{table}[!ht]
+\centering
+\caption{Reproducible verification artifacts bundled with the manuscript.}
+\label{tab:artifacts_supp}
+\footnotesize\renewcommand{\arraystretch}{0.88}\setlength{\tabcolsep}{4.5pt}\begin{tabular}{@{} >{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{5.5cm}>{\raggedright\arraybackslash}p{6.6cm}@{}}
+\toprule
+Component & Artifact file(s) & Verified scope\\
+\midrule
+Two-batch cover & \texttt{cover\_pricing.py}, \texttt{verify\_depth.py}, \texttt{depth8.json} & $O(nqb^3)$ sweep; exact $7/128$ certificate at $q=8$\\
+Spine-Depth Paradox & \texttt{order\_reversal.py}, \texttt{crossover\_d4\_q8.json}, \texttt{spine\_bridge\_results.json} & Theorem~3 proofs; $q=8,16,32$ bridge, $O(q)$ sampler speed \& 50k stopping streams\\
+Multi-batch \& SOTA & \texttt{multi\_batch\_cover.py}, \texttt{sota\_baselines.py}, \texttt{sota\_benchmark\_results.json} & $O(rDn^2qb^4)$ compiler; 5 SOTA baselines (Tables~1--2 in main article)\\
+TCP scaling \& burst loss & \texttt{worker\_scaling\_tcp.py}, \texttt{worker\_scaling\_results.json}, \texttt{burst\_loss\_study.py}, \texttt{burst\_loss\_results.json} & 1--8w horizontal TCP scaling (Fig.~5b, Table~S9); GE burst 50k stopping \& 8w TCP (Fig.~5a, Table~S10)\\
+Figures \& verifier & \texttt{generate\_figures.py}, \texttt{timing\_study.py}, \texttt{offline\_companion.html} & Vector figures 1--5 \& S1; baseline timing study (Table~S1, Fig.~S2); interactive inspector\\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \FloatBarrier
 \end{appendices}
