@@ -1,7 +1,7 @@
 # When Depth Beats Breadth: Scheduling Expiring Diagnostic Probes for Distributed SLA Verification
 
 **Target Journal:** *Cluster Computing* (Springer Nature, JCR Q1 / SJR Q1, single-blind review, Hybrid Subscription 0 VND)  
-**Author:** Tran An Khang — FPT University, Vietnam (`khangtase201860@fpt.edu.vn`)
+**Author:** Tran An Khang — FPT University, Ho Chi Minh City, Vietnam (`khangtase201860@fpt.edu.vn`)
 
 ## Manuscript Files
 - `main.tex` / `main.pdf`: 21-page main manuscript (16.2 pages main text + 4.8 pages full 10pt references; 61 refs) formatted with native `sn-jnl.cls` (`pdflatex,sn-basic,Numbered`) and `sn-basic.bst` (0 errors, 0 warnings, 0 overfull/underfull hboxes in both repository and flat Overleaf/SNAPP layouts via `\graphicspath{{./}{figures/}}`). Includes 5 core *Cluster Computing* tables (native readable table font) and 5 full-width vector figures (`figure1.pdf`--`figure5.pdf`).
