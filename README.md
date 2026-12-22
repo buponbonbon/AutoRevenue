@@ -1,6 +1,6 @@
 # When Depth Beats Breadth: Scheduling Expiring Diagnostic Probes for Distributed SLA Verification
 
-**Author:** Tran An Khang — FPT University, Vietnam (`khangtase201860@fpt.edu.vn`)  
+**Author:** Tran An Khang — FPT University, Ho Chi Minh City, Vietnam (`khangtase201860@fpt.edu.vn`)  
 **Target Venue:** *Cluster Computing* (Springer Nature)
 
 This repository branch provides the self-contained manuscript sources, compiled PDFs, vector figures, rational LP/dual certificates, simulation benchmarks, multi-process TCP harness, and interactive offline companion for:
