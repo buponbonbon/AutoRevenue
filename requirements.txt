@@ -1,0 +1,5 @@
+# Minimal dependencies to reproduce all certificates, benchmarks, and vector figures
+numpy>=1.24
+scipy>=1.11
+sympy>=1.12
+matplotlib>=3.8
