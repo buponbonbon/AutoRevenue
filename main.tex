@@ -1,0 +1,405 @@
+\documentclass[pdflatex,sn-basic,Numbered]{sn-jnl}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xurl}
+\graphicspath{{./}{figures/}}
+\hypersetup{bookmarksdepth=2}
+\raggedbottom
+\emergencystretch=1.5em
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+\renewcommand{\topfraction}{0.88}
+\renewcommand{\bottomfraction}{0.50}
+\renewcommand{\textfraction}{0.10}
+\renewcommand{\floatpagefraction}{0.75}
+\makeatletter
+\AtBeginDocument{\@ifundefined{bibsep}{}{\setlength{\bibsep}{2pt plus 1pt minus 1pt}}}
+\makeatother
+\newcommand{\pp}{\,\text{pp}}
+\begin{document}
+\title[Scheduling Expiring Diagnostic Probes]{When Depth Beats Breadth: Scheduling Expiring Diagnostic Probes for Distributed SLA Verification}
+\author*{\fnm{Tran An} \sur{Khang}}\email{khangtase201860@fpt.edu.vn}
+\affil{\orgname{FPT University}, \orgaddress{\city{Ho Chi Minh City}, \country{Vietnam}}}
+\abstract{Multi-tenant cloud gateways, Kubernetes clusters, and metered synthetic probes enforce strict per-incident read quotas while forbidding probe-side branching code or full snapshots. When a coordinator schedules passive binary probes before replies arrive, skipped slots expire permanently. We establish a sharp duality linking chronological probe scheduling to sequential service-level agreement (SLA) verification: for any fixed diagnostic tree, the reciprocal of a generalized fractional path cover equals the exact worst-case fraction of optimal log evidence retained---and the sharp dilation in expected incidents to detection---even against tests exploiting incomplete transcripts and exact timestamps. This exposes the \emph{Spine-Depth Paradox}: breadth-first level order minimizes the budget for full preservation, yet under any fixed read surplus $b=q+\delta$ ($\delta\ge3$) depth-first preorder overtakes level order on deep chains toward a $2\times$ advantage ($\delta^2/4$ versus $\delta^2/8$). An explicit $O(q)$-time \emph{Shifted-Spine Lottery} attains this limit without online linear-program solving ($143{,}062$ schedules/s in Python; $-8.5\%$ detection time at depth~16). Under bounded-horizon delivery delays, lossless baselines collapse below zero-feedback polling, whereas our polynomial-time cut-sweep compiler lifts worst-case retention by up to $8.04\times$ ($7.06\times$ faster detection), outperforming five state-of-the-art paradigms. Extending directly to correlated Gilbert--Elliott burst loss cuts detection time by up to $34.3\%$ with calibrated error, while 1-to-8 worker TCP scaling ($91.6\%$ parallel efficiency; $7.88\times$ lower depth-16 tail latency) and five-guest Linux cluster replays distill a practitioner architecture guide.}
+\keywords{Distributed SLA verification, cluster observability, synthetic probing, chronological covers, order reversal, delivery deadlines}
+\maketitle
+
+\section{Introduction}
+Verifying whether a candidate retry policy improves service-level agreement (SLA) recovery over an incumbent fallback is routine across Kubernetes clusters, multi-tenant API gateways, and metered third-party synthetic probing networks \citep{pozdniakova2024autoscaling,tokmak2024visibility}. After an SLA miss triggers an incident, a coordinator probes passive binary health checks along a multi-tier microservice fault-isolation chain (\emph{DNS $\to$ TLS $\to$ edge POP $\to$ gateway $\to$ auth $\to$ rate limiter $\to$ cache $\to$ primary shard $\to$ replica $\to$ fallback}, reaching $q=8$--$16$ stages once region, canary, and queue checks are included \citep{eadro23,xie2024latentscope,evirca26}). Because each probe inspects transient service state at its scheduled slot, skipped slots expire permanently: no log buffer can reconstruct an unprobed event. How many additional incidents must the monitor observe to recover the statistical speed of a fully interactive policy?
+
+The cluster observation contract dictates the answer. Where security policy permits shipping branching logic onto the probe (\emph{worker-local delegation}), the worker returns only the final bit at line rate; where continuous telemetry is unmetered (\emph{full snapshot}), a short buffer removes expiration. Between these endpoints lies the metered multi-tenant regime of cloud gateways and external synthetic vantages: probes enforce hard per-incident read quotas before storage while isolation rules forbid delegating untrusted escalation code. The coordinator therefore sends chronological batches of slots and receives one reply after each batch's last check; unused slots expire, and speculative probes consume quota even when discarded.
+
+\begin{figure}[bp]
+\centering
+\includegraphics[width=0.98\linewidth]{figure1.pdf}
+\caption{Four-level preorder SLA verification tree with expiring probe slots. Hexagons show diagnostics, circles show candidate retries, and the timeline contrasts observed slots on route $p_6$ (replies $0,1,0$ at times $1,9,10$; outcome at time $12$) against skipped slots that expire.}
+\label{fig:route}
+\end{figure}
+
+Within this metered contract, probe quotas and round trips interact counterintuitively: requesting extra diagnostics early can backfire if waiting for that reply causes a decisive downstream slot to expire before the next batch arrives. Figure~\ref{fig:route} illustrates a four-level rule ($q=4$, eight routes): replies $0,1,0$ at times $1,9,10$ select the retry at time~$12$ ($p_6$). Four interactive one-probe round trips suffice, whereas two batches force precommitment before seeing earlier replies. The production controller is evaluated passively; only the auditor's access to the probe sequence changes.
+
+\noindent\textbf{Contributions.}
+This article establishes the exact statistical and systems limits of chronological cluster probing through four contributions:
+\begin{enumerate}
+ \item \emph{Sharp statistical--combinatorial duality (Theorems~1--2, Corollary~1).} For any fixed chronological binary diagnostic tree, the reciprocal of a fractional path cover $1/W(T)$ equals the exact worst-case fraction of optimal log evidence retained---and $W(T)$ equals the sharp dilation in fixed-error expected incidents to detection---even against tests exploiting incomplete transcripts.
+ \item \emph{The Spine-Depth Paradox and line-rate $O(q)$ scaling (Corollary~2, Theorem~3).} Level order minimizes the budget for full preservation ($W=1$), yet under any fixed read surplus $b=q+\delta$ ($\delta\ge3$) depth-first preorder overtakes level order on deep trees toward a $2\times$ advantage ($\delta^2/4$ vs.\ $\delta^2/8$). Our $O(q)$-time \emph{Shifted-Spine Lottery} attains this limit without online LP solving ($143{,}062$ schedules/s in Python at depth~16) and cuts detection time below every level-order monitor at depths~8 and~16.
+ \item \emph{Unified multi-batch loss, burst, and deadline compilation (Theorem~4, Corollary~3).} Extending the converse to arbitrary $r\ge1$ batches under reply loss and delivery deadlines shows that arrival or expiration timestamps add zero worst-case power. Our $O(rDn^2qb^4)$ bounded-horizon cut-sweep compiler prevents lossless baselines from collapsing below zero-feedback polling under delay, lifting retention by up to $8.04\times$ over five SOTA scheduling paradigms and extending directly to correlated Gilbert--Elliott burst loss.
+ \item \emph{Cluster-scale empirical validation (Sections~6--8).} Across 50,000-stream stopping tests, three public HTTP/latency archives, 1-to-8 independent OS TCP worker scaling (including live depth-16 $O(q)$ probing and burst drops), and a five-VM Linux QEMU cluster, we quantify worst-case route protection versus throughput and distill a practitioner decision matrix.
+\end{enumerate}
+
+\section{Related work}
+\noindent\textbf{Cluster SLA control, observability, and anomaly detection.}
+Parallel communication models separate latency from overhead, and large services suffer pronounced tail latency \citep{culler1993logp,dean2013tail}. Recent cluster and edge-cloud platforms manage SLA compliance via self-adaptive Kubernetes autoscaling \citep{pozdniakova2024autoscaling}, microservice visibility \citep{tokmak2024visibility}, latency-aware graph placement \citep{khan2025placement}, and deadline-/budget-constrained cloud workflow scheduling \citep{kushwaha2025deadline}, alongside DRL schedulers reviewed by \citet{abadi2024drl}. Diagnostic frameworks localize microservice faults through multi-source correlation \citep{eadro23,evirca26}, causal intervention recognition under full or limited observability \citep{li2022circa,xie2024latentscope}, multimodal failure detection \citep{zhao2023multimodal}, GNN latency prediction \citep{tam2023pertgnn}, and asymmetric Shapley attribution \citep{kelen2023shapley}. Related time-series detectors use graph attention \citep{zhao2020mtadgat}, interdependency graph alignment \citep{wang2024interdependency}, contrastive learning \citep{kim2024contrastive}, active expert feedback \citep{das2016aad}, and explainable scoring \citep{li2023explainable}, while edge-service reliability monitors handle concept drift and class imbalance \citep{lu2019drift,brzezinski2021difficulty,wang2023drift,halstead2023recurring}. All assume telemetry is already collected without chronological slot expiration; we characterize the upstream statistical speed limit when per-incident read quotas and round trips censor transient slots before detection begins.
+
+\noindent\textbf{Inspection games, stochastic probing, and safe sequential testing.}
+In network inspection and remote estimation, \citet{dahan2017inspection} and \citet{bahamondes2024inspection} formulate maximin randomized inspection games via Dantzig--Wolfe column generation \citep{dantzig1960decomposition}, \citet{alpay2026receipt} link decision trees to fractional covers under expected budgets, and \citet{banawan2023timely} study timely estimation over erasure channels under MSE. Our compiler couples column generation with tree knapsack dynamic programming \citep{cho1997tree}, binds per-route read caps, and shows that naive lossless plans collapse under delivery deadlines. Service workflows employ retry scopes, reactive recovery, and budgeted replanning \citep{eberle2009retry,zivkovic2013retries,liu2026r3dao,liu2026brace}, while active feature acquisition schedules costly queries \citep{valancius2024aco,kobayashi2026measure}; here both policies are fixed and verified offline before rollout \citep{thomas2015highconfidence}.
+
+Adaptivity gaps arise in active hypothesis testing, stochastic Boolean evaluation, property testing, stochastic submodular cover, decision diagrams, and distributional tree search \citep{naghshvar2012gains,hellerstein2022gaps,canonne2017hierarchy,chen2017adaptivity,ghuge2021cover,zong2026cost,dinitz2026tree}. Huge-object and multi-sample models separate within- and across-sample queries \citep{goldreich2022huge,adar2023refining,bassilakis2020many}, ordered search, semantic regular expressions, and conditional queries study round complexity \citep{branzei2020rounds,li2026rounds,xu2026conditional}, and adversarial bandits such as EXP3 \citep{auer2002exp3} adapt mixtures online. By contrast, our quota renews per incident while chronological expiration changes feasible path sets at equal depth. Our testing framework builds on log-optimal safe testing and reverse information projection \citep{chernoff1959sequential,grunwald2024safe,larsson2024numeraire,saha2026constraints}.
+
+\section{Observation model and statistical cost}
+Anchored to Figure~\ref{fig:route}, each SLA incident exposes a finite, time-ordered sequence of binary probe outcomes $x$ (the 15 numbered slots). Probes are passive and non-intrusive; once $x$ is realized, the payoff advantage $g(x)$ of the candidate retry over the incumbent fallback is fixed---for a unit-value retry versus fallback $c$, $g(x)=Y(x)-c$, where $Y(x)$ is the terminal bit selected along the incident's diagnostic route (slot~12 on $p_6$). Supplementary Appendix~A shows that two probes suffice for unbiased mean estimation with one diagnostic, yet unbiased estimation does not determine how many incidents are needed to switch policies safely.
+
+Before each incident, the coordinator picks a deterministic read tree $T$ returning transcript $T(x)$; every batch is fixed before its replies arrive, though past transcripts may guide later schedules. For iid incidents from an unknown law, the null consists of all laws $Q$ with $\mathbb E_Q g\le0$. A valid sequential test multiplies by a nonnegative evidence factor $f(T,T(x))$ with null expectation at most one (averaging over schedule randomization), crossing $1/\alpha$ with false-switch probability at most $\alpha$. For a feasible schedule class $\mathcal T$ and true alternative $P$, the maximum attainable expected log-evidence growth per incident for any sign-changing contrast $g$ is (Supplementary Appendices~A--B)
+\begin{equation}
+ C_{\mathcal T}(P,g)=\min_{Q:\mathbb E_Qg\le0}\ \max_{T\in\mathcal T}
+ D_{\rm KL}(P_T\Vert Q_T),
+ \label{eq:kl}
+\end{equation}
+where $P_T, Q_T$ are transcript laws under the same worst-case null $Q$. Losing half of $C_{\mathcal T}$ doubles the expected incidents required to verify an SLA improvement.
+
+\section{How feedback changes the observation budget}
+\subsection{How many extra probes replace lost feedback?}
+\label{sec:frontier}
+Let a fully interactive coordinator ($A_q$) issue up to $q$ sequential one-probe round trips, while a restricted monitor ($B_{h,b}$) gets $h$ interactive probes before committing to one final batch within $b$ total probes per incident (both allowing randomization).
+
+\textbf{Theorem 1 (sharp cost of early commitment).}
+For integers $0\le h<q\le b$, set $k=q-h$, $M=2^{k-1}$, and
+\begin{equation}
+ m=\max\left\{s\in\{1,\ldots,M\}:\,
+ \sum_{j=0}^{k-1}\left\lceil\frac{s}{2^j}\right\rceil\le b-h\right\}.
+ \label{eq:frontier}
+\end{equation}
+Over finite binary tapes, arbitrary laws $P$, and sign-changing contrasts $g$ with $C_{A_q}(P,g)>0$,
+\begin{equation}
+ \inf_{P,g}\frac{C_{B_{h,b}}(P,g)}{C_{A_q}(P,g)}=\frac{m}{M}.
+ \label{eq:sharp}
+\end{equation}
+
+Achievability simulates any adaptive transcript with exact probability $m/M$ independent of $x$ and emits an erasure otherwise; the converse builds a rare-failure service where certifying a failed retry requires its full diagnostic path, bounding even partial-transcript tests (Supplementary Appendix~C; Figure~S1).
+
+\textbf{Corollary 1 (incident counts at fixed error).}
+Fix $0<\alpha<1$. Among procedures with null switching probability at most $\alpha$ that switch almost surely under $P$, let $N_{\mathcal T}$ be the infimum expected incident count at $P$ using fresh designs in $\mathcal T$ per iid incident ($0<N_{A_q}<\infty$). Then
+\begin{equation}
+ \sup_{P,g}\frac{N_{B_{h,b}}}{N_{A_q}}=\frac{M}{m}.
+ \label{eq:incident}
+\end{equation}
+Unlike fixed-error power-one bounds for one interface \citep{agrawal2025power,sethi2026markov,deep2026beyond}, Corollary~1 compares two interfaces at identical $\alpha$. At equal read caps ($b=q$), worst-case evidence falls exponentially to $2^{-(q-h-1)}$; for $q=3, h=0$, quotas $b=3$--$7$ retain $1/4,1/2,1/2,3/4,1$, whereas one initial reply makes four probes sufficient.
+
+\subsection{Several batches and the order of probe slots}
+Now split $b$ chronological probes across at most $r$ batches chosen using earlier replies. Fix a complete depth-$q$ diagnostic tree $T$ whose $2^{q-1}$ root-to-retry paths use distinct slots ordered consistently with ancestry. A path subset $S$ is \emph{feasible} if its pruned union can always be traced within $(r,b)$ by reading a chronological prefix of the remaining pruned tree per batch so no required slot expires (Supplementary Appendix~C).
+
+\textbf{Theorem 2 (fractional path cover).}
+For $1\le r\le q\le b$ let $\mathcal B$ be the class of $r$-batch, $b$-read chronological monitors, and define
+\begin{equation}
+ W(T)=\min_{w_S\ge0}\left\{\sum_{S}w_S:\;
+ \sum_{S\ni p} w_S\ge1\quad\text{for every path }p\right\},
+ \label{eq:cover}
+\end{equation}
+over feasible sets $S$. Under the same conditions as Theorem~1 and Corollary~1,
+\begin{equation}
+ \inf_{P,g}\frac{C_{\mathcal B}}{C_{\{T\}}}=\frac{1}{W(T)},
+ \qquad
+ \sup_{P,g}\frac{N_{\mathcal B}}{N_{\{T\}}}=W(T).
+ \label{eq:cover_stat}
+\end{equation}
+Against all of $A_q$, replace $W(T)$ by its maximum over chronological orders. Normalizing an optimal cover gives a maximin lottery $\max_a\min_p\sum_{S\ni p}a_S=1/W(T)$, and thinning equalizes retention across tapes; for the converse, weighting rare single-route failures by an optimal dual packing $y$ caps the leading $\epsilon$-coefficient of transcript KL divergence at $1/W(T)$ even for partial-transcript tests (Supplementary Appendix~C).
+
+\textbf{Corollary 2 (full preservation).}
+Writing $q=rd+t$ ($0\le t<r$), the minimum and maximum budgets yielding $W(T)=1$ across chronological orders are
+\[
+ b_{\min}=(r-t)(2^d-1)+t(2^{d+1}-1),\qquad
+ b_{\max}=(r-1)+2^{q-r+1}-1,
+\]
+attained by breadth-first level order and left-before-right depth-first preorder, respectively.
+
+On Figure~\ref{fig:route} ($q=4, r=2$), quotas $b=4$--$8$ retain $1/4,4/7,1,1,1$ in level order versus $1/4,4/7,2/3,3/4,1$ in preorder. At $b=6$, level order reaches $100\%$ ($3+3$ probes), whereas preorder achieves $2/3$ via the three-plan cover in Figure~\ref{fig:plans}: Plans~A and~B start with $[1,2]$ and split the late branch, while Plan~C jumps to $[1,9]$, sacrificing slots $2$--$8$ to cover all four late routes.
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=0.98\linewidth]{figure2.pdf}
+\caption{Balanced two-batch cover of Figure~\ref{fig:route} attaining $1/W(T)=2/3$ at $b\le6$. Drawing A, B, or C with probability $1/3$ covers every route in two plans; highlighted column $p_6$ matches Figure~\ref{fig:route}.}
+\label{fig:plans}
+\end{figure}
+
+\subsection{The Spine-Depth Paradox: why preorder overtakes level order}
+\label{sec:reversal}
+Although Corollary~2 and the depth-4 gap ($1$ vs.\ $2/3$ at $b=6$) suggest level order always wins under expiration, on deeper microservice chains ($q=8$--$16$) the ranking inverts whenever read surplus $\delta=b-q\ge3$ is fixed. Set $f(\sigma)=\max\{s\ge1:\; 2(s-1)-\mathrm{popcount}(s-1)\le\sigma\}$ ($0$ for $\sigma<0$), and let $T_q^{\mathrm{pre}}, T_q^{\mathrm{lvl}}$ be the depth-$q$ preorder and level-order trees.
+
+\textbf{Theorem 3 (Spine-Depth Paradox and exact order reversal).}
+For $r=2$ reliable batches and budget $b=q+\delta$ ($\delta\ge0$), define
+\begin{align}
+ K_{\mathrm{pre}}(\delta)&=f(\delta)+\sum_{j=0}^{\delta}f(j),
+ \label{eq:kpre}\\
+ K_{\mathrm{lvl}}(\delta)&=\max_{c\ge1}\Big[2r_c f(\delta-c+h_c+1)+(2^{h_c}-r_c)f(\delta-c+h_c)\Big],
+ \label{eq:klvl}
+\end{align}
+where $h_c=\lfloor\log_2(c+1)\rfloor$ and $r_c=c-(2^{h_c}-1)$. Then:
+\begin{enumerate}
+ \item[(i)] For every $q\ge1$ and $\delta\ge0$, $2^{q-1}/W_2(T_q^{\mathrm{pre}},q+\delta)\le K_{\mathrm{pre}}(\delta)$ and $2^{q-1}/W_2(T_q^{\mathrm{lvl}},q+\delta)\le K_{\mathrm{lvl}}(\delta)$.
+ \item[(ii)] An explicit recursive \emph{Shifted-Spine Lottery} sampleable in $O(q)$ time per incident (no online LP) attains $\lim_{q\to\infty}2^{q-1}/W_2(T_q^{\mathrm{pre}},q+\delta)=K_{\mathrm{pre}}(\delta)$ geometrically in $q$.
+ \item[(iii)] Both orders tie at $\delta\in\{0,1\}$ ($2,5$), level order wins uniquely at $\delta=2$ ($8>7$), and preorder strictly dominates for every $\delta\ge3$, with
+ \[
+  \lim_{\delta\to\infty}\frac{K_{\mathrm{pre}}(\delta)}{K_{\mathrm{lvl}}(\delta)}=2
+  \qquad\Big(K_{\mathrm{pre}}(\delta)=\tfrac{\delta^2}{4}+\Theta(\delta\log\delta),\;
+  K_{\mathrm{lvl}}(\delta)=\tfrac{\delta^2}{8}+\Theta(\delta\log\delta)\Big).
+ \]
+\end{enumerate}
+
+The mechanism is geometric. Spending $c$ batch-1 probes in level order opens $c+1$ shallow frontier subtrees at depth $\approx\log_2 c$ with uniform surplus $\delta-c+\log_2 c$; maximizing $(c+1)f(\delta-c+\log_2 c)$ sets $c\approx\delta/2$ and caps coverage at $\delta^2/8$ by AM--GM. Spending $c=\delta+1$ probes down a preorder spine opens the \emph{same} $c+1$ subtrees at depths stepping linearly from $q-1$ to $q-\delta-1$, producing surpluses $0,1,\ldots,\delta,\delta$ whose triangular sum reaches $\delta^2/4$---double level order's efficiency. Preorder also obeys exact depth-shift invariance: skipping left subtrees to run a length-$(\delta+1)$ spine from any depth-$d_v$ node spends $d_v$ extra batch-1 probes while shortening every child subtree by $d_v$ slots, canceling identically; recursively deploying shifted spines on deficit right subtrees equalizes route coverage in $O(q)$ time (Supplementary Appendix~C.12).
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\linewidth]{figure3.pdf}
+\caption{The Spine-Depth Paradox (Theorem~3). \textbf{a} Asymptotic ratio $K_{\mathrm{pre}}(\delta)/K_{\mathrm{lvl}}(\delta)$ across read surplus $\delta=b-q$: $\delta=2$ uniquely favors level order ($7/8$), after which preorder overtakes level order toward $2\times$. \textbf{b} Finite-depth retention $2^{q-1}/W_2(T,q+4)$ at $\delta=4$: level order is capped at $K_{\mathrm{lvl}}(4)=13$; exact preorder LP crosses $13$ at $q=8$ ($13.50$); base-seeded $O(q)$ Shifted-Spine ($d\le8$ lookup, zero online LP) reaches $14.25$ at $q=16$ ($+9.6\%$) and $15.47$ at $q=32$; unseeded recursion beats $13$ for all $q\ge26$ ($14.14$ at $q=32$).}
+\label{fig:reversal}
+\end{figure}
+
+Figure~\ref{fig:reversal} tracks the crossover at $\delta=4$ ($K_{\mathrm{lvl}}(4)=13$, $K_{\mathrm{pre}}(4)=16$). At depth~8 ($b=12$, 128 routes), integer pricing certifies $1/W_2\le13/128$ for level order, whereas column generation and exact rational verification produce an 81-plan preorder cover certifying $1/W_2\ge0.10549781$ ($2^7/W_2\ge13.5037$, dual upper bound $0.10549782$, $+3.87\%$). Seeding the $O(q)$ recursion with a constant-size offline lookup table of exact rational base covers for $d\in\{5,6,7,8\}$ (zero online LP; Appendix~C.12) keeps $O(q)$ runtime while exceeding $13$ at $q=8$ and every $q\ge10$, reaching $14.2521$ ($+9.63\%$) at depth~16 ($32{,}768$ routes) and $15.4673$ ($+18.98\%$) at depth~32 ($>2\times10^9$ routes). Across 290,000 strict verification draws, our pure-Python $O(q)$ sampler had zero violations and sustained median rates of $399{,}534$ schedules/s ($2.50\,\mu$s) at $q=8$, $143{,}062$/s ($6.99\,\mu$s) at $q=16$, and $94{,}910$/s ($10.54\,\mu$s) at $q=32$.
+
+\section{Unified limits under reply loss, bursts, and deadlines}
+In cluster monitors, batch replies can be dropped or return past the next batch's earliest required slot. Suppose each of at most $r\ge1$ chronological batches returns independently with survival probability $s\in(0,1]$, and when a batch ends at slot $t$ while the continuation subtree starts at slot $j>t$, feedback completes before slot $j$ with probability $F_{j-t}$, independent of $x$ and earlier rounds. Loss or expiration ends the incident while preserving earlier replies.
+
+\textbf{Theorem 4 (unified multi-batch reply loss and delivery deadlines).}
+Index columns by deterministic recursive $r$-batch schedules $u$. If $u$ covers route $p$ in $j(p,u)\le r$ batches with inter-batch gaps $k_1,\ldots,k_{j-1}$ between each batch cut and the earliest unobserved slot on $p$ in the next batch, set $D_{pu}=s^{j(p,u)}\prod_{\ell=1}^{j(p,u)-1}F_{k_\ell}$ ($0$ otherwise), and $W_{r,F,s}(T)=\min\{\mathbf{1}^\top w:\,Dw\ge\mathbf{1},\,w\ge0\}$. Then for any fixed chronological tree $T$, even among sequential tests that inspect incomplete transcripts \emph{and} exact arrival, loss, or expiration timestamps,
+\begin{equation}
+ \inf_{P,g}\frac{C_{\mathcal B_{r,F,s}}}{C_{\{T\}}}=\frac{1}{W_{r,F,s}(T)},
+ \qquad
+ \sup_{P,g}\frac{N_{\mathcal B_{r,F,s}}}{N_{\{T\}}}=W_{r,F,s}(T).
+ \label{eq:unified}
+\end{equation}
+
+Achievability thins to uniform retention $1/W_{r,F,s}(T)$; for the converse, independent losses and delays factor identically out of $P_M(l,\tau)$ and $R_M(l,\tau)$ for every transcript--timestamp pair $(l,\tau)$, capping impossible-transcript mass at $D_{\cdot u}^\top y/W_{r,F,s}\le1/W_{r,F,s}$ (Supplementary Appendix~C.13).
+
+\textbf{Corollary 3 (closed-form envelopes for the four-level preorder tree).}
+Specializing Theorem~4 to Figure~\ref{fig:route} ($r=2, b=6$) yields two exact envelopes (dual certificates in Supplementary Appendices~C.10 and~G.1):
+\begin{enumerate}
+ \item[(i)] \emph{Reply loss without delay ($F_k\equiv1$, $s\in(0,1]$):}
+ \begin{equation}
+  \frac{1}{W_{2,1,s}}=\max\!\left\{\frac{s}{4},\;\frac{s^2}{1+s},\;\frac{2s^2}{3}\right\},
+  \label{eq:loss}
+ \end{equation}
+ attained by uniform sibling pairs ($s<1/3$), mixing Plan~B with probability $1/(1+s)$ and its missed pair ($[1/3,1/2]$), and the balanced cover ($s>1/2$).
+ \item[(ii)] \emph{Delivery deadlines without loss ($s=1$, $u=F_1$):} whenever $u\le1/2$, $F_4\ge1/2$, $F_7=1$, and $(1-u)(u+F_2+2F_3)\le2$,
+ \begin{equation}
+  \frac{1}{W_{2,F,1}}=z=\frac{1}{3-2u},
+  \label{eq:timely}
+ \end{equation}
+ attained by picking Plans~A and~B with probability $z$ each and spending $1-2z$ on the single-batch union of $p_1, p_2$ to guard their one-slot margin.
+\end{enumerate}
+
+\noindent\textbf{Extension to correlated Gilbert--Elliott burst loss.}
+Real network drops arrive in correlated bursts. Model per-batch reply loss by a stationary two-state Gilbert--Elliott (GE) Markov chain with Good state (survival $1$), Bad burst state (survival $0$), marginal survival $s$, and lag-1 autocorrelation $\rho\in[0,1)$ ($p_{BG}=(1-\rho)s$, mean burst length $L_B=1/p_{BG}$, $p_{GB}=(1-\rho)(1-s)$). Given batch~$\ell$ survived, batch~$\ell+1$ survives with probability $s_{\mathrm{cond}}=1-p_{GB}=s+\rho(1-s)\ge s$, so every $j$-batch route has exact survival $s\,s_{\mathrm{cond}}^{j-1}=(s/s_{\mathrm{cond}})s_{\mathrm{cond}}^j$. Because $s/s_{\mathrm{cond}}$ is schedule-independent, Theorem~4 and our cut-sweep compiler solve fresh-incident GE burst channels \emph{unchanged} by setting $s_{\mathrm{eff}}=s_{\mathrm{cond}}$ (rescaling retention by $s/s_{\mathrm{cond}}$), shifting Corollary~3(i)'s switch points down to $s_1^*(\rho)=\max(0,(1/3-\rho)/(1-\rho))$ and $s_2^*(\rho)=\max(0,(1/2-\rho)/(1-\rho))$: for all $\rho\ge1/2$, surviving batch~1 signals a Good burst window and the balanced cover strictly dominates across every $s\in(0,1]$ (Supplementary Appendix~F.4).
+
+\subsection{Bounded-horizon multi-batch cut-sweep compilation}
+Solving~\eqref{eq:unified} by column generation prices dual weights $y\ge0$ to maximize $\sum_p y_p D_{pu}$. For $r=2$ and $F_k\equiv1$, sweeping the first-batch cut $t$ updates only the crossed node and its $\le q$ ancestors in $O(nqb^3)$ time (cross-checked against exhaustive enumeration across 576 queries and 72 covers; at $q=8, b=10$, 283 iterations and rational verification certify $1/W=7/128$; median depth-10 pricing: 237~ms). For general $r\ge2$ with deadlines, let $V(v,B,r)$ be the maximum weighted timely completion in subtree $v$ given $B$ probes and $r$ batches conditional on timely arrival at $v$. Testing each allocation $1\le c<B$ and cut $t$ replaces each frontier subtree at slot $j>t$ with zero-cost value $s\,F_{j-t}V(j,B-c,r-1)$. Rebuilding split tables per cut costs $O(rn^3b^4)$; under any bounded-horizon delay $D$ ($F_k=1$ for $k\ge D$), advancing $t$ by one slot alters only the crossed node, the $\le D-1$ following nodes, and their ancestors, cutting complexity by $n/(Dq)$ to $O(rDn^2qb^4)$ ($O(rn^2qb^4)$ at $D=1$). Pairing this incremental cut-sweep with recursive schedule-tree decoding yields independently certified covers across arbitrary $r\ge1$, tree orders, loss rates, and deadlines (Supplementary Appendix~C.11).
+
+\section{Compiling a monitor for finite logs}
+On a fixed archive of $n$ tapes ($s=1$), let $p_i$ be incident $i$'s route, $Y_i$ its retry bit, $I_i$ its complete-route indicator, $\pi_p=\sum_{s\ni p}a_s$ route inclusion under lottery $a$, and $m_i$ a root-bit prediction. The inverse-inclusion difference estimator \citep{horvitz1952},
+\begin{equation}
+ Z_i=m_i+\frac{I_i}{\pi_{p_i}}(Y_i-m_i),\qquad
+ \mathrm{Var}(\bar Z\mid x_{1:n})=\frac{1}{n^2}\sum_i (Y_i-m_i)^2(1/\pi_{p_i}-1),
+ \label{eq:design}
+\end{equation}
+is conditionally unbiased per tape; we fit lottery weights by minimizing $\sum_p L_p/\pi_p$ over training squared residuals $L_p$ subject to $\pi_p\ge0.60$. Incomplete transcripts still cut archive variance without extra probes: assigning each plan $s$ and observable leaf $l$ a score $f_{sl}$ via
+\begin{equation}
+ \min_f\sum_{s,l}a_s\widehat P_s(l) f_{sl}^2
+ \quad\text{subject to}\quad
+ \sum_s a_s f_{s,s(x)}=Y(x)\quad\text{for every }x
+ \label{eq:scores}
+\end{equation}
+adds a zero-mean control variate \citep{glynn2002} preserving tape-by-tape unbiasedness (worked $p_6$ example in Supplementary Appendix~D; interactive browser inspector in Declarations).
+
+\section{Evaluation}
+Section~7.1 validates Theorems~2--4 via 50,000-stream sequential stopping on deep $\delta=4$ trees ($q=8,16$) and five SOTA baselines under deadlines ($q=4$--$7$). Because public HTTP/latency archives record 16-sample windows ($q=4$), Sections~7.2--7.4 evaluate those traces, loopback TCP replays with GE burst loss and 1-to-8 worker scaling (at $q=4$ and live $q=16$), and a five-VM Linux QEMU cluster.
+
+\subsection{Sequential stopping, Spine-Depth bridge, and SOTA comparison}
+We test $\Pr(Y=1)\le1/3$ against $2/3$ ($g=Y-1/3$) over 50,000 iid streams/arm using a valid martingale starting at $1$, multiplying by $2$ on retained success, $1/2$ on failure, and $1$ on erasure, stopping at $32$ (exact mean $15/\pi$; null bound $3.125\%$). Table~\ref{tab:stop} confirms Corollary~1 and Theorems~2--4 within Monte Carlo error. At depth~8 ($b=10,\;\delta=2$; Figure~S2), adding a third batch ($r=3$, $\pi\ge0.13293$, $2.43\times$ the two-batch optimum $7/128$) lifts 300-incident power from $67.56\%$ to $95.97\%$ and cuts mean detection from $274.85$ to $112.89$ incidents. In the Spine-Depth bridge ($\delta=4$, middle panel), certified preorder exact LP at depth~8 ($b=12$) cuts detection to $142.29$ vs.\ $147.11$ under the level-order ceiling ($13/128$). On a deep 16-stage microservice chain ($b=20$, $32{,}768$ routes, intractable for exponential LPs), our $O(q)$ base-seeded Shifted-Spine Lottery ($\pi=14.252/32{,}768$, $143{,}062$ schedules/s) raises 50,000-incident power by $+3.84\pp$ ($80.57\%$ vs.\ $76.73\%$) and saves $3{,}181$ incidents ($34{,}391$ vs.\ $37{,}572$, $-8.5\%$) against every level-order monitor.
+
+\noindent\textbf{Comparison against five SOTA scheduling paradigms.}
+Under delivery deadlines $F_k=\min(k/4,1)$ ($b=q+2$, Table~\ref{tab:stop} bottom, Table~\ref{tab:multibatch}, Figure~\ref{fig:multibatch}), we compare our bounded-horizon compiler (\emph{Cut-Sweep Opt}) under the identical expiring contract against five published paradigms (Supplementary Appendix~C.11):
+(i)~\emph{Lossless-CG} ($r=2,3$) \citep{dahan2017inspection,bahamondes2024inspection}, maximin column generation without deadline slack;
+(ii)~\emph{StochProbe-Greedy} ($r=2$) \citep{ghuge2021cover}, a submodular marginal-gain probe oracle wrapped inside our exact master LP;
+(iii)~\emph{Dist-Greedy} ($r=2$) \citep{hellerstein2022gaps}, a prefix distributional greedy heuristic wrapped inside our exact master LP;
+(iv)~\emph{BFS-Level Opt} ($r=2$) \citep{branzei2020rounds}, breadth-first probing upgraded with Theorem~4; and
+(v)~\emph{EXP3 Online Bandit} ($r=2$) \citep{auer2002exp3}, selecting online over the exact $K=30$-arm depth-6 support pool.
+
+Two sharp findings emerge. First, \emph{Lossless-CG} suffers a \emph{cascading expiry collapse}: deploying lossless plans at $r=3$ performs strictly \emph{worse} than $r=2$ at every depth ($6.25\%$ vs.\ $16.67\%$ at $q=4$; $1.58\%$ vs.\ $2.68\%$ at $q=7$) because two one-slot cuts square deadline loss ($F_1^2=1/16$). At depth~6, \emph{Lossless-CG} $r=3$ degrades to $528.73$ incidents ($32.80\%$ power)---worse than zero-feedback single-batch polling ($239.67$)---whereas \emph{Cut-Sweep Opt} $r=3$ reaches $74.84$ incidents ($99.19\%$ power), a $7.06\times$ speedup and up to an $8.04\times$ retention gain at $q=7$ ($4.75\times$ over lossless $r=2$). Second, even after strengthening \emph{Dist-Greedy} and \emph{StochProbe-Greedy} with exact LP randomization, \emph{Cut-Sweep Opt} $r=3$ retains $3.0\times$--$3.6\times$ more worst-case evidence than \emph{Dist-Greedy} ($209.35$ vs.\ $74.84$ incidents at $q=6$) and $1.33\times$--$1.63\times$ more than \emph{StochProbe-Greedy} at $q=6$--$7$ (with \emph{Cut-Sweep Opt} $r=2$ also beating both across $q=5$--$7$). Even on a stationary fixed route (best case for online learning), \emph{EXP3}'s exploration leaves mean detection slower ($97.15$ vs.\ $96.32$ for $r=2$ and $74.84$ for $r=3$), and under recurring concept drift \citep{lu2019drift,brzezinski2021difficulty,halstead2023recurring} online specialization lags every route shift whereas our zero-state cover holds uniformly. \emph{BFS-Level Opt} ($59.94$ incidents at $q=6,\;\delta=2$) confirms Theorem~4 is order-agnostic while preserving level order's unique $\delta=2$ advantage before preorder overtakes it at $\delta\ge3$ ($q\ge8$). Single-schedule uniform pricing at depth~8 ($9.08\%$ vs.\ $4.30\%$ and $1.95\%$ greedy; Table~S1) and a 114-workflow calibration study appear in Appendices~C.11 and~E.
+
+\begin{table}[tb]
+\centering
+\caption{Controlled sequential stopping (50,000 streams/row, seed 94017, error limit $3.125\%$). Null crossings and power are percentages; alternative means are uncensored. Horizons: 1,500 null / 300 power except depth-16 ($^\dagger$: 300,000 / 50,000).}
+\label{tab:stop}
+\renewcommand{\arraystretch}{1.02}\setlength{\tabcolsep}{3.5pt}\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Design & $\pi$ & Null & Power & Mean & Pred.\\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Depth 8, reliable ($b=10,\;\delta=2$, 128 routes)}}\\
+Reference ($r=8$) & $1$ & 3.154 & 100.00 & 14.95 & 15.00\\
+Three batches ($r=3$, certified) & $0.13293$ & 3.092 & 95.97 & 112.89 & 112.84\\
+Two batches ($r=2$, exact) & $7/128$ & 3.114 & 67.56 & 274.85 & 274.29\\
+One batch ($r=1$, exact) & $2/128$ & 2.528 & 10.18 & 956.26 & 960.00\\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Spine-Depth Paradox bridge ($\delta=4$, reliable, $r=2$)}}\\
+Depth 8 ($b=12$): Preorder exact LP & $13.504/128$ & 3.100 & 91.85 & 142.29 & 142.18\\
+Depth 8 ($b=12$): Level ceiling & $13/128$ & 3.064 & 91.13 & 147.11 & 147.69\\
+Depth 16 ($b=20$)$^\dagger$: Preorder $O(q)$ spine & $14.252/32768$ & 3.066 & 80.57 & 34,391 & 34,488\\
+Depth 16 ($b=20$)$^\dagger$: Level ceiling & $13/32768$ & 3.158 & 76.73 & 37,572 & 37,809\\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Depth 6 SOTA comparison under deadline $F_k=\min(k/4,1)$ ($b=8,\;\delta=2$, 32 routes)}}\\
+Cut-Sweep Opt $r=3$ (Ours) & $0.20046$ & 3.102 & 99.19 & \textbf{74.84} & 74.83\\
+Cut-Sweep Opt $r=2$ (Ours) & $0.15517$ & 3.132 & 97.73 & 96.32 & 96.67\\
+BFS-Level Opt $r=2$ \citep{branzei2020rounds} + Thm.~4 & $0.25000$ & 3.058 & 99.74 & 59.94 & 60.00\\
+EXP3 Bandit $r=2$ (fixed route) \citep{auer2002exp3} & $K\!=\!30$ & 3.136 & 99.79 & 97.15 & ---\\
+StochProbe-Greedy $r=2$ \citep{ghuge2021cover} & $0.15116$ & 3.048 & 97.36 & 99.70 & 99.23\\
+Dist-Greedy $r=2$ \citep{hellerstein2022gaps} & $0.07143$ & 3.084 & 80.05 & 209.35 & 210.00\\
+One batch ($r=1$, delay-immune) & $2/32$ & 3.244 & 74.52 & 239.67 & 240.00\\
+Lossless-CG $r=2$ \citep{dahan2017inspection} & $0.05137$ & 3.264 & 64.63 & 292.63 & 292.00\\
+Lossless-CG $r=3$ \citep{dahan2017inspection} & $0.02841$ & 3.010 & 32.80 & 528.73 & 528.00\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[tb]
+\centering
+\caption{Worst-case retained evidence (\%) across depths $q=4$--$7$ ($b=q+2$) under deadline $F_k=\min(k/4,1)$: preorder \emph{Cut-Sweep Opt} vs.\ \emph{Lossless-CG} \citep{dahan2017inspection,bahamondes2024inspection}, \emph{Dist-Greedy} \citep{hellerstein2022gaps}, \emph{StochProbe-Greedy} \citep{ghuge2021cover}, and \emph{BFS-Level Opt} \citep{branzei2020rounds}. Reliable ($F_k\equiv1$) preorder optima: $66.67,38.46,20.55,10.71\%$ ($r=2$) and $100.00,70.00,45.45,26.55\%$ ($r=3$).}
+\label{tab:multibatch}
+\renewcommand{\arraystretch}{1.02}\setlength{\tabcolsep}{3.2pt}\begin{tabular}{@{}rrrrrrrrr@{}}
+\toprule
+$q$ ($b$) & LL $r\!=\!3$ & LL $r\!=\!2$ & $r\!=\!1$ & Dist-Gr & StochPr & Opt $r\!=\!2$ & Opt $r\!=\!3$ & BFS $r\!=\!2$\\
+\midrule
+4 (6) & 6.25 & 16.67 & 25.00 & 28.57 & 40.00 & 40.00 & \textbf{43.24} & 52.23\\
+5 (7) & 4.37 & 9.62 & 12.50 & 14.29 & 24.16 & 27.12 & \textbf{30.77} & 45.33\\
+6 (8) & 2.84 & 5.14 & 6.25 & 7.14 & 15.12 & 15.52 & \textbf{20.05} & 25.00\\
+7 (9) & 1.58 & 2.68 & 3.13 & 3.57 & 7.78 & 8.11 & \textbf{12.71} & 12.50\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\linewidth]{figure4.pdf}
+\caption{SOTA baseline comparison under delivery deadlines (Theorem~4). \textbf{a} Worst-case retention across $q=4$--$7$ ($b=q+2$, $F_k=\min(k/4,1)$): \emph{Lossless-CG} collapses below single-batch polling and worsens at $r=3$, while \emph{Cut-Sweep Opt} $r=3$ reaches $8.04\times$ higher retention at $q=7$. \textbf{b} Depth-6 detection power curves across worst-case SOTA baselines ($7.06\times$ speedup over \emph{Lossless-CG} $r=3$).}
+\label{fig:multibatch}
+\end{figure}
+
+\subsection{Finite-archive estimation across HTTP, Seattle, and PlanetLab}
+We evaluated finite-log estimation (Section~6) on non-overlapping 16-sample SLA-miss windows from public HTTP records \citep{dualping2026} (2,802 fit / 2,046 evaluation windows, 15 day clusters, $20.87\%$ ready) and Seattle (128,471 / 135,981 windows, 99 clusters, $24.97\%$ ready) and PlanetLab (54,377 / 51,405 windows, 245 clusters, $1.41\%$ ready) latency matrices \citep{zhu2017latency} (full 12-cell RMSE breakdown in Supplementary Tables~S2--S4 and Appendix~D). With prespecified path scores, the fitted two-batch cover beat the fitted prefix by $29.16\%$ on HTTP ($0.5675$ vs.\ $0.8011\pp$), $19.87\%$ on Seattle ($0.0716$ vs.\ $0.0894\pp$), and $31.51\%$ on PlanetLab ($0.0306$ vs.\ $0.0447\pp$), and improved over the balanced cover by $2.07\%$ (95\% cluster interval $0.78$--$3.28\%$, below our $10\%$ HTTP target), $8.65\%$, and $6.43\%$. Adding exploratory transcript scores cut RMSE across all twelve cells ($6.54\%$, $41.37\%$, and $12.35\%$ for the fitted cover; Figure~S3; lowering 116 earlier HTTP windows from $1.947$ to $1.723\pp$), yet inverted the ranking on Seattle and PlanetLab (where $50{,}481/51{,}405$ windows follow $p_8$): guarding rare routes protects worst-case guarantees but yields precision to prefix designs once partial replies predict a dominant path.
+
+\subsection{Concurrent TCP replay, burst loss, and 1-to-8 worker scaling}
+We replayed held-out windows over persistent loopback TCP streams (4 workers, 16 streams, 12 matched blocks of 4,096 incidents, 1~ms added per worker reply; Supplementary Appendix~F). Merging the final diagnostic and both candidate retries into a third batch ($1+1+3$, five probes) removed one RTT and raised median paired throughput by $32.55\%$ over four singles (95\% interval $31.64$--$35.41\%$, clearing our $15\%$ target; $40.90\%$ without added delay) with $100\%$ exactness across all 49,152 answers (Table~\ref{tab:rpc}). The bottom three rows quantify why the observation contract matters: where security policy permits pushing logic onto the probe (\emph{Worker-local}, $11{,}844$ complete/s) or lifting quotas (\emph{Snapshot}, 15 reads, $11{,}603$/s), throughput triples over the metered six-read \emph{Balanced cover} ($3{,}964$/s); where gateways prohibit untrusted code and $3.75\times$ snapshot quotas, fractional covers form the sharp deployable frontier.
+
+\begin{table}[tb]
+\caption{Median loopback TCP block metrics with 1~ms added per reply (reads and bytes per attempt; final column counts complete correct outcomes/s). Bottom three rows relax the probe quota or tenant-isolation boundary.}
+\label{tab:rpc}
+\centering
+\renewcommand{\arraystretch}{1.02}\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Schedule & Reads & Bytes & p95 (ms) & Attempts/s & Complete/s\\
+\midrule
+Four singles & 4 & 92 & 5.72 & 2,988 & 2,988\\
+Three $(1+1+3)$ & 5 & 73 & 4.36 & 3,952 & 3,952\\
+Uniform prefix & 5.67 & 53.34 & 2.97 & 5,880 & 2,932\\
+Balanced cover & 5.62 & 53.05 & 2.95 & 5,903 & 3,964\\
+\midrule
+Two $(1+7)$ & 8 & 58 & 2.94 & 5,927 & 5,927\\
+Snapshot & 15 & 51 & 1.52 & 11,603 & 11,603\\
+Worker-local & 4 & 22 & 1.48 & 11,844 & 11,844\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\linewidth]{figure5.pdf}
+\caption{Systems stress tests over TCP. \textbf{a} Reply-loss and Gilbert--Elliott burst regimes: curves plot Equation~\eqref{eq:loss} ($\rho=0$, i.i.d.) and exact persistent-link renewal retention for balanced covers under correlated bursts ($\rho=0.6$), divided by $s$; symbols show measured TCP fractions confirming i.i.d.\ switch points ($s=1/3,1/2$) and burst-regime inversion across all $s$. \textbf{b} Horizontal multi-process TCP scaling across $W\in\{1,2,4,8\}$ independent OS workers (4 persistent streams/worker, 1~ms delay): $q=4$ balanced covers scale at $91.6\%$ efficiency ($4{,}929$ complete/s), and live depth-16 $O(q)$ Shifted-Spine scales at $88.9\%$ ($11{,}025$ attempts/s, $5.07$ vs.\ $39.97$~ms p95).}
+\label{fig:loss}
+\end{figure}
+
+In an i.i.d.\ reply-loss test ($\rho=0$), TCP completion matched all three regimes of Corollary~3(i) (Figure~\ref{fig:loss}a): at $s=0.4$, the mixture completed $11.43\%$ vs.\ $10.17\%$ (pair) and $10.63\%$ (balanced), while under backlog the shorter single-batch pair achieved higher raw throughput ($926$ vs.\ $787$/s). Under correlated Gilbert--Elliott burst loss ($\rho\in\{0.6,0.8\}$, $L_B=4.2$--$20.0$ consecutive drops; Supplementary Appendix~F.4, Table~S10), three experiments confirm burst-regime inversion and anytime-valid safety: (1)~combining bursts with deadlines ($F_k=\min(k/4,1)$) at $q=6, b=8, s=0.40, \rho=0.8$, i.i.d.-calibrated optimization stalls at $2.62\%$, whereas GE-aware cut-sweep recovers $5.46\%$ ($r=2$) and $6.43\%$ ($r=3$, $2.45\times$ over i.i.d.-optimal, $3.55\times$ over lossless $r=2$); (2)~across 50,000 stopping streams where the GE state persists \emph{across consecutive incidents}, Ville's martingale keeps Type-I error near $3.125\%$ ($2.948\%$--$3.276\%$) while switching to the burst-optimal balanced cover cuts mean detection by $29.0\%$--$34.3\%$ ($172.10$ vs.\ $245.09$ at $s=0.25,\;\rho=0.6$; $90.10$ vs.\ $137.15$ at $s=0.40,\;\rho=0.8$, lifting power from $92.29\%$ to $97.94\%$); and (3)~injecting live GE burst socket closures across 8 OS TCP workers ($143{,}360$ attempts, $100\%$ exactness; Figure~\ref{fig:loss}a) matches the persistent-link renewal retention $\frac{2}{3}g_1 s_{\mathrm{cond}}$ with $g_1=p_{BG}/(1-\rho(1-q_2p_{GB}))$ ($9.05\%, 15.36\%, 27.56\%$ at $s=0.25,0.40,0.60,\;\rho=0.6$ vs.\ $8.48\%, 15.59\%, 28.00\%$ theory), flipping i.i.d.\ rankings on worst-route recovery ($8.36\%$ vs.\ $6.02\%$ at $s=0.25$; $14.22\%$ vs.\ $8.36\%$ vs.\ mixture at $s=0.40$) and throughput ($337.9$ vs.\ $264.8$ and $605.9$ vs.\ $478.5$ complete/s).
+
+To test horizontal cluster scaling, we benchmarked $W\in\{1,2,4,8\}$ independent OS worker processes serving 4 persistent \texttt{TCP\_NODELAY} streams/worker ($4\to32$ streams, 1~ms delay, $100\%$ exactness across $76{,}800$ attempts; Figure~\ref{fig:loss}b, Table~S9). At depth~4 ($b=6$), the two-batch balanced cover scaled from $673$ to $4{,}929$ complete/s ($7.32\times$, $91.6\%$ parallel efficiency; p95 $4.74\to5.40$~ms), beating both $1+1+3$ ($4{,}487$/s, $7.99$~ms) and four-round interactive polling ($3{,}399$/s, $10.53$~ms) at $W=8$. On live depth-16 chains ($b=20,\;\delta=4$, $32{,}768$ routes), online $O(q)$ Shifted-Spine probing scaled from $1{,}551$ to $11{,}025$ attempts/s ($7.11\times$, $88.9\%$ efficiency; mean $13.00$ reads) at $5.07$~ms p95---cutting tail latency by $7.88\times$ and lifting intake by $13.0\times$ over 16-round interactive polling ($848$/s, $39.97$~ms p95) with zero coordinator bottleneck.
+
+\subsection{Delivery deadlines and route sensitivity on five Linux guests}
+Calibrating Corollary~3(ii) on earlier Seattle delays (30~ms median, 120~ms cap, 20~ms slots) puts $0.429$ on A and B and $0.142$ on the first sibling pair. Integrated over $3{,}396{,}121$ held-out Seattle delays, worst-path recovery rose from $21.97\%$ to $42.49\%$ ($+20.51\pp$, 95\% bootstrap $[19.09,20.59]$, clearing our $5\pp$ target) and from $22.88\%$ to $42.90\%$ over $2{,}156{,}490$ PlanetLab delays; holding that 20~ms lottery fixed at 80~ms spacing lost $17.01\pp$ on Seattle (Figure~S5, Table~S11).
+
+\begin{table}[tb]
+\centering
+\caption{Five-VM Linux QEMU timed enforcement summary (one coordinator, four workers with separate kernels/TCP stacks; 2,048 attempts/arm, $100\%$ exactness across 19,888 replies; full breakdowns in Supplementary Tables~S12--S14).}
+\label{tab:qemu}
+\renewcommand{\arraystretch}{1.02}\setlength{\tabcolsep}{3.6pt}\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Schedule / workload & Complete & (\%) & Exp. & Uncov. & Comp./s & p95 (ms)\\
+\midrule
+\multicolumn{7}{@{}l}{\emph{Seattle 20 ms slots, held-out HTTP routes (Run 1)}}\\
+Delegated (worker-local) & 2,048 & 100.0 & 0 & 0 & 50.04 & 380.3\\
+Three calls ($1+1+3$) & 1,368 & 66.8 & 680 & 0 & 33.66 & 374.4\\
+Balanced cover ($r=2$) & 1,135 & 55.4 & 244 & 669 & 28.28 & 363.7\\
+Timed maximin ($r=2$)$^\dagger$ & 911 & 44.5 & 196 & 941 & 23.70 & 348.6\\
+\midrule
+\multicolumn{7}{@{}l}{\emph{Paired constrained-floor run (Seattle 20 ms, Run 3; paired balanced: $53.3\%$, $27.43$/s)}}\\
+Constrained mean ($80\%$ floor) & 1,440 & 70.3 & 293 & 315 & 33.79 & 380.0\\
+\midrule
+\multicolumn{7}{@{}l}{\emph{Locked forward replay (126 later HTTP windows, PlanetLab delays)}}\\
+Restricted library (7 plans) & 1,281 & 62.6 & 134 & 633 & 30.72 & 348.5\\
+Full library (expanded) & 1,567 & 76.5 & 210 & 271 & 37.30 & 355.2\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+We enforced worker-side slot deadlines across five Linux QEMU guests with independent kernels and TCP stacks, where workers reject requests arriving past their earliest slot (Table~\ref{tab:qemu}; Appendix~G). Three calls nearly doubled four singles ($66.8\%$ vs.\ $35.9\%$, $17.43$ complete/s), while scaling one to four workers without expiry kept fixed-concurrency throughput flat ($94.13$ vs.\ $94.00$/s). Under skewed HTTP traffic, timed maximin trailed balanced overall ($44.5\%$ vs.\ $55.4\%$) because frequent route $p_8$ ($1{,}288$ attempts) dropped from $62.4\%$ to $42.6\%$; in a balanced-route replay ($256$/path), timed maximin raised worst-path recovery from $17.58\%$ to $38.28\%$ ($^\dagger$ in Table~\ref{tab:qemu}). Maximizing training-weighted mean completion under an $80\%$ calibrated minimum floor resolved this tension, gaining $+17.04\pp$ over paired balanced ($70.3\%$ vs.\ $53.3\%$, $[15.14,18.99]$), whereas removing the floor abandoned two routes completely. In a locked forward replay over 126 later HTTP windows with consecutive PlanetLab delays ($5.78$ probes/attempt), expanding the schedule library beyond seven plans gained $+13.96\pp$ ($76.5\%$ vs.\ $62.6\%$, $[11.57,16.21]$; $37.30$ vs.\ $30.72$ complete/s), though equal-path reweighting reverses the ranking to $44.48\%$ vs.\ $54.34\%$ because $p_8$ contributed $+430$ vs.\ $-144$ elsewhere (Figure~S6). Destination-specific fitting reduced completion on 117 later windows ($78.27\%\to76.51\%$), while trigger-latency conditioning gained $2.32\pp$ on PlanetLab and $0.05\pp$ on Seattle (Appendix~G).
+
+\section{Discussion}
+Table~\ref{tab:matrix} distills our theoretical bounds and cluster experiments into an architecture guide.
+
+\begin{table}[tb]
+\centering
+\caption{Practitioner decision matrix for selecting a distributed SLA probing architecture.}
+\label{tab:matrix}
+\renewcommand{\arraystretch}{1.02}\setlength{\tabcolsep}{3.0pt}\begin{tabular}{@{}llll@{}}
+\toprule
+Regime & Binding constraint & Recommended design & Primary evidence\\
+\midrule
+Trusted probe & Code push allowed & Worker-local delegation & $11{,}844$/s TCP; $100\%$ QEMU\\
+Unmetered log & Buffer permitted & Full window snapshot & $11{,}603$/s TCP (15 reads)\\
+Metered, ample & Target $W=1$ & BFS level-order cover & Min full budget (Cor.~2)\\
+Metered, $\delta\ge3$ & Deep tree ($q\ge8$) & DFS $O(q)$ Shifted-Spine & Up to $2\times$; $11$k/s TCP (8w)\\
+High RTT / burst & Delay or GE burst & Cut-sweep ($s_{\mathrm{eff}}\!=\!s_{\mathrm{cond}}$) & $8.04\times$ SOTA; $-34\%$ GE burst\\
+Skewed routes & Mean + SLA floor & Floor-constrained full lib. & $+17.0\pp$ / $+14.0\pp$ QEMU\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent\textbf{Interface boundaries first, order and deadlines second.}
+Where security policy allows worker-local delegation or full snapshots, slot expiration vanishes (Tables~\ref{tab:rpc}--\ref{tab:qemu}). Inside metered, multi-tenant boundaries, Corollary~2 and Theorem~3 give a sharp rule: level order minimizes probes for full preservation, while depth-first preorder doubles asymptotic evidence under fixed surplus $\delta\ge3$ on deep chains and the $O(q)$ Shifted-Spine Lottery eliminates online LP overhead. Whenever RTT rivals probe spacing or drops arrive in bursts, lossless covers collapse below zero-feedback polling (Table~\ref{tab:multibatch}), making bounded-horizon cut-sweep compilation (Theorem~4) essential.
+
+\noindent\textbf{Objectives and model boundaries.}
+Maximin covers guard worst-case routes with zero state across concept drift \citep{lu2019drift,wang2023drift}, whereas frequency-weighted designs exploit skewed traffic (on the forward guest replay, the expanded library wins only while $p_8$'s share exceeds $\approx41.76\%$, minimum TV distance $0.1564$; Appendix~G). Unlike DRL schedulers \citep{abadi2024drl} or online bandits \citep{auer2002exp3}, our static covers require no training loop and preserve finite-sample error guarantees under arbitrary route shifts. Key limitations remain: active probes that perturb queues violate passivity; although two-state GE burst correlation strengthens multi-batch covers while preserving martingale error control (Section~7.3), state-dependent congestion where probe load itself causes drops lies outside our passive channel model; transcript-score fitting scales with observable leaves; archive replays give no field stopping-time estimate; and co-located Linux VMs and loopback processes do not replace multi-host physical WAN trials.
+
+\section{Conclusions}
+For passive sequential SLA verification under expiring binary probes, generalized chronological fractional path covers determine the exact worst-case retained log-evidence fraction and fixed-error incident-count dilation across arbitrary batch counts, reply-loss rates, and delivery deadlines---even against tests exploiting incomplete transcripts and exact timestamps (Theorems~2 and~4). Chronological order triggers a sharp regime reversal: breadth-first level order minimizes the budget for full preservation (Corollary~2), yet under fixed read surplus $\delta\ge3$ depth-first preorder overtakes level order on deep microservice chains toward a $2\times$ advantage attained in $O(q)$ time per incident (Theorem~3), scaling linearly across 8 TCP workers ($7.88\times$ lower depth-16 p95 latency than interactive polling) and cutting worst-case detection time by $8.5\%$. Under delivery deadlines and correlated Gilbert--Elliott burst loss, bounded-horizon cut-sweep compilation avoids the cascading expiry collapse of lossless baselines, lifting worst-case retention by up to $8.04\times$ ($7.06\times$ faster detection) over five SOTA scheduling paradigms and reducing burst detection time by up to $34.3\%$. Across archive, multi-worker TCP, and five-VM Linux replays, schedule rankings hinge on worst-case versus frequency-weighted objectives, while worker-local delegation removes feedback loss whenever branching logic can move to the probe.
+
+\section*{Declarations}
+\textbf{Funding.} No funds, grants, or other support were received for conducting this study.
+\par\textbf{Competing interests.} The author has no relevant financial or non-financial interests to disclose.
+\par\textbf{Author contributions.} Tran An Khang is the sole author and performed all conceptualization, proofs, software implementation, analysis, visualization, and writing.
+\par\textbf{Data and code availability.} Public HTTP and latency archives are cited in the references. All verification scripts, rational certificates, SOTA baselines, horizontal TCP scaling, correlated burst-loss artifacts, and the offline interactive companion (indexed in Supplementary Table~S16) are available at \url{https://github.com/buponbonbon/AutoRevenue/tree/artifact/cluster-computing-v5}; an archival release bundling the remaining archive and guest replay scripts will accompany publication.
+\par\textbf{Ethics approval and human participants.} This analysis uses archived public system measurements and simulated workflows; it involves no human participants or animal subjects.
+\par\textbf{Use of AI tools.} AI assistants (OpenAI Codex and Antigravity) assisted with auxiliary verification scripts, LaTeX formatting, and language editing; all proofs, rational certificates, experimental results, and text were reviewed and verified by the author, who takes full responsibility for the manuscript.
+\bibliography{references}
+\end{document}

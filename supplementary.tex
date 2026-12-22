@@ -1,0 +1,894 @@
+\documentclass[pdflatex,sn-basic,Numbered]{sn-jnl}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xurl}
+\usepackage{placeins}
+\usepackage{array}
+\graphicspath{{./}{figures/}}
+\hypersetup{bookmarksdepth=2}
+\raggedbottom
+\emergencystretch=1.5em
+\makeatletter
+\AtBeginDocument{\@ifundefined{bibsep}{}{\setlength{\bibsep}{2pt plus 1pt minus 1pt}}}
+\makeatother
+\newcommand{\pp}{\,\text{pp}}
+\begin{document}
+\title[Supplementary Information]{Supplementary Information for When Depth Beats Breadth: Scheduling Expiring Diagnostic Probes for Distributed SLA Verification}
+\author*{\fnm{Tran An} \sur{Khang}}\email{khangtase201860@fpt.edu.vn}
+\affil{\orgname{FPT University}, \orgaddress{\city{Ho Chi Minh City}, \country{Vietnam}}}
+\abstract{Appendices A--C derive the statistical bounds, prove the Spine-Depth Paradox (Theorem~3) and unified multi-batch deadline-and-loss equivalence (Theorem~4), and report single-schedule pricing and depth-eight stopping curves. Appendices D--H report archive pools and full 12-cell RMSE tables, 114-workflow calibration replays, concurrent loopback TCP metrics (including 1-to-8 worker scaling and Gilbert--Elliott burst loss), five-VM Linux deadline and route sensitivity analyses, and the complete reproducibility artifact index.}
+\maketitle
+\begin{appendices}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand*{\theHtable}{app.\Alph{section}.\arabic{table}}
+\renewcommand*{\theHfigure}{app.\Alph{section}.\arabic{figure}}
+
+\section{Measuring policy improvement under recurrent failures}
+\label{sec:sparse}
+An endpoint may recover and fail again before a retry. A first recovery time then ceases to determine the payoff. We instead represent one incident by a binary tape $x$ containing diagnostic values and potential retry outcomes at each tick. The channels have a fixed chronological order, with a diagnostic before a retry at the same tick. Both are passive reads during calibration. A read reveals one bit. A service that exposes an entire rate sample in a single read has a different observation budget.
+
+Freeze the candidate and incumbent before collecting calibration tapes. Given deterministic costs and verification, their normalized reward difference $g(x)$ is obtained by executing both decision trees on the same tape. Assume that the policies do not change the tape. The objective is to switch only with evidence that $\mathbb{E}g>0$. We allow arbitrary dependence within a tape, including relapses and correlated diagnostics. Calibration draws are independent from a stable target law. A separate fit distribution $P$ informs planning and monitoring.
+
+\subsection{What two reads can identify}
+Randomized query algorithms can reproduce a function in expectation \citep{kaniewski2014expectation}. In one-bit mean estimation the sender can quantize a scalar sample \citep{lau2026onebit,hu2026interaction}. Here the monitor has access only to time-ordered bits. The extent to which these bits reveal a payoff depends on the policies being compared. Partial monitoring and adaptive sensing also separate observation choice from the quantity being estimated \citep{tsuchiya2024exploration,saad2026sensing}.
+
+Suppose that the candidate can use one diagnostic and both policies can retry once. The incumbent has no diagnostic. With $S$ the diagnostic bit, $X_s$ the candidate retry outcome on branch $s$, and $Y$ the incumbent retry outcome, write
+\begin{equation}
+ g(x)=a_S+b_S X_S-cY .
+ \label{eq:tape}
+\end{equation}
+The constants include completed work and all continuation values. An absent retry has zero coefficient. Two retries at the same time refer to the same bit. A contrast can involve four distinct coordinates even though the candidate follows only one branch.
+
+\textbf{Proposition 1 (range and risk).}
+On the unrestricted binary cube, a randomized chronological monitor can return $Z$ after at most two reads with $\mathbb{E}[Z\mid x]=g(x)$ and $\min g\le Z\le\max g$. More generally, $d$ diagnostic levels require at most $d+1$ reads against this fixed incumbent. For every sample count, the minimax squared error for the mean over all tape laws equals that under full observation.
+
+For example, if the diagnostic precedes both retries, read it first. Within its branch combine identical coordinates, then sample one remaining coordinate with probability proportional to its absolute coefficient. Return the branch minimum plus the branch range if the observed bit favors the contrast, and the minimum otherwise. Sampling a baseline retry can therefore replace reading the candidate retry. Appendix~\ref{app:proofs} treats the opposite time order, minimax risk and necessity in the worst case. This result concerns worst-case mean estimation. Two reads can still lose substantial power for a particular switching decision.
+
+\subsection{Choosing a monitor at a fixed horizon}
+Let $T$ be an allowed read tree, $T(x)$ its transcript, and $P_T$ its distribution under $P$. For these designs we discard coordinates that never change $g$. A fixed pair chooses both coordinates before seeing the tape. An adaptive tree can choose its second coordinate from the first result. In either case a lottery can select a different tree for each independent tape. A single tree yields the sharp pointwise lower score $\min_{x':T(x')=T(x)}g(x')$. A lottery admits a weaker constraint on each individual output because its conditional mean need only lie below the contrast.
+
+Specifically, choose a free offset $a$, weights $w_T\ge0$ and leaf values $0\le u_{T,l}\le w_T$. Put $W=\sum_T w_T$ and $h(x)=a+\sum_T u_{T,T(x)}$. With $\rho=\sqrt{\log(1/\alpha)/(2n)}$, solve
+\begin{equation}
+ \max_{a,w,u}\ \mathbb E_P h-\rho W
+ \quad\text{subject to } h(x)\le g(x)\quad\text{for all }x .
+ \label{eq:tvprimal}
+\end{equation}
+Draw $T$ with probability $w_T/W$ and output $a+W u_{T,T(x)}/w_T$, or return $a$ when $W=0$. The mean of $n$ outputs minus $\rho W$ is a one-sided lower confidence bound by Hoeffding's inequality. Switching requires a positive bound. The design criterion has an equivalent interpretation as the smallest expected gain under a law $Q$ with $\mathrm{TV}(P_T,Q_T)\le\rho$ for every allowed tree. This identity is a design duality. Coverage of the final score requires no claim that all empirical transcript laws are simultaneously within this radius.
+
+\subsection{Stopping calibration when the evidence suffices}
+Repeatedly inspecting a fixed-sample bound changes its error rate. For a sequential alternative, choose probabilities $\pi_T$ and nonnegative evidence factors $f_T(l)$ with
+\begin{equation}
+ \sum_T\pi_T f_T(T(x))\le 1+\eta g(x)\quad\text{for every }x,\qquad \eta\ge0 .
+ \label{eq:capital}
+\end{equation}
+Starting from one, multiply by the realized factor after each incident. Under any law with nonpositive expected gain the product is a nonnegative supermartingale. The probability of ever reaching $1/\alpha$ is at most $\alpha$. The random tree draw is part of the experiment. The factor need only satisfy the inequality averaged over that draw. Changing the lottery after observing the tape invalidates this guarantee.
+
+\textbf{Proposition 2 (evidence rate).}
+For a sign-changing payoff on a finite tape space, the largest fitted mean log factor subject to Equation~\eqref{eq:capital} equals
+\begin{equation}
+ C(P)=\min_{Q:\mathbb E_Qg\le0}\ \max_T D_{\rm KL}(P_T\Vert Q_T).
+ \label{eq:kl}
+\end{equation}
+Sequential design and reverse information projection underlie this calculation \citep{chernoff1959sequential,grunwald2024safe,larsson2024numeraire}. Related work studies constrained evidence factors and log-optimal evidence processes \citep{saha2026constraints,ram2026optimal}, testing under computational limits \citep{kuang2025active}, sequential identification \citep{das2026identifying} and risk control for selective action \citep{khosravi2026selective}. Here the design variable is the lottery over feasible trees. The same null law must explain every allowed transcript. A small $C(P)$ quantifies how little evidence even the best monitoring experiment can gather per incident at the fitted law. The implementation uses an exponential-cone program and checks its solution against a feasible null witness. Its deployed factors are shrunk toward one for stability.
+
+\subsection{When the second read matters}
+\textbf{Proposition 3 (exact separation).}
+Consider $d$ diagnostic bits encoding a uniform address $J$ among $M=2^d$ future retry times. Conditional on $J$, the bit $X_J$ succeeds with probability $p>1/2$ and all other bits are independent fair coins, independent also of $X_J$. The candidate receives $X_J$ and local fallback earns $1/2$. The null allows \emph{every} tape law with $\mathbb E X_J\le1/2$. With $d+1$ reads per incident, the optimal adaptive log growth is $D_{\rm KL}(\mathrm{Ber}(p)\Vert\mathrm{Ber}(1/2))$. The best lottery over sets fixed before the incident earns exactly $1/M$ of this rate.
+
+For tests that eventually switch with probability one at this alternative, the minimum expected number of incidents for fixed sets divided by that for adaptive reads tends to $M$ as $\alpha$ tends to zero. Appendix~\ref{app:proofs} gives finite bounds. The adaptive monitor reads the address and its indicated outcome. A fixed set can trade address bits for extra candidate times, but the resulting uncertainty about which outcome matters limits its information. The bound accounts for every such trade. For one diagnostic the rate ratio is two. The construction isolates a possible mechanism. Its assumptions do not describe all network traces, and log growth is distinct from workflow reward.
+
+
+\section{Sparse monitoring proofs}
+\label{app:proofs}
+\subsection{Range and minimax risk}
+At a leaf of the diagnostic tree, subtract the incumbent payoff, combine repeated bits, and write the contrast as $m+\sum_i |b_i|Z_i$ where each $Z_i$ is a bit or its complement and $m$ is the minimum. Sample index $i$ with probability $|b_i|/\sum_j |b_j|$ and return $m+Z_i\sum_j|b_j|$. A constant needs no read. This construction has the required mean and range on the full cube. At an internal node, if the incumbent bit is still in the future, read the diagnostic and recurse on the selected branch. The branch range is contained in the parent range. If the incumbent time precedes the next diagnostic, its bit is disjoint from all remaining candidate bits. The difference then has range width equal to the sum of the two widths. Choose either the candidate payoff or the negated incumbent payoff with probability proportional to its width. Evaluate that component alone, subtract its minimum, rescale by the inverse selection probability and add the minimum of the difference. The result again has the correct conditional mean and never leaves the parent range. The candidate alone reads at most the remaining diagnostic depth plus one. This procedure never queries the past. It uses the full cube to permit arbitrary combinations of distinct bits.
+
+For nonconstant $g$, normalize its range to $[0,1]$. Turn each normalized output into a Bernoulli observation with success probability equal to that output using fresh randomness. These independent observations have mean equal to the normalized target. Any Bernoulli mean estimator is now available. Conversely the unrestricted laws include all mixtures of one minimizing tape and one maximizing tape. Even full observation on this submodel is exactly the Bernoulli experiment. The minimax risks coincide, with squared error rescaled by the squared range. This argument implies neither pointwise variance equality nor a common optimal monitor for several contrasts.
+
+For necessity, the address payoff in Proposition 3 contains a nonzero multilinear term of degree $d+1$ formed by the $d$ address bits and a selected outcome bit. Each leaf indicator of a depth-$d$ tree is a product of at most $d$ literals. Mixing trees cannot increase that degree. More directly, tilt the uniform cube law in opposite directions by a small multiple of the parity of those $d+1$ bits. All transcripts of depth at most $d$ keep their original probabilities, whereas the expected payoff moves in opposite directions from zero. Even unlimited independent tapes with this smaller read cap cannot identify the sign.
+
+\subsection{Fixed-horizon duality}
+Attach nonnegative multipliers $Q(x)$ to $h(x)\le g(x)$ in Equation~\eqref{eq:tvprimal}. Maximizing over the free offset requires $\sum_x Q(x)=1$. For a given tree and width $w_T$, optimizing its leaf contributions against $P_T-Q_T$ yields $w_T\mathrm{TV}(P_T,Q_T)$ by choosing the upper endpoint precisely on positive differences. Maximization over widths is finite exactly when each distance is at most $\rho$. Feasibility of a constant lower score and the dual choice $Q=P$ gives equality by finite linear programming duality. For a single tree, clipping its transcript minima at a common upper cap suffices to optimize the width trade-off. The fixed-pair reference uses the unmodified minima.
+
+\subsection{Log growth and stopping}
+We specialize the log-optimality argument of \citet{grunwald2024safe} to a finite experiment whose output includes the chosen design.
+For a lottery $\pi$, write $P^\pi(T,l)=\pi_T P_T(l)$. The convex null set consists of $Q^\pi$ for $\mathbb E_Qg\le0$. On the full cube a strictly negative tape allows a null with full support. For any valid factor, Jensen's inequality applied to the factor multiplied by the likelihood ratio $Q^\pi/P^\pi$ bounds mean log growth by $D_{\rm KL}(P^\pi\Vert Q^\pi)$. At a divergence minimizer $Q_*^\pi$, differentiation toward any other null shows that the ratio $P^\pi/Q_*^\pi$ has null expectation at most one, with zero contribution outside the support of $P^\pi$. This attains the bound. Maximizing over lotteries and exchanging the maximum and minimum gives Equation~\eqref{eq:kl} by convexity in the null law and linearity in the lottery. One can first mix each null with a fixed full-support null by a fraction $\epsilon$ to obtain continuity, then take $\epsilon$ to zero. The divergence penalty is at most $-\log(1-\epsilon)$.
+
+Linear programming duality for the maximum null expectation of the factor gives Equation~\eqref{eq:capital}. In the implementation, $u_{T,l}=\pi_T f_T(l)$ and the objective sums $P_T(l)\pi_T\log(u_{T,l}/\pi_T)$. The closed perspective at zero probability allows an exponential-cone representation. A known constraint $\mathbb E_Q b\le\epsilon$ adds $\gamma(b(x)-\epsilon)$ to the right side for $\gamma\ge0$. We check the inequalities after rescaling to remove numerical excess, and compare the unshrunk rate with the maximum transcript divergence under a feasible null. For deployment we use $0.1+0.9 f_T(l)$. This remains valid by convexity. With iid tapes, a nonnegative product starting at one has null crossing probability at most $\alpha$ by the maximal inequality for nonnegative supermartingales. The design optimizes the rate at $P$. A fitted law can yield poor power on another population.
+
+\subsection{Exact information separation}
+Let $D$ denote the binary divergence in Proposition 3 and use natural logarithms. Under the null $Q_0$ with a uniform address and all independent fair outcomes, the full-data divergence is $D$. Observing $J$ and $X_J$ attains it with factor $2p$ on success and $2(1-p)$ otherwise. This factor is valid under every null because its mean is increasing in the success probability. A nonadaptive lottery can read all address bits and one independently uniform outcome. On an address match use the same factor and otherwise use one. The match probability is $1/M$ for every tape, so this attains $D/M$.
+
+For the upper bound, a fixed set reveals $h$ address bits and $r\le d+1-h$ outcomes. The address bits leave a group of $L=2^{d-h}$ possible indices. If $m$ of the chosen outcomes are in this group, the conditional likelihood ratio against $Q_0$ is $1+\theta Z$ with $\theta=2p-1$ and $Z=L^{-1}\sum_{i=1}^m B_i$ for independent uniform signs $B_i$ under $Q_0$. Symmetry gives conditional divergence $\mathbb E_{Q_0}\phi(\theta Z)$, where
+\[
+ \phi(v)=\tfrac12\big[(1+v)\log(1+v)+(1-v)\log(1-v)\big].
+\]
+The even power series has coefficients $1/[2j(2j-1)]$ for powers $2j$, $j\ge1$. Since $|Z|\le1$, the divergence is at most $\phi(\theta)\mathbb E Z^2=Dm/L^2$. The mean group count is $rL/M$. Hence the divergence is at most $Dr/(ML)\le D/M$ because $r\le1+\log_2 L\le L$. This bound holds for each fixed set, and thus for every mixture. Endpoint cases follow by continuity. Enumerating group occupancies and binomial outcomes for depths 1 through 8 and $p\in\{0.51,0.60,0.75,0.92\}$ reproduced all 32 rates within $10^{-12}$. At depth one, independent cone solutions also bracketed both rates.
+
+\subsection{From information to incident counts}
+Let $\tau$ denote the first switch, with $\Pr_P(\tau<\infty)=1$ and null probability of ever switching at most $\alpha$. The information inequality below is standard in power-one testing \citep{agrawal2025power,sethi2026markov}. In the address family take $C=D$ or $D/M$ according to the read class. Under either law, at each incident the tree or fixed set can be chosen from past transcripts with the same decision kernel. The chain rule bounds the divergence of the history stopped at $\tau\wedge n$ against $Q_0$ by $C\,\mathbb E_P[\tau\wedge n]$. This follows by conditioning on the past and the chosen design, then applying the single-incident upper bound. Data processing to the event $\tau\le n$ and passage to the limit give $\mathbb E_P\tau\ge\log(1/\alpha)/C$. For the two explicit factors in the proof, stop at product $1/\alpha$ or higher. Under $P$ the log increments are iid with mean $C$ and upper bound $\log(2p)$. Applying the stopped-sum identity at $\tau\wedge n$ and then monotone convergence yields
+\[
+ \frac{\log(1/\alpha)}{C}\le\mathbb E_P\tau
+ \le\frac{\log(1/\alpha)+\log(2p)}{C}.
+\]
+Thus the ratio of optimal expected incident counts converges to $M$. The replay uses a finite cap, estimated parameters and shrunk factors. These changes preclude applying the ratio directly to Table~\ref{tab:monitor}.
+
+\section{Sharpness of the feedback bound}
+\label{app:frontier}
+
+Randomized partition bounds \citep{jain2014partition} and adaptivity gaps in stochastic probing \citep{gupta2016probing} supply relevant lower-bound and resource-allocation precedents. The feasible sets in Appendix C include only groups of paths that a single chronological batch strategy can recover. Altering time order can thus change the feasible family even when every route and response probability remains unchanged.
+
+\subsection{Notation for the main theorems}
+The main article's $A_q$ permits $q$ chronological binary reads with immediate feedback. $B_{h,b}$ permits $h$ initial individual reads and one final batch with $b$ total reads. Write $k=q-h$, $M=2^{k-1}$ and let $m$ be the greatest integer between 1 and $M$ with $\sum_{j=0}^{k-1}\lceil m/2^j\rceil\le b-h$. For $r$ chronological batches of $b$ total reads, $W(T)$ denotes the minimum total nonnegative weight on feasible path sets of $T$ covering every path with weight at least one. The article compares the optimal expected log factor $C$ and the minimum expected incident count $N$ at fixed false-switch risk $\alpha$ and power one.
+\subsection{Covering paths and simulating a transcript}
+A complete depth-$k$ binary tree has $M=2^{k-1}$ last query nodes, one for each string of $k-1$ earlier answers. To include the paths to $s$ distinct last nodes, the number of distinct query nodes needed $j$ levels above them is at least $\lceil s/2^j\rceil$. The first $s$ last nodes in lexicographic order attain every bound at once. The total is
+\[
+ k+2(s-1)-\mathrm{popcount}(s-1),
+\]
+where popcount counts ones in the binary expansion. This follows by writing each ceiling as one plus a floor involving $s-1$ and summing shifts of its binary digits. Repeated coordinates across branches can only reduce the number of physical reads.
+
+Fix a tree in $A_q$. Run its first $h$ queries, then consider the remaining subtree. Complete shorter paths with fictitious zero answers that require no observations. Take the paths to the first $m$ last nodes and apply the same uniformly random bitwise exclusive-or mask to their $k-1$ labels. Common prefix lengths are preserved, so the union of the paths fits within $b-h$ reads. Commit to their distinct coordinates in chronological order. Follow the original tree from the recorded responses until its last query node is determined or its path exits the selected subtree. Return its original transcript on membership, otherwise an erasure. For a shorter path, use the completed zero suffix when testing membership. For every fixed tape and original tree the success probability over the mask is exactly $m/M$.
+
+This construction also works for a randomized original monitor by drawing its tree first. Keep its evidence factor on success and return one on erasure. Its expectation under every null is at most one, and its expected log under $P$ is multiplied by $m/M$. The random mask is independent of the tape and no return to an earlier time is needed. This proves the lower bound. The simulation argument itself holds for every finite observation law and does not require the sharpness construction below.
+
+\subsection{A matching family of retry problems}
+Use a complete depth-$q$ tree with a distinct binary coordinate at every query node, ordered by levels. The first $q-1$ levels route the incident to a terminal node. The bit there is the potential success of retrying at that node's time. Write $F$ for the selected terminal bit. For $0<\epsilon<1$ take $g=F-(1-\epsilon)$, so the fallback guarantees $1-\epsilon$. Let $P$ be uniform on all successful tapes. Under $R$ all routing bits are independent fair bits, the selected terminal bit is zero and every other terminal bit is one. The law $Q_\epsilon=(1-\epsilon)P+\epsilon R$ has zero mean contrast.
+
+The reference rate is $-\log(1-\epsilon)$. Observing $F$ yields this rate with factor $F/(1-\epsilon)$, valid for the entire null. Conversely, the divergence of the full tape from $P$ to $Q_\epsilon$ is $-\log(1-\epsilon)$, an upper bound even for unrestricted monitors.
+
+For a deterministic monitor $T$, let $s_T$ be the $R$-probability of transcripts impossible under $P$. A transcript of an $R$-tape is impossible precisely when all query nodes on the selected path have been read. Indeed, an unobserved selected terminal can be changed to one. If a routing bit on the path was omitted, flipping it selects a different terminal, which is already one. Either change leaves the transcript intact. The other direction follows because a completely recorded failed path forces $F=0$.
+
+\subsection{Why early off-path reads cannot improve the bound}
+We bound $s_T$ over $B_{h,b}$. A strategy with fewer than $h$ individual reads can expose the first remaining batch coordinates individually while ignoring their feedback. It suffices to consider $h$ individual reads whenever a complete path is still possible. Equivalently, the following argument works with the actual prefix length $a\le h$.
+
+Condition on the prefix transcript. If it has reached the terminal level, some required routing bit has already been skipped, since $a<q$. Otherwise it reveals only routing bits. A missed required bit earlier than the last observed coordinate precludes completion. In all other cases let $r\le a$ be the number of initial on-path bits already observed. The remaining selected terminal is uniform among $2^{q-r-1}$ descendants. The other prefix reads are off this subtree because coordinates are read in level order and the next required bit has yet to be read. This conditional uniformity uses independent routing bits and the fact that a deterministic prefix conditions only on queried coordinates.
+
+The batch has at most $b-a$ reads. Covering $s$ remaining terminal paths needs at least $q-r+2(s-1)-\mathrm{popcount}(s-1)$ reads. Hence $2(s-1)-\mathrm{popcount}(s-1)\le b-q-(a-r)\le b-q$. If $m<M$, this implies $s\le m$ by monotonicity. The conditional probability of covering the selected path is at most $m/M$. If $m=M$, the same bound is immediate. Averaging proves $s_T\le m/M$.
+
+\subsection{From impossible transcripts to log growth}
+For any fixed tree, expansion over transcripts $l$ with $P_T(l)>0$ gives
+\begin{align*}
+ D_{\rm KL}(P_T\Vert (Q_\epsilon)_T)
+ &=-\sum_l P_T(l)\log\left[1+\epsilon\left(\frac{R_T(l)}{P_T(l)}-1\right)\right]\\
+ &=\epsilon s_T+O(\epsilon^2).
+\end{align*}
+The remainder is uniform over deterministic trees for fixed $q,h,b$ because this construction has a finite coordinate set. The same null bounds every mixture by Equation~\eqref{eq:kl}. Dividing by $-\log(1-\epsilon)$ and taking $\epsilon$ down to zero proves sharpness. The infimum need not be attained at a positive failure probability. The result concerns the prefix followed by one batch. General multi-round protocols may allocate feedback differently.
+
+\subsection{Proof of Corollary 1}
+Given any reference sequential procedure, simulate its next incident by repeating the randomized path cover on independent fresh tapes until a transcript is retained. Conditional on any past simulated history, the chance of retention is $m/M$ for each tape, each reference tree and each input. Hence the retained transcript has exactly its reference law under every population. The simulator feeds only retained transcripts to the reference procedure and preserves both error and power. Summing the conditional mean waiting time $M/m$ over requested incidents gives the upper bound, also for an infimum approached by a sequence of procedures.
+
+For the converse use the same $P,g,Q_\epsilon$ as above. Write $L=\log(1/\alpha)$, $D=-\log(1-\epsilon)$ and $K_\epsilon=\max_{T\in B_{h,b}}D_{\rm KL}(P_T\Vert (Q_\epsilon)_T)$. A reference procedure switches if its first $\lceil L/D\rceil$ selected terminals all succeed, otherwise it never switches. Its null probability is at most $(1-\epsilon)^{\lceil L/D\rceil}$ and it always switches at $P$. The stopped-divergence argument in Appendix~\ref{app:proofs} gives $N_{B_{h,b}}\ge L/K_\epsilon$ even for history-dependent design choices. Thus
+\[
+ \frac{N_{B_{h,b}}}{N_{A_q}}\ge
+ \frac{L}{K_\epsilon\lceil L/D\rceil}.
+\]
+Since $K_\epsilon\le\epsilon m/M+O(\epsilon^2)$ and $D/\epsilon\to1$, the lower limit is at least $M/m$ as $\epsilon$ decreases to zero with $\alpha$ fixed. The upper bound already proved establishes the equality. Rare failures enter through the competing null, not through repeated sampling until a favorable outcome.
+
+\subsection{Numerical audit}
+We counted the nodes in every nonempty subset of last-node paths through depth five, covering 65,809 subsets. Independently, for depth one through three we enumerated all allowable chronological prefix choices and batch completions, maximizing the sum of transcript contributions separately on each prefix branch. We allowed skipped routing coordinates. Exact impossible-transcript masses equaled the predicted fraction in all 12 budget configurations up to full preservation. For $\epsilon$ from $10^{-1}$ through $10^{-5}$ in powers of ten, the largest excess of the normalized common-null divergence upper bound over the guaranteed fraction decreased from 0.08045 to 0.00001084. The numerical check concerns a bound on the optimum. For the expected-count comparison we used four fixed error probabilities (0.1, 0.05, 0.01 and 0.001). At $\epsilon=10^{-5}$ the relative gaps between the computed lower bound and $M/m$ were below $2.45\times10^{-5}$ in every case. Figure~\ref{fig:frontier} illustrates the sharp depth-four frontier of Theorem~1 alongside the empirical two-read log-rate ratios from the 114-workflow study in Appendix~E.
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\linewidth]{figureS1.pdf}
+\caption{Cost of committing to a batch. \textbf{a} Sharp worst-case log-rate fraction $m/M$ (Theorem~1) for a depth-four monitor across prefix lengths $h\in\{0,1,2\}$. \textbf{b} Across the 114 replay contrasts in Appendix~E, the fitted two-read fixed-pair / adaptive log-rate ratio stays well above the universal floor of $1/2$ (minimum $0.565$, median $0.957$, with 12 workflows reaching $1.000$).}
+\label{fig:frontier}
+\end{figure}
+
+\subsection{Ordered trees with several batches}
+\label{app:batches}
+For a set $S$ of required paths, consider the rooted tree $U$ formed by their union, keeping the original order. Write $H_r(U)$ for the minimum worst-case read budget to observe every node of the selected path when the route belongs to $S$. It is zero on an empty tree and $H_1(U)=|U|$. A nonempty first batch covering $c$ nodes must read the first $c$ nodes of $U$ if it is to leave every required path possible. Every node in $U$ occurs on at least one such path. Unrelated reads cannot replace a missed node. Let $\mathcal F_c$ be the forest of maximal remaining subtrees. Then
+\[
+ H_r(U)=\min_{1\le c\le|U|}\left(c+\max_{V\in\mathcal F_c}H_{r-1}(V)\right),
+\]
+using zero for the empty maximum. After the prefix, every route reaches at most one remaining subtree and the replies identify which one. All paths in any such subtree remain possible under a common choice of prefix replies leading to it. This proves the recursion and gives a policy even on routes outside $S$, which may be discarded when they depart. Feasibility means $H_r(U)\le b$.
+
+For the lower rate bound of Theorem~2, sample $S$ with probability $w_S/W$. If the selected path $p$ belongs to $S$, all its bits are known. Retain the transcript with conditional probability $1/\sum_{S'\ni p}w_{S'}$. Otherwise report an erasure. Retention has probability $1/W$ on every tape. The log-growth and expected-count simulations above apply.
+
+For sharpness, the covering dual maximizes $\sum_p y_p$ subject to $y_p\ge0$ and $\sum_{p\in S} y_p\le1$ on every feasible $S$. Its optimum is $W$ by finite linear programming duality. In the rare-failure construction, keep $P$ uniform on successful tapes. Change $R$ to select a path $p$ with probability $y_p/W$, setting its routing bits accordingly, all off-path routing bits to zero, and only its selected terminal to zero among terminal bits. As before a failed tape has a transcript impossible under $P$ precisely when its whole path has been observed.
+
+Fix any deterministic batch strategy. The set $S$ of paths fully observed on their respective constructed failure tapes is feasible. Indeed the first batch must include every node of their union up to its last read, or it would lose a required path. For paths sharing a remaining subtree, all first-batch replies are identical. Their routing bits on the common prefix agree, off-path bits are fixed, and their failed terminals are still in the future. Induct on the remaining batches in each subtree, dropping all reads outside the union. This gives the recursion's budget even if the original strategy used unrelated answers. Hence the mass of impossible transcripts is at most $\sum_{p\in S}y_p/W\le1/W$. The common-null expansion and stopped-divergence proof give both matching limits. The reference observes the selected terminal and attains the full-tape rate on this construction.
+
+For the entire adaptive class, complete shorter paths with dummy nodes and separate repeated coordinates on different branches into distinct ordered copies. Order copies consecutively at the original time and put padding after the real reads. The simulator can cache repeated answers, so it uses no more physical reads or batches. Apply the cover to each sampled tree, thinning to the reciprocal of the largest $W$ over orders. Conversely a maximizing order with distinct coordinates provides the preceding sharpness example even against $A_q$.
+
+\subsection{Extremal orders and numerical certificates}
+A fractional cover costs one exactly when the full path set is feasible. To prove Corollary~2, suppose a batch reads $c$ nodes of a complete remaining tree. Put $a=\lfloor\log_2(c+1)\rfloor$. Unless complete, it leaves some path with at most $a$ initial levels read, since covering $a+1$ levels requires $2^{a+1}-1$ nodes. A whole subtree of depth at least $q-a$ therefore remains possible. Induction bounds the budget below by the minimum sum of $2^{a_i}-1$ for $r$ nonnegative integers summing to $q$. Moving a level from a larger to a smaller block reduces the sum if they differ by at least two. Balanced blocks attain the minimum in level order.
+
+For any order one can follow $r-1$ single reads by a final full subtree. For a matching preorder lower bound, the one-batch case is immediate. If $r\ge2$, the proposed upper bound is at most $2^{q-1}$. Reaching the right child in the first batch while preserving all paths costs at least $2^{q-1}+1$ reads, including the whole left subtree. Thus a budget below the bound leaves the entire right subtree possible with one fewer batch and at least one read spent. Induction on this subtree proves the claim.
+
+We enumerated all orders through depth four modulo sibling relabeling, checking counts by the rooted-tree hook-length formula. At depth four, 92,400, 46,200 and 33,000 of 171,600 orders need respectively six, seven and eight reads for full two-batch preservation. On level and preorder trees we also searched arbitrary first batches, including gaps. For the two-batch comparison we checked all 255 nonempty path sets in each order, solved the ten cover programs and verified feasible primal and dual weights with identical rational objectives. For example, number the eight terminals from left to right. At six reads in preorder, three feasible sets consist of terminals 1--6, terminals 1--4 together with 7--8, and terminals 5--8. Giving each weight $1/2$ covers every path. A dual certificate in the same order is $(1,1,1,1,2,2,0,4)/8$, yielding the same cost $3/2$. Enumeration grows exponentially in the number of paths and is intended for small monitors.
+
+
+\subsection{Independent censoring and proof of Corollary 3 (loss envelope)}
+A column specifies a set of paths and a chronological prefix choice recursively in each reachable subtree. Stop when the required path is complete, the route leaves the set or the first reply is lost. Loss is independent of the tape, design and other replies. Let $D_{pu}$ equal $s^{j(p,u)}$ for a covered path completed in batch $j(p,u)$ and zero otherwise. Write
+\[
+ W_s=\min\{\mathbf{1}^{\mathsf T}w:Dw\ge\mathbf{1},w\ge0\}
+ =\max\{\mathbf{1}^{\mathsf T}y:D^{\mathsf T}y\le\mathbf{1},y\ge0\}.
+\]
+Sample a plan with probability $w_u/W_s$. On a covered path with all required replies received, retain with probability $1/(Dw)_p$. Every input then yields the correct reference transcript with probability $1/W_s$. Repeating on new incidents proves the expected-count bound, while assigning factor one on erasures proves the growth bound.
+
+For the converse, use the successful law and failed tapes of the ordered-tree proof with failed path probabilities $y_p/W_s$. Fix a deterministic strategy and inspect its execution without loss on each failed tape. Prune to the fully observed paths as in the proof of Theorem 2. Removing extraneous reads and empty rounds can only advance completion on these tapes. The same pruning works simultaneously within each remaining subtree because all its failed tapes produce identical earlier replies. Under loss, the visible replies form a prefix of the lossless execution. A transcript including a loss indicator remains possible under the successful law whenever the observed bits admit a successful extension, since loss is independent. Thus the probability under the failed law of an impossible transcript is at most $D_{\cdot u}^{\mathsf T}y/W_s\le1/W_s$ for the pruned plan $u$. Apply the earlier finite-alphabet divergence expansion to the transcript including the loss indicator and then the stopped bound. This proves sharpness against the reliable fixed reference.
+
+\par\textbf{A certificate valid for every survival probability.}
+For the lower bound, the uniform sibling-pair lottery covers each path with probability $s/4$. The mixture chooses B with probability $1/(1+s)$, so each of its six paths succeeds with probability $s^2/(1+s)$. The other two paths each need just one reply from the complementary plan, giving the same probability. The balanced design gives $2s^2/3$.
+
+For the upper bound put probability $a$ on each of paths 1--4 and $d$ on each of paths 5--8. Use
+\[
+(a,d)=\begin{cases}
+(1/8,1/8)&s\le 1/3,\\
+((1-s)/(4(1+s)),s/(2(1+s)))&1/3<s<1/2,\\
+(1/12,1/6)&s\ge1/2.
+\end{cases}
+\]
+These pairs satisfy $a\le d$ and $4a+4d=1$. A plan completing two paths in its first reply has no further covered paths. One first-reply completion allows at most two further paths. With no first-reply completion, the counts among the two halves are bounded componentwise by $(4,2)$ or $(0,4)$. For reproducibility the following finite calculation establishes these cases. For each of the 255 nonempty subsets take the sorted union of its four-node paths. For every prefix of length $c=1,\ldots,\min(6,|\mathrm{union}|)$ remove the prefix from each path. Count empty remainders as first completions. Group the others by earliest remaining vertex. Keep a prefix exactly when each group's union has size at most $6-c$. This leaves 378 subset--prefix pairs. The maxima of the second count conditional on two and one first completions are zero and two, respectively. With zero first completions and at least one covered path in the first half, the second half contributes at most two. The recursion above proves exhaustiveness.
+
+The weighted completion probability of any plan is therefore bounded by
+\[
+\max\{2ds,\ d(s+2s^2),\ (4a+2d)s^2,\ 4ds^2\}.
+\]
+Substitution gives the claimed envelope on each interval. Some path does at most as well as this average under any lottery. A separate full linear program agreed within $10^{-8}$ at $s=i/40$ for $i=1,\dots,40$ and at $1/3$.
+
+\subsection{Two-batch pricing and computation}
+The master problem follows column generation \citep{dantzig1960decomposition}. The pricing recurrence extends a tree knapsack \citep{cho1997tree} by resetting the available second budget at each reachable frontier. Given nonnegative dual prices $y$, let $G_v(k)$ be the best one-batch price for paths starting at vertex $v$ with at most $k$ reads before any censoring. At zero budget the value is zero. A terminal costs one and gives $y_v$. For internal nodes use
+\[
+ G_v(k)=\max_{0\le i<k}\{G_{v_L}(i)+G_{v_R}(k-1-i)\}.
+\]
+For each first capacity $1\le c<b$ and time cut $t$, define $F_v(k)$ analogously with $k\le c$ first reads and a common second budget $b-c$. If $v$ is later than $t$, set $F_v(k)=s^2G_v(b-c)$ even at $k=0$. Otherwise set $F_v(0)=0$, use $s y_v$ for a terminal at positive budget, and use the recurrence above with $F$ replacing $G$ at internal nodes. Skipping the entire subtree always gives zero. Two children consume disjoint first reads. At most one unexpired frontier subtree will actually be selected after the first reply. Thus it receives the whole remaining budget. This proves the recurrence by induction. Maximize the root value at $c$ over cuts and capacities and include $sG_{\rm root}(b)$. Each pruned schedule occurs at its last first-batch time and actual first cost. Any unused capacity in a constructed schedule can be discarded.
+
+Advance the cut one node at a time in chronological order. Only that node and its ancestors change. At most $q$ tables of size $O(b)$ each need $O(b^2)$ work per table. Across $n$ cuts and fewer than $b$ capacities this gives $O(nqb^3)$ arithmetic operations and $O(nb)$ scalar entries, excluding bit masks stored to decode witnesses. The implementation starts with one column per singleton path. Normalize the restricted primal weights to sum to one and take the minimum completion probability as a lower bound. Normalize the dual likewise and price its best response to get an upper bound. Add this column until the bounds differ by at most $10^{-8}$ or 256 iterations are reached. These are numerical bounds subject to solver precision.
+
+The small audit used level and preorder, depths one through four, budgets from depth to the smaller of twice depth and node count, and $s=1,0.8,0.6$. Each of 72 programs was also solved by subset enumeration, with eight random price checks per case. In preorder at $s=1$ and $b=q+2$, depths 5, 6 and 7 took 47, 89 and 153 iterations (0.10, 0.45 and 2.18 seconds) with fractions 0.384615, 0.205479 and 0.107143. Median single-call times over five different price vectors at depths 4 through 10 were 0.23, 0.83, 3.00, 9.64, 29.01, 86.22 and 237.17 ms. The largest tree has 512 paths. Above depth eight we measured single calls only.
+
+\noindent\textbf{An exact depth-eight certificate.}
+In a separate run with 255 nodes in preorder, 128 paths, ten reads, two batches and reliable replies, the master and pricing loop took 25.55 seconds on one host (283 iterations, stopping gap $10^{-8}$). To verify the result independently of floating-point tolerances, retain the generated schedules with mass above $10^{-10}$ and form their binary path incidence matrix $A$ with paths as rows. Solving $Ax=(7/128)\mathbf{1}$ over the rationals gives nonnegative weights summing to one. The checker reconstructs the two observation lists for every retained schedule and checks the read cap. Conversely, pricing with unit weight on every path gives seven. The recurrence uses only small integer sums and maxima in this case. Thus any mixture covers at most seven paths in expectation, so its minimum coverage is at most $7/128$. The two certificates agree. The solver time excludes rational verification and is a single measurement.
+
+\noindent\textbf{Several batches with deadlines.}
+Number nodes by slot and let $w_v$ denote terminal weight. Set $V(v,B,0)=V(v,0,r)=0$. Given $v,B,r$ with positive budgets, try $1\le c\le B$ and cuts $t$ from the root slot $v$ through the last descendant. With $k$ current reads left, evaluate the following recursion in order:
+\[
+K(u,k)=
+\begin{cases}
+F_{u-t}V(u,B-c,r-1),&u>t,\\
+0,&k=0,\\
+w_u,&u\text{ terminal},\\
+\max_{0\le i<k}\{K(u_L,i)+K(u_R,k-1-i)\},&\text{otherwise}.
+\end{cases}
+\]
+Then $V(v,B,r)=\max_{c,t} K(v,c)$. An empty schedule has value zero. Before the cut, any included descendant requires buying its ancestor, so a split accounts for both branches. Past the cut, only one frontier subtree is visited, and its continuation is independent of earlier delays conditional on timely arrival. Induction on remaining batches gives the stated value. A cut after the last purchased slot can be implemented by waiting, or improved by sending earlier. Every actual pruned schedule is considered at its true cut. With one batch it suffices to use the last cut and all available reads.
+
+For the shared-delay check, draw a single integer $D$ uniformly from 1 to 4 per incident. When only the fact of timely arrival is used, $D$ remains uniform on $1,\ldots,a$, where $a$ starts at four and is the smallest deadline passed so far, capped at four. Cache $a$ as an additional state. At the frontier set $a'=\min(a,u-t)$ and substitute $(a'/a)V(u,B-c,r-1,a')$. This uses at most four copies of each state. No extra timing measurement is required.
+
+Under independent delays there are at most $n b r$ positive-budget cached states. Rebuilding a fresh split table for every cut and allocation takes $O(rn^3b^4)$ time (\texttt{timing\_\allowbreak study.py}). When the delay distribution has bounded horizon $D$ ($F_k=1$ for $k\ge D$), advancing the cut $t$ by one slot changes at most the newly crossed node and the $D-1$ immediately following nodes in chronological order, together with their at most $q$ ancestors inside the current subtree. Updating only those at most $Dq$ affected tables reduces the per-state work to $O(D n_v q b^3)$ and the total pricing complexity to $O(r D n^2 q b^4)$ (or $O(r n^2 q b^4)$ when $D=1$ under uniform reply survival), saving a factor of $n/(Dq)$ over naive table reconstruction. The bounded-horizon compiler, exact multi-batch tree decoder, rational verifier and stopping tests are implemented in \texttt{multi\_\allowbreak batch\_\allowbreak cover.py}. For the synthetic baseline comparisons run \texttt{timing\_\allowbreak study.py} from the manuscript directory, and for the five-paradigm SOTA benchmark run \texttt{sota\_\allowbreak baselines.py} (8 parallel workers, saving \texttt{sota\_\allowbreak benchmark\_\allowbreak results.json}). Specifically, under the identical expiring chronological contract ($F_k=\min(k/4,1)$, $b=q+2$, depths $q=4$--$7$), \texttt{sota\_\allowbreak baselines.py} evaluates: (i)~\emph{Lossless-CG} ($r=2,3$) \citep{dahan2017inspection,bahamondes2024inspection}, obtained by solving maximin column generation at $D=1$ and evaluating the exact realized timely-retention vector under $F_k$; (ii)~\emph{StochProbe-Greedy} ($r=2$) \citep{ghuge2021cover}, which sweeps feasible first-batch cuts and greedily fills each remaining subtree by marginal weighted coverage per added read, then wraps that oracle inside our exact master LP to give the strongest possible randomized cover attainable by the greedy oracle (deterministic single-schedule means under uniform weights: $56.25,34.38,17.19,8.59\%$ across $q=4$--$7$); (iii)~\emph{Dist-Greedy} ($r=2$) \citep{hellerstein2022gaps}, which selects the deepest complete first-batch prefix and fills each branch by descending route weight, again strengthened by master-LP randomization (deterministic means: $31.25,15.63,7.81,3.91\%$); (iv)~\emph{BFS-Level Opt} ($r=2$) \citep{branzei2020rounds}, running our exact Theorem~4 deadline compiler on breadth-first level order; and (v)~\emph{EXP3 Online Bandit} ($r=2$) \citep{auer2002exp3}, evaluated over 50,000 sequential stopping streams at depth~6 over the $K=30$-arm exact optimal $r=2$ support pool ($\gamma=\min(0.5,\sqrt{K\ln K/((e-1)H)})\approx0.4449$, $H=300$, stationary worst-case route whose uniform-pool hit rate is $10.00\%$). The stopping simulations use NumPy seed 94017 and independent geometric interarrival times for retained observations. Table~\ref{tab:price} compares single-schedule weighted completion under $F_k=\min(k/4,1)$ ($b=q+2$, preorder) against a level-prefix frequency greedy baseline, and Figure~\ref{fig:stop} plots the exact depth-eight cumulative first-crossing curves corresponding to the top panel of Table~1 in the main article.
+
+\begin{table}[tb]
+\centering
+\caption{Single-schedule weighted completion (\%) under uniform path weights in preorder ($b=q+2$, $F_k=\min(k/4,1)$). The last column removes delivery delay while retaining chronological expiration.}
+\label{tab:price}
+\begin{tabular}{rrrrr}
+\toprule
+Depth & Greedy & Two batches & Three batches & Two, instant\\
+\midrule
+4 & 31.25 & 56.25 & 62.50 & 75.00\\
+6 & 7.81 & 17.19 & 28.52 & 21.88\\
+8 & 1.95 & 4.30 & 9.08 & 5.47\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\linewidth]{figureS2.pdf}
+\caption{Cumulative first crossings at depth eight (reliable replies, $b=10$) computed by propagating the surviving walk across 1,500 incidents. At 1,500 incidents, two-batch and one-batch powers reach $99.83\%$ and $83.15\%$; a lower finite-horizon null crossing rate reflects slower observation.}
+\label{fig:stop}
+\end{figure}
+
+\subsection{Proof of Theorem 3 (Spine-Depth Paradox and order reversal)}
+\label{app:reversal}
+Fix a read surplus $\delta\ge0$ and total budget $b=q+\delta$ for $r=2$ reliable batches. Write
+\[
+ f(\sigma)=\max\{s\ge1:\; 2(s-1)-\mathrm{popcount}(s-1)\le\sigma\}
+\]
+for $\sigma\ge0$, with $f(\sigma)=0$ for $\sigma<0$. By Appendix~C.2, a single batch covers at most $f(\sigma)$ paths in any subtree of depth $d$ given budget $d+\sigma$, and attains $f(\sigma)$ whenever $2^{d-1}\ge f(\sigma)$.
+
+\noindent\textbf{Exact preorder ceiling.}
+Consider any deterministic two-batch schedule in preorder on the depth-$q$ complete binary tree $T_q^{\mathrm{pre}}$. Let $F_1$ be the rooted subtree of $c=|F_1|\ge1$ nodes queried in batch~1, let $v^*$ be the chronologically last node in $F_1$ (at depth $d^*$), and let $P^*$ be the root-to-$v^*$ path. In preorder, every node outside $P^*$ whose position precedes $v^*$ lies strictly to the left of $P^*$, so its entire subtree precedes $v^*$ and expires before batch~2. Thus every unexpired second-batch frontier subtree is either one of the two children of $v^*$ (depth $q-d^*-1$) or the right child of a strict ancestor on $P^*$ where $P^*$ turned left.
+
+\emph{Case 1: no first-batch terminals ($s_1=0$).} Dropping any node of $F_1\setminus P^*$ creates no new unexpired frontier subtrees and can only increase the remaining budget $b-c$. Hence we may take $F_1=P^*$, giving $c=d^*+1$ and remaining budget $b-c=q+\delta-c$. The two children of $v^*$ have depth $q-c$ and surplus $\delta$, each contributing at most $f(\delta)$ paths. Each strict ancestor at depth $d_i\in\{0,\ldots,c-2\}$ where $P^*$ turns left has an unexpired right child of depth $q-d_i-1$, hence surplus $\delta-(c-1-d_i)$. Because the integers $c-1-d_i$ are distinct and positive, the nonnegative surpluses among these right children form a subset of $\{0,1,\ldots,\delta-1\}$. Total covered paths are therefore at most
+\[
+ 2f(\delta)+\sum_{j=0}^{\delta-1}f(j)=f(\delta)+\sum_{j=0}^{\delta}f(j)=K_{\mathrm{pre}}(\delta).
+\]
+
+\emph{Case 2: $s_1\ge1$ terminals completed in batch~1.} Write $\sigma_1=2(s_1-1)-\mathrm{popcount}(s_1-1)$, so $s_1\le f(\sigma_1)$. If $v^*$ is itself a terminal ($d^*=q-1$), then $c\ge q+\sigma_1$ and $b-c\le\delta-\sigma_1$. Any unexpired right child along $P^*$ of depth $j\ge1$ has surplus at most $\delta-\sigma_1-j$, so total paths are at most $f(\sigma_1)+\sum_{k=0}^{\delta-\sigma_1-1}f(k)<K_{\mathrm{pre}}(\delta)$. If instead $v^*$ is an internal node ($d^*<q-1$), let $a$ at depth $d_a\le q-2$ be the lowest common ancestor of $v^*$ and the rightmost first-batch terminal. Covering $s_1$ terminals in the left subtree of $a$ plus the path to $v^*$ costs at least $c\ge (d_a+1)+(q-d_a-1+\sigma_1)+(d^*-d_a)=q+\sigma_1+(d^*-d_a)$, leaving $b-c\le\delta-\sigma_1-(d^*-d_a)$. For any unexpired frontier subtree at depth $d_u\le d^*+1$, its surplus is $(b-c)-(q-d_u)\le\delta-\sigma_1-(q-d_a)+(d_u-d^*)\le\delta-\sigma_1-1$ (as $q-d_a\ge2$). The two children of $v^*$ have surplus at most $\delta-\sigma_1-1$, and all higher right children have distinct smaller surpluses in $\{0,\ldots,\delta-\sigma_1-2\}$. For $\sigma_1\ge\delta$, no second-batch path is feasible and $s_1\le f(\delta)<K_{\mathrm{pre}}(\delta)$. For $0\le\sigma_1<\delta$, total paths are at most $f(\sigma_1)+2f(\delta-\sigma_1-1)+\sum_{j=0}^{\delta-\sigma_1-2}f(j)$, which differs from $K_{\mathrm{pre}}(\delta)$ by
+\[
+ \big(f(\delta)-f(\sigma_1)\big)+\big(f(\delta)-f(\delta-\sigma_1-1)\big)+\sum_{j=\delta-\sigma_1}^{\delta-1}f(j)\ge0
+\]
+(strictly positive for $\sigma_1\ge1$, and nonnegative for $\sigma_1=0$ since $f(0)+f(\delta-1)\le2f(\delta)$). Thus every two-batch preorder schedule covers at most $K_{\mathrm{pre}}(\delta)$ paths, giving $2^{q-1}/W_2(T_q^{\mathrm{pre}},q+\delta)\le K_{\mathrm{pre}}(\delta)$ by uniform dual weights.
+
+\noindent\textbf{Exact level-order ceiling.}
+In level order on $T_q^{\mathrm{lvl}}$, all terminals lie at level $q-1$. Any first batch containing a terminal ($s_1\ge1$) places $v^*$ at level $q-1$, expiring every internal node and leaving zero second-batch frontier subtrees; such a schedule covers at most $f(\delta)$ paths. When $s_1=0$, let $v^*$ lie at level $h\le q-2$, let $m_h\ge1$ be the number of batch-1 nodes at level $h$, and let $u_h\ge0$ be the number of unexpired frontier nodes at level $h$. Write $s=m_h+u_h\le2^h$. By Appendix~C.2, $F_1$ must contain at least $\sum_{j=1}^h\lceil s/2^j\rceil=h+(s-1)-\mathrm{popcount}(s-1)$ nodes in levels $0,\ldots,h-1$, so $c\ge h+(s-1)-\mathrm{popcount}(s-1)+m_h$. The $u_h=s-m_h$ frontier subtrees at level $h$ have depth $q-h$ and surplus at most $\sigma=\delta-(s+m_h-1)+\mathrm{popcount}(s-1)$; the $2m_h$ frontier subtrees at level $h+1$ have depth $q-h-1$ and surplus at most $\sigma+1$. Notably, $h$ cancels completely. Fix $x=s+m_h$ (total frontier subtrees) and let $h_0=\lfloor\log_2 x\rfloor$. Among all $1\le s\le x$, $\mathrm{popcount}(s-1)$ is maximized by powers of two $s=2^k$, where $\mathrm{popcount}(2^k-1)=k$. If $2^k<s<2^{k+1}$ and $s+m_h\le2^{k+1}$, replacing $(s,m_h)$ by $(2^k,m_h+s-2^k)$ keeps $x$ fixed, preserves or increases $\mathrm{popcount}(s-1)$ to $k$, and converts $f(\sigma)$ terms into $f(\sigma+1)$ terms. If instead $s+m_h>2^{k+1}$, replacing $(s,m_h)$ by $(2^{k+1},s+m_h-2^{k+1})$ increases $\mathrm{popcount}(s-1)$ to $k+1$ and raises every surplus by at least one. Hence the maximum over $(s,m_h)$ is attained at $s=2^{h_c}$ with $c=2^{h_c}-1+r_c$ ($0\le r_c<2^{h_c}$), giving
+\[
+ K_{\mathrm{lvl}}(\delta)=\max_{c\ge1}\Big[2r_c f(\delta-c+h_c+1)+(2^{h_c}-r_c)f(\delta-c+h_c)\Big].
+\]
+
+\noindent\textbf{Unique exception $\delta=2$ and asymptotic $2\times$ ratio.}
+From $2(s-1)-\mathrm{popcount}(s-1)\le2(s-1)$ and $\mathrm{popcount}(s-1)\le\log_2 s$, every $\sigma\ge0$ satisfies $(\sigma+1)/2\le\lfloor\sigma/2\rfloor+1\le f(\sigma)\le(\sigma+2+\log_2(\sigma+2))/2$. Summing gives $K_{\mathrm{pre}}(\delta)\ge(\delta^2+6\delta+4)/4$ and $K_{\mathrm{pre}}(\delta)=\delta^2/4+\Theta(\delta\log\delta)$. For level order, any feasible $x=s+m_h\ge1$ satisfies $x\le\delta+2+\log_2(\delta+4)$ and covers at most
+\[
+ x\cdot f\big(\delta-x+2+\log_2 x\big)
+ \le\frac{x\big(\delta-x+4+2\log_2(\delta+4)\big)}{2}
+ \le\frac{\big(\delta+4+2\log_2(\delta+4)\big)^2}{8}
+\]
+by AM--GM. For every $\delta\ge64$, $(\delta^2+6\delta+4)/4>(\delta+4+2\log_2(\delta+4))^2/8$; direct integer evaluation in \texttt{order\_\allowbreak reversal.py} confirms $K_{\mathrm{pre}}(\delta)>K_{\mathrm{lvl}}(\delta)$ for all $3\le\delta\le63$, ties at $\delta\in\{0,1\}$ ($2$ and $5$), and $K_{\mathrm{lvl}}(2)=8>7=K_{\mathrm{pre}}(2)$. Choosing $c=2^h-1$ nearest $\delta/2$ matches the lower bound $\delta^2/8+\Theta(\delta\log\delta)$ for level order, establishing $\lim_{\delta\to\infty}K_{\mathrm{pre}}(\delta)/K_{\mathrm{lvl}}(\delta)=2$.
+
+\noindent\textbf{Constructive $O(q)$-time Shifted-Spine Lottery and exact limit.}
+In $T_q^{\mathrm{pre}}$ with budget $q+\delta$, pick any node $v$ at depth $d_v\ge0$. Skipping all left subtrees above $v$ and querying the $d_v$ ancestors of $v$ followed by the length-$(\delta+1)$ left spine starting at $v$ uses $c=d_v+\delta+1$ first-batch reads and leaves budget $q-d_v-1$, which equals the depth of $v$'s right child. Thus the depth shift cancels identically: whenever $2^{q-d_v-\delta-2}\ge f(\delta)$, the frontier subtrees hanging off $v$'s left spine fit $f(\delta), f(\delta), f(\delta-1), \ldots, f(0)$ paths, totaling $K_{\mathrm{pre}}(\delta)$ paths inside $T_v$. Randomizing independently with a uniform XOR mask (Appendix~C.2) inside each frontier subtree gives every leaf of the two deepest subtrees coverage density $2^{\delta+1}f(\delta)/|T_v|$ and every leaf of right-child subtree $j\in\{0,\ldots,\delta-1\}$ density $2^{j+1}f(j)/|T_v|$. Because $2^{j+1}f(j)$ is strictly increasing in $j$, assigning probability $p_0=K_{\mathrm{pre}}(\delta)/(2^{\delta+1}f(\delta))\in(0,1)$ to the root spine saturates the two deepest subtrees at density $K_{\mathrm{pre}}(\delta)/|T_v|$ while leaving strictly positive deficit $D_j=K_{\mathrm{pre}}(\delta)/2^{j+1}-p_0 f(j)$ on each subtree $j<\delta$, with $\sum_{j=0}^{\delta-1}D_j/K_{\mathrm{pre}}(\delta)=1-p_0$. Recursively deploying the same construction on each subtree $j<\delta$ (stopping at base depth $q_0(\delta)=\delta+2+\lceil\log_2 f(\delta)\rceil$ with root-split cover $2f(\delta)$) defines a valid randomized two-batch monitor sampleable in $O(q)$ time per incident without solving any linear program. Letting $R(d)$ denote its exact guaranteed value of $2^{d-1}/W$, equalizing leaf densities satisfies
+\[
+ \frac{1}{R(d)}=\frac{p_0}{K_{\mathrm{pre}}(\delta)}+\sum_{j=0}^{\delta-1}\frac{D_j/K_{\mathrm{pre}}(\delta)}{R(d-1-j)}.
+\]
+Since $R(d)\ge R(q_0)>0$ and $p_0>0$, induction yields
+\[
+ \frac{1}{R(d)}-\frac{1}{K_{\mathrm{pre}}(\delta)}
+ \le (1-p_0)^{(d-q_0)/\delta}\!\left(\frac{1}{R(q_0)}-\frac{1}{K_{\mathrm{pre}}(\delta)}\right)\to0
+\]
+geometrically as $d\to\infty$. Thus $\lim_{q\to\infty}2^{q-1}/W_2(T_q^{\mathrm{pre}},q+\delta)=K_{\mathrm{pre}}(\delta)$ exactly. For finite depth $q=8$ and $b=12$ ($\delta=4$), \texttt{order\_\allowbreak reversal.py} verifies via integer pricing that $2^7/W_2(T_8^{\mathrm{lvl}},12)\le13$ and constructs an independently verified 81-plan rational primal certificate (\texttt{crossover\_\allowbreak d4\_\allowbreak q8.json}) proving $1/W_2(T_8^{\mathrm{pre}},12)\ge0.10549781$ ($2^7/W_2\ge13.5037$, $+3.87\%$ above level order; dual upper bound $0.10549782$).
+
+\noindent\textbf{Base-seeded $O(q)$ implementation, deep-tree bridge, and runtime benchmark.}
+Because the analytic root-split base ($R(d)\ge 2f(4)=6$ for $d\le7$) only overtakes $K_{\mathrm{lvl}}(4)=13$ starting at $q=26$ (reaching $14.1417$, $+8.78\%$, at $q=32$), a practical coordinator can replace the loose root-split base at $d\in\{5,6,7,8\}$ with a fixed, constant-size $O(1)$ offline lookup table of exact rational preorder covers ($9.8462$, $11.2527$, $12.6108$, and $13.5037$ for $d=5,6,7,8$; 142 plans total, compiled once offline with zero online LP calls). Shifting any 0-based base plan by the 1-based preorder root index $s_0$ of the active right-child subtree preserves chronological ordering and exact budget $(j+1)+(d-1-j+\delta)=d+\delta$. Stored in \texttt{spine\_\allowbreak bridge\_\allowbreak results.json}, this base-seeded $O(q)$ sampler achieves exact rational normalized retentions $13.5037$ ($q=8$), $13.3365$ ($q=10$), $13.6988$ ($q=12$), $14.2521$ ($q=16$, $+9.63\%$ over $K_{\mathrm{lvl}}(4)=13$), $15.0236$ ($q=24$, $+15.57\%$), and $15.4673$ ($q=32$, $+18.98\%$). Across 290,000 strict verification draws checking chronological order, read cap $b=q+4$, and empirical leaf hits on both rightmost and alternating paths, zero violations occurred and empirical hit counts matched exact theoretical expectations ($2{,}603$ and $2{,}638$ vs.\ $2{,}637.4$ expected at $q=8$; $24$ and $24$ vs.\ $21.7$ expected at $q=16$). Over three trials of 100,000 draws in pure Python, the base-seeded sampler achieved median coordinator rates of $399{,}534$ schedules/s ($2.50\,\mu$s/draw) at $q=8$, $143{,}062$ schedules/s ($6.99\,\mu$s/draw) at $q=16$, and $94{,}910$ schedules/s ($10.54\,\mu$s/draw) at $q=32$ (unseeded: $149{,}644$/s at $q=16$ and $92{,}429$/s at $q=32$), directly backing the depth-8 and depth-16 sequential stopping bridge rows in Table~1 of the main article.
+
+\subsection{Proof of Theorem 4 (unified multi-batch deadlines and reply loss)}
+\label{app:unified}
+Consider $r\ge1$ chronological batches with read cap $b$, independent per-reply survival $s\in(0,1]$, and independent inter-batch delivery delays with cumulative distribution $F_k=\Pr(\text{delay}\le k\Delta)$ at each batch boundary. A deterministic schedule $u$ is a recursive tree of chronologically increasing batch lists using at most $r$ rounds and $b$ total reads along every branch. If path $p$ completes under $u$ in $j(p,u)\le r$ batches with inter-batch slot gaps $k_1,\ldots,k_{j-1}$ between consecutive batch cuts and earliest remaining path coordinates, its timely completion probability is
+\[
+ D_{pu}=s^{j(p,u)}\prod_{\ell=1}^{j(p,u)-1}F_{k_\ell},
+\]
+and $D_{pu}=0$ if $p$ is uncovered. Let $W_{r,F,s}(T)=\min\{\mathbf{1}^\top w:Dw\ge\mathbf{1},\,w\ge0\}=\max\{\mathbf{1}^\top y:D^\top y\le\mathbf{1},\,y\ge0\}$.
+
+\noindent\textbf{Achievability.}
+Sample schedule $u$ with probability $w_u/W_{r,F,s}$. If all batches required for the incident's selected path $p$ survive and arrive before their deadlines, retain the complete reference transcript with conditional probability $1/(Dw)_p\le1$; otherwise output an erasure. Because reply losses and delivery delays are independent of the tape $x$ and of the schedule draw, every fixed tape $x$ yields its exact reference transcript with probability $1/W_{r,F,s}$ and an erasure otherwise. The log-growth and stopped-simulation arguments of Appendix~C.6 immediately establish $C_{\mathcal B_{r,F,s}}/C_{\{T\}}\ge1/W_{r,F,s}$ and $N_{\mathcal B_{r,F,s}}/N_{\{T\}}\le W_{r,F,s}$.
+
+\noindent\textbf{Converse with incomplete transcripts and arrival timestamps.}
+Let $y$ be an optimal dual packing with $\mathbf{1}^\top y=W_{r,F,s}$, and construct $P$, $R$, and $Q_\epsilon=(1-\epsilon)P+\epsilon R$ exactly as in Appendix~C.8 using failed-path probabilities $y_p/W_{r,F,s}$. Fix any deterministic multi-batch monitor $M$ that observes both the returned bits $l$ and the exact arrival or expiration/loss event vector $\tau$ (including observed network timestamps). Because losses and delivery delays are independent of the binary tape $x$, for any realized transcript $(l,\tau)$ the joint probability factors as $P_M(l,\tau)=P(E_{l,\tau})\,\mu(\tau\mid l)$ and $R_M(l,\tau)=R(E_{l,\tau})\,\mu(\tau\mid l)$, where $E_{l,\tau}$ is the cylinder set of tapes compatible with the observed bits $l$ and $\mu(\tau\mid l)$ is the delay-and-loss likelihood along the issued query sequence (which depends only on the issued lists determined by $l$, never on unobserved bits of $x$). Consequently, $(l,\tau)$ is impossible under $P$ (i.e., $P_M(l,\tau)=0$ while $R_M(l,\tau)>0$) if and only if $E_{l,\tau}$ contains no successful tape---which, as shown in Appendix~C.3, holds precisely when all $q$ nodes on the selected failed path $p$ have been observed before any loss or expiration.
+
+Consider the lossless, zero-delay execution of $M$ on the constructed failure tapes and prune $M$ to the subset of paths fully observed before termination. As in Appendix~C.8 and C.10, dropping extraneous reads and empty rounds cannot delay any batch boundary or shrink any inter-batch slot gap $k_\ell$, and applies consistently within every reachable subtree because all constructed failure tapes in a subtree induce identical earlier replies. Thus the pruned schedule $u$ is a valid column of $D$ whose timely completion probability $D_{pu}$ dominates the probability that $M$ observes all $q$ bits of failed path $p$ before loss or expiration. Summing over all $2^{q-1}$ paths gives impossible-transcript mass under $R$ at most
+\[
+ s_M\le \sum_p \frac{y_p}{W_{r,F,s}} D_{pu}=\frac{D_{\cdot u}^\top y}{W_{r,F,s}}\le \frac{1}{W_{r,F,s}}.
+\]
+Although $\tau$ may be continuous, grouping transcripts by the finite set of bit-and-expiration outcomes (or noting that $\mu(\tau\mid l)$ cancels in $R_M(l,\tau)/P_M(l,\tau)=R(E_{l,\tau})/P(E_{l,\tau})$ whenever $P_M(l,\tau)>0$) reduces the divergence expansion to the finite cylinder partition:
+\[
+ D_{\rm KL}\big(P_M\Vert (Q_\epsilon)_M\big)=\epsilon s_M + O(\epsilon^2)\le \frac{\epsilon}{W_{r,F,s}}+O(\epsilon^2),
+\]
+uniformly over deterministic strategies $M$ for fixed $q,b,r$. Dividing by $-\log(1-\epsilon)$ and sending $\epsilon\to0$ establishes the sharp log-evidence converse, and the stopped-divergence argument of Appendix~C.6 transfers the matching bound $W_{r,F,s}$ to fixed-error expected incident counts.
+
+
+\section{Implementation and four-level replay}
+\subsection{Trace construction}
+The HTTP archive \citep{dualping2026} contains daily merged observations from two vantage points. Use Cloudflare records under schema 4.0 on 12--25 November 2026 for fitting and 26 November--10 December 2026 for evaluation. Select sites observed over HTTPS during fitting. Sort samples within UTC dates, split at gaps exceeding eight minutes, partition each run into disjoint windows of 16 and drop the remainder. Require every entry for the site. Exclude DNS measurements. An absent response in a recorded entry is a miss. A timely entry requires the HTTPS basis, status 200--399 and recorded HTTP latency at most 1,000 ms.
+
+Seattle \citep{zhu2017latency} has 688 time slices of 99 by 99 directed measurements. Fit on the first 21 consecutive 16-slice blocks and evaluate on the last 22. PlanetLab has 18 slices of 490 by 490 measurements. Take the first block of 16 and split by source node, with the first 245 for fitting. Omit diagonals and blocks with any nonpositive or nonfinite measurement. Mark values at or below 0.15 on Seattle and 150 on PlanetLab as timely, using recorded units. We inspected sample rows and file structure before choosing the cutoffs. These are modeling choices.
+
+The first sample must miss the target. Eligibility is evaluated by the offline archive constructor. A sparse monitor would require an externally supplied incident trigger and knowledge of the available sampling grid. The remaining 15 bits follow the preorder of the main article's Figure 1. Terminal times from top to bottom are 4, 5, 7, 8, 11, 12, 14 and 15. Within a chosen path set, use the shortest first prefix of its required coordinates for which all remaining subtrees fit. Stop on exiting the covered set. Count a submitted batch in full even if some later bits are irrelevant. Table~\ref{tab:pool} summarizes the resulting fit and evaluation pools.
+
+\begin{table}[tb]
+\caption{Eligible windows and readiness of the retry selected by the four-level rule. Clusters are days on HTTP and source nodes on both latency panels.}
+\label{tab:pool}
+\centering
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Source & Fit & Evaluation & Clusters & Ready (\%)\\
+\midrule
+HTTP & 2,802 & 2,046 & 15 & 20.87\\
+Seattle & 128,471 & 135,981 & 99 & 24.97\\
+PlanetLab & 54,377 & 51,405 & 245 & 1.41\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Estimation and checks}
+The two-batch compiler identifies 27 maximal path sets. Requiring a single initial read gives 36 maximal sets in that restricted class. We checked both libraries on every binary assignment, including off-path values, verifying chronological access, advertised path membership, outcomes and read limits. A plan draw is independent of all responses on the current tape. The root prediction is $(s+1/2)/(n+1)$ for $s$ successes among $n$ fitting tapes with that root value. We minimize the complete-path variance objective by sequential least squares programming subject to a probability simplex and path floors. These are numerical fits. The balanced cover uses the rational certificate in Appendix~\ref{app:frontier}.
+
+For the subsequent transcript score let $A_{x,(s,l)}$ indicate that tape $x$ yields leaf $l$ under plan $s$. Include only plans with positive weight and set $z_{sl}=a_s f_{sl}$. Starting from the unbiased path score $z_0$, write $z=z_0+Kv$ where the columns of $K$ span the null space of $A$. With $D$ diagonal and $D_{sl,sl}=\widehat P_s(l)/a_s$, the minimizer satisfies
+\[
+ (K^\top D K)v=-K^\top D z_0 .
+\]
+The fitted leaf counts add 32 pseudo-observations distributed uniformly over the entire tape cube, ensuring positive diagonal entries. The null basis uses eigenvalues of $A^\top A$ below $10^{-8}$. Direct evaluation of $Az-Y$ on all 32,768 tapes had maximum absolute error below $2\times10^{-15}$ across twelve fits. The original path estimator and the full leaf enumeration yielded the same pre-refit variance. As a concrete illustration on highlighted route $p_6$ (Figure~1 of the main article) when only slots~9 and~12 succeed, the HTTP fit assigns probabilities $0.3225$, $0.3954$, and $0.2821$ to Plans~A, B, and~C; Plan~B misses slot~12 yet uses its slot-9 reply to score $0.4268$, while Plans~A and~C return $1.4093$ and $1.3355$ (weighted mean $1.0000$; scores may leave $[0,1]$ and are not clipped). Table~\ref{tab:rmse_supp} gives the full 12-cell finite-archive RMSE breakdown summarized in Section~7.2 of the main article.
+
+\begin{table}[tb]
+\caption{RMSE in percentage points for the finite archive mean across HTTP, Seattle, and PlanetLab (Section~7.2 of the main article). The first three columns use the prespecified path score; the final three use exploratory transcript scores with identical probes. Lower is better within each column.}
+\label{tab:rmse_supp}
+\centering
+\renewcommand{\arraystretch}{1.02}\setlength{\tabcolsep}{4.2pt}\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+&\multicolumn{3}{c}{Path score}&\multicolumn{3}{c}{Transcript score}\\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Design&HTTP&Seattle&PlanetLab&HTTP&Seattle&PlanetLab\\
+\midrule
+Uniform prefix&0.8196&0.1108&0.0463&0.7508&0.0420&\textbf{0.0252}\\
+Fitted prefix&0.8011&0.0894&0.0447&0.7352&\textbf{0.0357}&0.0298\\
+Balanced cover&0.5795&0.0784&0.0327&0.5482&0.0552&0.0256\\
+Fitted cover&\textbf{0.5675}&\textbf{0.0716}&\textbf{0.0306}&\textbf{0.5304}&0.0420&0.0268\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[tb]
+\caption{Mean reads, rounds and complete path recovery. The four-round reference spends four reads and recovers every path.}
+\label{tab:costs}
+\centering
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Panel & Schedule & Reads & Rounds & Recovered (\%)\\
+\midrule
+HTTP&Uniform prefix&5.667&2.000&50.00\\
+&Fitted prefix&5.687&2.000&57.00\\
+&Balanced cover&5.277&1.922&66.67\\
+&Fitted cover&5.352&1.934&68.04\\
+Seattle&Uniform prefix&5.667&2.000&50.00\\
+&Fitted prefix&5.690&2.000&59.63\\
+&Balanced cover&5.608&1.988&66.67\\
+&Fitted cover&5.604&1.988&72.44\\
+PlanetLab&Uniform prefix&5.667&2.000&50.00\\
+&Fitted prefix&5.595&2.000&33.05\\
+&Balanced cover&5.656&1.998&66.67\\
+&Fitted cover&5.588&1.997&60.17\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Both scores use the same measurements (Table~\ref{tab:costs}). Resample clusters with replacement within each panel. Take the ratio of sums of paired squared-error contributions and then its square root. Normalization by total window count cancels. Use the 2.5th and 97.5th percentiles across 10,000 replicates. Against the balanced schedule, the fitted cover's RMSE reductions were 2.07\% [0.78, 3.28] on HTTP, 8.65\% [8.33, 9.02] on Seattle and 6.43\% [3.56, 9.32] on PlanetLab. Figure~\ref{fig:precision} shows the paired 95\% cluster intervals for the relative RMSE reduction obtained by replacing complete-path scores with transcript scores on identical reads.
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\linewidth]{figureS3.pdf}
+\caption{Relative reduction in RMSE when the estimator uses incomplete logs. Each point compares a schedule with itself. Bars are paired 95\% cluster intervals conditional on the fit.}
+\label{fig:precision}
+\end{figure}
+
+\subsection{Additional vantage and cadence checks}
+We reused the fitted Cloudflare scores without recalibration. The GitHub Actions vantage had 29 samples over the evaluation period. Concatenating observations without the gap rule yielded one complete block of 16 and 18 eligible site windows. The median gap was 9.39 hours (range 4.24--37.15). A second check used version 3 Cloudflare records from 14 October to 9 November 2026. Select the first 16 observations on each UTC day, requiring a complete site record and an initial miss. The same success rule used HTTP status and HTTP latency. This yielded 116 windows in 27 blocks with a median gap of one hour. The checks (Table~\ref{tab:extra}) share infrastructure. Absolute RMSE depends on pool size.
+
+\begin{table}[tb]
+\caption{HTTP checks. Each cell gives path score and transcript score RMSE in percentage points.}
+\label{tab:extra}
+\centering
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Design&GitHub Actions&Earlier Cloudflare\\
+\midrule
+Uniform prefix &6.501 / 4.725&2.828 / 2.029\\
+Fitted prefix &6.168 / 4.422&2.822 / 2.086\\
+Balanced cover &4.597 / 3.337&1.999 / 1.799\\
+Fitted cover &4.827 / 3.399&1.947 / 1.723\\
+\bottomrule
+\end{tabular}
+\end{table}
+\section{Monitoring repeated changes in availability}
+\label{sec:recurrent}\label{app:recurrent}
+We replay two separate sets of 960 generated workflow graphs with processed mobile network traces \citep{riiser2013commute,vanderhooft2016lte}. Following an initial below-target observation, each subsequent retry succeeds if the measured rate reaches a target and the diagnostic is positive at or above 80\% of that target. The monitor sees selected binary responses. An evaluator uses the complete histories to calculate exact expected gains over a finite pool of held-out windows. Network rates are recorded, while the rate requirements, graphs and output rewards are modeled. The unit of inference is a graph family conditional on the recorded pool. The split, dependence structure and numerical checks follow below.
+
+\subsection{Fixed horizon}
+On the first 960 contexts the optimized lottery improves verified value over the best fit-selected fixed pair by $0.048\pp$ (95\% family interval $[0.021,0.081]$). Only 119 contrasts require more than two distinct coordinates. On this prespecified subset the improvement is $0.385\pp$ $[0.193,0.583]$. The lottery also gains $0.152\pp$ over a mixture of fixed pairs in that subset. An unbiased range-preserving design attains almost the same deployment gain as the optimized lottery. Across the full suite the difference between these two designs is $0.0004\pp$ $[-0.0033,0.0043]$. Optimizing the fitted lower bound need not maximize the value ultimately deployed.
+
+
+\begin{table}[tb]
+\caption{Gain over productive cooldown in percentage points. The first replay uses a fixed horizon. The second allows stopping after any incident except in the fixed-horizon row. The last column is the mean total number of binary reads on the 114 sign-changing contrasts with more than two essential bits. The final row repeats the first replay for comparison.}
+\label{tab:monitor}
+\centering\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{First replay} & \multicolumn{3}{c}{Second replay}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-6}
+Monitor & All & 119 & All & 114 & Reads\\
+\midrule
+One fixed pair & 0.644 & 0.483 & 0.534 & 0.222 & 24.4\\
+One adaptive tree & 0.654 & 0.563 & 0.564 & 0.469 & 20.6\\
+Mixture of fixed pairs & 0.673 & 0.716 & 0.599 & 0.768 & 332.9\\
+Mixture of adaptive trees & 0.692 & 0.867 & 0.600 & 0.779 & 331.5\\
+Full replay & 0.683 & 0.796 & 0.620 & 0.948 & 552.3\\
+Fixed-horizon tree mixture & 0.692 & 0.867 & 0.531 & 0.631 & 384.0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Sequential calibration}
+On the second suite we focus prospectively on 114 contexts requiring more than two coordinates and having both positive and negative possible gains. Table~\ref{tab:monitor} reports both suites. The adaptive mixture gains $0.011\pp$ $[0.004,0.018]$ over an optimized mixture of fixed pairs. Both primary comparisons, the full first suite and this second subset, fall short of the prespecified $0.10\pp$ practical threshold. The improvement over a single fixed pair is much larger, $0.557\pp$ $[0.287,0.884]$, but single designs often abstain without sampling. Much of the benefit comes from varying the coordinates across incidents. Allowing the second coordinate to depend on the first adds relatively little on these traces.
+
+In this subset, sequential calibration gains $0.148\pp$ $[0.051,0.271]$ over its fixed-horizon counterpart with 13.7\% fewer mean reads. It trails full sequential observation by $0.169\pp$ $[0.118,0.225]$. Full replay is a reference with a different read budget. Its fixed-horizon decision can be more conservative on a particular population because the switch threshold is nonlinear. Neither suite contains a fitted candidate with negative mean on its original evaluation pool. Zero harmful switches there provide little evidence about protection against losses.
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\linewidth]{figureS4.pdf}
+\caption{Sequential replay on 114 workflows. Panel a includes the cost of calibrations that never cross the threshold. Panel b pairs the original candidate mean with a counterfactual minimum preserving all retry outcomes and current-state diagnostic accuracy. Each workflow has its own adverse assignment.}
+\label{fig:monitor}
+\end{figure}
+
+\subsection{Hidden dependence}
+We therefore conducted a post hoc stress test. Hold every readiness history fixed. Within each stratum of readiness at the diagnostic tick, reassign the same number of positive signals to windows with the smallest difference between the positive- and negative-branch payoffs. An exchange of any inverted pair cannot increase the total. An independent assignment program verifies the minimum. The permutation preserves the diagnostic confusion matrix and every readiness trajectory. It changes which later outcomes the signal predicts. A monitor reading a single binary coordinate per incident cannot distinguish the two populations even with unlimited data.
+
+The mean gain changes from positive to negative in 64 of 114 workflows (Figure~\ref{fig:monitor}). In those 64, unconditional adoption would lose $0.247\pp$ on average under the adverse assignments. Sequential calibration switched in 2 of 32,768 adverse repetitions. It also switched in only 264 of 8,192 original repetitions on the same graphs, realizing $0.016\pp$ of a possible $0.542\pp$. The protection comes with low power in precisely the cases where temporal dependence matters most.
+
+\subsection{What limited feedback cost on the recorded traces}
+For $q=b=2$ and $h=0$, Theorem~1 of the main article gives a lower bound of $1/2$ on the best fixed-pair mixture rate divided by the adaptive rate. Across the 114 primary contexts, feasible factors and null witnesses enclose the minimum fitted ratio between 0.56528 and 0.56529 and the median between 0.95732 and 0.95734 (Figure~\ref{fig:frontier}). These are ratios of unshrunk fitted log growth. The concentration near one helps explain the small observed advantage over random pairs.
+
+The number of incidents and the number of bits can lead to different choices. In a post hoc replay we held the total cap at 384 binary reads. This permits 192 two-read incidents or 128 and 96 fully observed incidents for three and four essential bits, respectively. Over 512 paired repetitions per workflow, the adaptive, fixed-pair mixture and full designs yielded $0.768$, $0.763$ and $0.769\pp$ over cooldown. Choosing the highest fitted log growth per bit before evaluation yielded $0.777\pp$. Under the adverse permutations the same selection yielded $0.538\pp$ against $0.545\pp$ for the adaptive design. The trade-off is detailed below. This comparison assumes no separate incident charge.
+
+
+The processed Belgium LTE and Norway HSDPA collections in the first replay contain 40 and two series. The rate cutoffs are 20,000 and 1,000 kbps. We inspected archive structure and global quantiles before setting thresholds. Sorted even-indexed files starting at zero supply the fit, odd-indexed files supply the evaluation pool. We take all 15-sample windows starting below the cutoff. There are 2,832 and 902 fitting windows and 2,222 and 760 evaluation windows. A transition back below threshold follows an available sample in 1,343 and 352 evaluation windows. Independent sampling with replacement defines the finite-population estimand despite overlapping source windows. It does not turn adjacent windows into independent physical outages.
+
+For the sequential replay, we remove two overlapping recordings by filename and use 84 other processed Norwegian logs. We require 15 consecutive integer timestamps in source order, apply a cutoff of 1 in the processed units and retain the same file split rule. Of 5,080 evaluation windows, 2,860 contain a relapse. There are 5,309 fit windows. File-level splits separate fitting from evaluation within each experiment. Two evaluation logs contribute no eligible windows. The second collection shares the Norwegian measurement project with the first.
+
+Each fit uses marginal and conditional empirical availability. Each seven-task graph has a time budget between 8 and 14, a spending cap of 1, 3 or 6 and a single retry. The candidate may diagnose once. The comparator can perform productive work before deciding at tick 5. We enumerate all binary assignments to the coordinates queried on either branch and remove coordinates that never affect the paired gain. We checked 2,985 assignments in the first suite and 3,042 in the second. Across the two suites, 586 and 616 graphs have constant contrasts. The implementation enumerates at most $3^2+2^2+1^2=14$ two-read trees on four essential coordinates. Once a root coordinate is fixed, the two child coordinates may independently be any later coordinate. It has exponential dependence on the number of relevant bits.
+
+For each workflow we sample up to 192 windows with replacement, repeat 32 times at fixed horizon and 128 times for sequential testing, and use common tapes and random numbers across methods. We average outcomes across repeated calibrations within each workflow, then resample ten topology families with replacement 10,000 times. The reported 95\% intervals are paired percentile intervals conditional on the networks and fits. The log criterion adds a total pseudocount of 0.5 uniformly over the cube. The fixed-horizon criterion uses the original empirical frequencies. All sequential rules use a threshold of 20. On the second suite nonnegative contrasts with some upside are accepted without reads and nonpositive ones retain the incumbent. Single designs with no fitted evidence growth abstain. The full comparator reads all essential bits and bets on the exact payoff. The largest numerical gap between the unshrunk log objective and the null upper bound was below $4\times10^{-8}$ nats per incident. Simulating 512 runs per primary context at the fitted null witnesses produced 538 crossings in 58,368 runs. This is a finite-cap check under selected nulls.
+
+In a post hoc sensor analysis the event $b$ is a negative diagnostic at an available tick. Its probability is zero by construction when the two thresholds use the same rate sample. On a new stream of paired draws from the same 114 contexts, allowing unrestricted errors, imposing $\mathbb E b\le0.01$ and imposing zero errors yielded gains of 0.763, 0.780 and 0.824 points with 333, 324 and 298 mean reads, respectively. The optimized nonadaptive mixtures under the same assumptions yielded 0.753, 0.769 and 0.810 points. These restrictions require a known sensor relation. A change in measurement latency or calibration could invalidate them.
+
+For the equal-bit sensitivity, each method receives the same initial windows in a repetition. A full design uses all essential coordinates, so its window sequence ends sooner. We score no partial final window. We divide the fitted log-growth objective of each method by the number of reads per incident and select the largest. There were 96 full designs, 15 adaptive trees and three pair mixtures selected. All three pair selections were numerical near-ties with adaptive trees, which include fixed pairs among their choices. The paired difference from always using full reads was $0.0084\pp$ $[0.0004,0.0172]$ on the original alignment. The difference from always using adaptive trees was $-0.0065\pp$ $[-0.0174,0.0002]$ under the adverse permutations. In the latter experiment the selected rule made 16 harmful switches versus one for adaptive trees across 32,768 repetitions on the 64 reversed graphs. Both analyses reuse the original contexts. The rate-ratio bounds divide the fixed-pair feasible objective by the adaptive null upper bound and conversely divide the fixed-pair upper bound by the adaptive feasible objective. They quantify numerical uncertainty conditional on the fit.
+
+
+\section{Concurrent monitor implementation and failure experiments}
+\subsection{Workload and measurement}
+The Linux host exposed five logical CPUs with a quota of four CPU equivalents (AMD EPYC 9V74, kernel 6.18.64, Python 3.12.14, psutil 7.2.2). Each worker and its coordinator run as separate processes. Every worker holds a complete copy of the shuffled pool of 189,432 evaluation tapes. A logical address indexes a seeded offset into this pool. A block seed and visit count advance the offset modulo pool length. Addresses can coincide in content and represent neither independent hosts nor fresh empirical observations. A hash of the ordered incident sequence checks matching between arms. Each stream keeps one TCP connection to its worker and has at most one request outstanding. This is a closed workload. Streams use disjoint ticket numbers, interleaved round robin across workers.
+
+Requests contain a 16-byte header and one byte per coordinate. Replies contain five header bytes and one byte per returned bit. A zero-length coordinate list asks the worker to traverse the tree and return a single outcome. Application bytes exclude connection establishment and transport headers. Before each timed block each stream runs eight warm-up attempts. After a barrier we measure from the first coordinator start to the last finish. Validation, serialization of logs and process creation are outside the timer. We reconstruct the correct route for each incident, check every returned outcome and reconcile injected failures with client failures and request counts with worker counts. Separately, exhaustive replay of all 32,768 binary tapes checked 425,984 schedule executions for the four exact list designs, all three balanced plans, the four sibling pairs and the two mixture components. Every tape was recovered by two balanced plans, one pair and one mixture component. A preliminary implementation tried a third request after a missed second batch. We corrected the termination condition and restarted the full design, excluding the partial run.
+
+The main matrix includes 324 measured blocks (1,007,616 attempts). Each primary arm has 12 blocks of 4,096 attempts at each delay. The gain is the median across matched blocks of 100 times the ratio of complete rates minus 100. We resampled 12 matched blocks with replacement 10,000 times and took the 2.5th and 97.5th percentiles. This measures run variability on this host. It does not quantify uncertainty over deployments. The zero-delay medians were 22,173 and 29,964 complete outcomes/s for four and three calls (paired gain 40.90\%, interval 34.47--48.92\%). The service uses an asynchronous sleep for the added delay. Actual wake-up time can exceed the requested delay.
+
+\begin{table}[tb]
+\caption{Medians of primary block metrics at 1 ms added delay. Latency percentiles in ms include erasures. CPU is aggregate process time in microseconds per attempt.}
+\centering
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Design & p50 & p95 & p99 & CPU & Calls/attempt\\
+\midrule
+Four singles&5.26&5.72&6.02&284.39&4\\
+Three calls&3.96&4.36&4.71&217.16&3\\
+Uniform prefix&2.66&2.97&3.19&148.08&2\\
+Balanced cover&2.66&2.95&3.25&151.89&1.99\\
+Two exact&2.64&2.94&3.19&143.95&2\\
+Snapshot&1.33&1.52&1.71&78.50&1\\
+Worker-local&1.30&1.48&1.70&69.42&1\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For each process we took the larger resident set size sampled before and after the block. The sum had a median of 160.89 MiB for every primary arm. Shared pages may be counted repeatedly and short peaks missed.
+
+\subsection{Concurrency and reply failures}
+Secondary cells used four blocks of 2,048 attempts per arm, changing one condition at a time from four workers, 16 streams, 4,096 addresses and 1 ms added delay. With 1, 2 and 4 workers, the three-call arm completed 3,463, 3,822 and 3,886 outcomes/s. The increase from one to four workers was only 12.2\%. With 4 and 64 streams at four workers the corresponding rates were 1,085 and 11,278. Address spaces of 64, 1,024 and 16,384 gave 3,877, 3,956 and 3,961 outcomes/s. Only 2,048 distinct addresses could be visited per block in this sweep. A subsequent three-block check with 64 streams visited all 16,384 slots once per block. Four singles, three calls and the balanced cover completed 10,584, 14,013 and 13,780 outcomes/s.
+
+Independent loss closes the connection before replying. The timeout treatment instead withholds a selected reply for 40 ms against a 20 ms deadline. The burst treatment affects worker zero during positions 4--7 of every 16 stream steps (zero based). The next incident reconnects on demand, with elapsed time charged to that incident. The failed incident is abandoned. The burst is outside the independent model.
+
+\begin{table}[tb]
+\caption{Completion percentage and median complete outcomes/s under failures. Each entry uses 8,192 attempts.}
+\centering
+\begin{tabular}{@{}lrr rr rr@{}}
+\toprule
+&\multicolumn{2}{c}{Four singles}&\multicolumn{2}{c}{Three calls}&\multicolumn{2}{c}{Balanced}\\
+Condition & \% & /s & \% & /s & \% & /s\\
+\midrule
+Close 5\% &81.30&2,584&85.28&3,457&60.84&3,727\\
+Close 20\% &40.65&1,427&50.87&2,204&42.50&2,511\\
+Close 40\% &12.04&520&20.65&1,003&23.46&1,427\\
+Timeout 5\% &81.30&1,382&85.28&1,769&60.84&1,721\\
+Burst &93.75&2,776&93.75&3,660&63.07&3,701\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The three-call p95 rose from 4.45 ms under 5\% closure to 22.62 ms under 5\% timeouts. After bursts, each design had 112 immediate follow-up attempts without transport failure. Both exact schedules completed all 112 and the balanced cover completed 68. This statistic conditions on an unaffected next attempt and does not measure time to recovery.
+
+The secondary extension added 63 blocks and 368,640 attempts including the full address sweep. In the loss comparison each design used six blocks of 4,096 attempts per survival value, with a new seed sequence and the same delay. At $s=0.2,0.4,0.6$ completion percentages for the uniform sibling pair were 5.03, 10.17 and 15.22. For the mixture they were 3.39, 11.43 and 22.70. For the balanced design they were 2.67, 10.63 and 24.43. All three designs have path-independent completion probabilities in the model. The workload checks implementation of those probabilities. It does not test whether a real network loses replies independently or reveal the switch points empirically.
+
+\subsection{Horizontal multi-process TCP scaling up to eight workers}
+To test horizontal worker scaling without fixed-concurrency bottlenecks and to verify live $O(q)$ deep-tree scheduling over real TCP sockets, \texttt{worker\_\allowbreak scaling\_\allowbreak tcp.py} spawns $W\in\{1,2,4,8\}$ independent OS worker processes serving 4 persistent \texttt{TCP\_NODELAY} client streams per worker ($4,8,16,32$ concurrent streams; 1.0 ms worker reply delay via high-resolution OS timer; binary framing with 6-byte request header and 4-byte reply header; saved to \texttt{worker\_\allowbreak scaling\_\allowbreak results.json}). Every completed incident bit is verified against the ground-truth tape ($76{,}800$ total attempts across $q=4$ and $q=16$, zero mismatches). For $q=16$ ($b=20,\;\delta=4$, $32{,}768$ routes), the coordinator executes the base-seeded $O(q)$ Shifted-Spine sampler live on each incident and dispatches Batch~1 and conditional Batch~2 over TCP; because the worst-case route completion rate at depth~16 is $14.252/32{,}768\approx0.0435\%$, Table~\ref{tab:scaling} reports both attempt throughput (incident intake rate) and completed outcomes/s alongside p50/p95 latencies and mean reads.
+
+\begin{table}[tb]
+\centering
+\caption{Horizontal multi-process TCP scaling across $W\in\{1,2,4,8\}$ independent OS workers (4 persistent streams/worker, 1.0 ms reply delay; $100\%$ verified exactness across $76{,}800$ attempts). At $q=16$, \emph{Shifted-Spine} executes the live $O(q)$ base-seeded sampler on every incident (mean $13.00$ reads; $10$ verified full depth-16 completions observed across $19{,}200$ attempts, matching $14.252/32{,}768$).}
+\label{tab:scaling}
+\renewcommand{\arraystretch}{1.00}\setlength{\tabcolsep}{3.0pt}\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Workload / schedule & $W$ & Str. & Att./s & Comp./s & p50 (ms) & p95 (ms) & Reads\\
+\midrule
+$q=4$ Interactive ($r=4$) & 1 & 4 & 504.3 & 504.3 & 7.92 & 9.12 & 4.00\\
+$q=4$ Interactive ($r=4$) & 2 & 8 & 970.3 & 970.3 & 8.24 & 9.42 & 4.00\\
+$q=4$ Interactive ($r=4$) & 4 & 16 & 1,801.2 & 1,801.2 & 8.94 & 9.86 & 4.00\\
+$q=4$ Interactive ($r=4$) & 8 & 32 & 3,399.0 & 3,399.0 & 9.37 & 10.53 & 4.00\\
+$q=4$ Three ($1+1+3$, $r=3$) & 1 & 4 & 659.3 & 659.3 & 6.09 & 7.03 & 5.00\\
+$q=4$ Three ($1+1+3$, $r=3$) & 8 & 32 & 4,487.4 & 4,487.4 & 7.12 & 7.99 & 5.00\\
+$q=4$ Balanced ($r=2$, $b\le6$) & 1 & 4 & 1,029.2 & 673.0 & 4.17 & 4.74 & 4.85\\
+$q=4$ Balanced ($r=2$, $b\le6$) & 2 & 8 & 2,001.3 & 1,330.5 & 4.27 & 4.90 & 4.86\\
+$q=4$ Balanced ($r=2$, $b\le6$) & 4 & 16 & 3,884.1 & 2,589.1 & 4.49 & 5.05 & 4.85\\
+$q=4$ Balanced ($r=2$, $b\le6$) & 8 & 32 & 7,371.8 & 4,929.2 & 4.59 & 5.40 & 4.85\\
+$q=4$ Worker-local ($r=1$) & 8 & 32 & 13,397.5 & 13,397.5 & 2.36 & 2.89 & 4.00\\
+\midrule
+$q=16$ Interactive ($r=16$) & 1 & 4 & 124.4 & 124.4 & 32.16 & 34.59 & 16.00\\
+$q=16$ Interactive ($r=16$) & 2 & 8 & 238.7 & 238.7 & 33.52 & 35.86 & 16.00\\
+$q=16$ Interactive ($r=16$) & 4 & 16 & 456.8 & 456.8 & 34.85 & 37.35 & 16.00\\
+$q=16$ Interactive ($r=16$) & 8 & 32 & 847.8 & 847.8 & 37.42 & 39.97 & 16.00\\
+$q=16$ $O(q)$ Spine ($r=2$) & 1 & 4 & 1,550.8 & 0.0 & 2.27 & 4.63 & 13.11\\
+$q=16$ $O(q)$ Spine ($r=2$) & 2 & 8 & 3,018.1 & 0.0 & 2.30 & 4.62 & 13.01\\
+$q=16$ $O(q)$ Spine ($r=2$) & 4 & 16 & 5,722.0 & 3.4 & 2.45 & 4.96 & 13.01\\
+$q=16$ $O(q)$ Spine ($r=2$) & 8 & 32 & 11,024.7 & 7.5 & 2.51 & 5.07 & 13.00\\
+$q=16$ Worker-local ($r=1$) & 8 & 32 & 13,711.4 & 13,711.4 & 2.33 & 2.90 & 16.00\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Correlated Gilbert--Elliott burst loss and live TCP drop validation}
+To test robustness beyond i.i.d.\ Bernoulli erasures, \texttt{burst\_\allowbreak loss\_\allowbreak study.py} (output saved to \texttt{burst\_\allowbreak loss\_\allowbreak results.json}) models reply loss with a stationary two-state Gilbert--Elliott (GE) Markov channel having Good state $G$ (survival $1$), Bad burst state $B$ (survival $0$), marginal survival $s$, and lag-1 autocorrelation $\rho\in[0,1)$, with transition probabilities $p_{BG}=(1-\rho)s$ (mean burst length $L_B=1/p_{BG}$) and $p_{GB}=(1-\rho)(1-s)$. Given batch~$\ell$ survived ($G$), batch~$\ell+1$ survives with conditional probability $s_{\mathrm{cond}}=1-p_{GB}=s+\rho(1-s)\ge s$.
+
+\noindent\textbf{Fresh-incident Markov invariance and persistent-link renewal.}
+When each incident observes an independent realization of the GE chain, a $j$-batch route completes with probability $s\,s_{\mathrm{cond}}^{j-1}=(s/s_{\mathrm{cond}})\,s_{\mathrm{cond}}^j$, so solving Theorem~4 with effective per-round survival $s_{\mathrm{eff}}=s_{\mathrm{cond}}$ yields the exact Markov optimum (scaling retention by $s/s_{\mathrm{cond}}$). On the depth-4 preorder tree ($b=6, r=2$), Corollary~3(i)'s switch points shift to $s_1^*(\rho)=\max(0,(1/3-\rho)/(1-\rho))$ and $s_2^*(\rho)=\max(0,(1/2-\rho)/(1-\rho))$; for any $\rho\ge1/2$, the balanced cover strictly dominates across all $s\in(0,1]$ (reaching $11.67\%$ vs.\ $6.25\%$ at $s=0.25,\rho=0.6$ and $23.47\%$ vs.\ $11.43\%$ at $s=0.40,\rho=0.8$). When consecutive incidents instead share a single persistent TCP link whose GE state advances once per batch RPC, issuing a second batch with conditional probability $q_2$ upon batch-1 survival consumes an extra Good-state step ($q_2=2/3$ on the worst route in the stopping simulation; $q_2=5/6$ averaged across Plans A, B, C in balanced-route TCP). Solving the two-state incident equilibrium gives the exact renewal batch-1 survival probability
+\[
+ g_1=\frac{p_{BG}}{1-\rho(1-q_2 p_{GB})},\qquad
+ \pi_{\mathrm{bal}}^{\mathrm{ren}}=\frac{2}{3}\,g_1\,s_{\mathrm{cond}},
+\]
+predicting $8.48\%$, $15.59\%$, and $28.00\%$ for balanced covers over persistent TCP at $s=0.25,0.40,0.60$ ($\rho=0.6$), matching live 8-worker OS TCP measurements ($9.05\%, 15.36\%, 27.56\%$) across $143{,}360$ attempts with $100\%$ verified bit exactness. Table~\ref{tab:burst} reports all depth-6 combined burst-plus-deadline covers, 50,000-stream persistent Markov stopping tests, and live 8-worker TCP socket burst-drop runs.
+
+\begin{table}[tb]
+\centering
+\caption{Correlated Gilbert--Elliott burst-loss evaluation (\texttt{burst\_loss\_study.py}). Top: exact depth-6 retention (\%) under simultaneous GE($s,\rho$) burst loss and delivery deadline $F_k=\min(k/4,1)$ ($b=8$). Middle: 50,000-stream cross-incident persistent Markov stopping at $q=4$ (seed 94017, error limit $3.125\%$, $H=300$ power). Bottom: live 8-worker OS TCP burst-drop sockets (10,240 attempts/row, 1 ms reply delay, $100\%$ exactness; $^*$: worst-route theory, whereas live mean averages six boosted two-batch routes with two single-batch routes).}
+\label{tab:burst}
+\renewcommand{\arraystretch}{1.00}\setlength{\tabcolsep}{3.0pt}\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\multicolumn{6}{@{}l}{\emph{Depth 6 combined GE burst + deadline $F_k=\min(k/4,1)$ ($b=8$, retention \%)}}\\
+Channel $(s,\rho)$ & $r\!=\!1$ & LL $r\!=\!2$ & i.i.d.\ $r\!=\!2$ & GE $r\!=\!2$ & GE $r\!=\!3$\\
+\midrule
+$(0.40, 0.0)$ (i.i.d.) & 2.50 & 0.82 & 2.62 & 2.62 & 2.62\\
+$(0.40, 0.6)$ ($L_B\!=\!6.25$) & 2.50 & 1.56 & 2.62 & 4.72 & \textbf{5.13}\\
+$(0.40, 0.8)$ ($L_B\!=\!12.5$) & 2.50 & 1.81 & 2.62 & 5.46 & \textbf{6.43}\\
+$(0.25, 0.6)$ ($L_B\!=\!10.0$) & 1.56 & 0.90 & 1.56 & 2.72 & \textbf{2.92}\\
+\midrule
+\multicolumn{6}{@{}l}{\emph{50,000-stream persistent cross-incident Markov stopping ($q=4, b=6$)}}\\
+$(s,\rho)$ / design & $\pi_{\mathrm{fresh}}$ (\%) & Null (\%) & Pow@300 & Mean & $15/\pi_{\mathrm{ren}}$\\
+\midrule
+$(0.25,0.0)$ Uniform pair (i.i.d.\ opt) & 6.25 & 3.140 & 74.58 & 238.61 & 240.00\\
+$(0.25,0.0)$ Balanced cover & 4.17 & 3.014 & 53.69 & 358.81 & 360.00\\
+$(0.25,0.6)$ Uniform pair (i.i.d.) & 6.25 & 3.276 & 72.77 & 245.09 & 240.00\\
+$(0.25,0.6)$ Balanced (GE opt) & 11.67 & 2.948 & \textbf{86.44} & \textbf{172.10} & 167.14\\
+$(0.40,0.6)$ i.i.d.\ Mixture (worst) & 11.43 & 3.142 & 93.04 & 133.18 & 131.25\\
+$(0.40,0.6)$ Balanced (GE opt) & 20.27 & 3.212 & \textbf{97.73} & \textbf{94.53} & 91.78\\
+$(0.40,0.8)$ i.i.d.\ Mixture (worst) & 11.43 & 3.120 & 92.29 & 137.15 & 131.25\\
+$(0.40,0.8)$ Balanced (GE opt) & 23.47 & 3.092 & \textbf{97.94} & \textbf{90.10} & 84.37\\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Live 8-worker OS TCP burst-drop sockets (10,240 attempts/row, $100\%$ exact)}}\\
+$(s,\rho)$ / arm & Mean (\%) & Min (\%) & Comp./s & Drops & Theory (\%)\\
+\midrule
+$(0.25,0.0)$ Uniform pair & 6.30 & 5.00 & 270.4 & 7,697 & 6.25\\
+$(0.25,0.0)$ Balanced cover & 4.15 & 3.52 & 147.3 & 9,253 & 4.17\\
+$(0.25,0.6)$ Uniform pair & 6.54 & 6.02 & 264.8 & 7,591 & 6.25\\
+$(0.25,0.6)$ i.i.d.\ Mixture & 9.53 & 3.59 & 79.5 & 8,733 & 5.00$^*$\\
+$(0.25,0.6)$ Balanced (GE opt) & \textbf{9.05} & \textbf{8.36} & \textbf{337.9} & 8,768 & 8.48\\
+$(0.40,0.6)$ Uniform pair & 10.49 & 9.53 & 478.5 & 6,253 & 10.00\\
+$(0.40,0.6)$ i.i.d.\ Mixture & 15.12 & 8.36 & 584.4 & 7,615 & 11.43$^*$\\
+$(0.40,0.6)$ Balanced (GE opt) & \textbf{15.36} & \textbf{14.22} & \textbf{605.9} & 7,733 & 15.59\\
+$(0.60,0.6)$ Balanced (GE opt) & \textbf{27.56} & \textbf{26.02} & \textbf{1,000.5} & 5,869 & 28.00\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Timely path recovery on a virtual cluster}
+\subsection{A finite certificate for Corollary 3 (timely recovery)}
+Fix a pruned list and its contingent second lists. A first completion incurs no feedback risk. For a second completion the earliest unobserved ancestor in its subtree is the first required coordinate of the next list. All paths in that subtree have the same slack. The coefficients in Corollary~3 follow from Theorem~4 ($r=2$, $s=1$). Normalization of the cover and rescaling of any lottery with positive minimum give the optimization identity, and Theorem~4 (Appendix~\ref{app:unified}) establishes the matching statistical converse even for tests using censored transcripts and arrival timestamps.
+
+For the proposed lottery the first two paths each have recovery $1-2z+2uz=z$. Paths 3 and 4 each have $2zF_4\ge z$, and the four remaining paths each have $zF_7=z$. For the converse, put mass $z$ on path 1 and $d=(1-z)/4=z(1-u)/2$ on each of the last four paths. A schedule covering both path 1 and some late path has only one slot for path 1 and covers at most two late paths. Thus its weighted value is at most $zu+2d=z$. A schedule covering path 1 alone among these five paths has value at most $z$.
+
+For the remaining case, write zero for absence, $\infty$ for completion in the first batch and a positive integer for a gap in slots. The sorted gap vectors on the last four paths are dominated componentwise by
+\[
+ (0,0,\infty,\infty),\ (0,1,2,\infty),\
+ (1,1,4,4),\ (1,2,3,3).
+\]
+The respective upper bounds divided by $d$ are $2$, $1+u+F_2$, $2u+2F_4$ and $u+F_2+2F_3$. Multiplication by $(1-u)/2$ gives at most one in each case using the stated conditions. The average under this distribution bounds the minimum from above.
+
+Both combinatorial claims can be checked with a short finite enumeration. List all 255 nonempty path sets, form each sorted union and use the 378 feasible prefixes of Appendix C. For each path store its first remaining slot minus the final prefix slot or the appropriate sentinel above. A second implementation iterates all $\sum_{i=1}^{6}\binom{15}{i}=9,948$ possible nonempty first lists. Reject a path if any omitted ancestor has expired. Group unfinished paths by earliest omitted coordinate. Enumerate all subsets in each group whose remaining union fits the second budget, taking the Cartesian product of the groups. On this enumeration all 443 distinct vectors, including the empty vector, are dominated by pruned vectors. The same maximal late vectors and restrictions on path 1 follow. These claims are specific to the four-level tree. For general trees and $r\ge2$ batches under deadlines, \texttt{multi\_\allowbreak batch\_\allowbreak cover.py} implements the bounded-horizon cut-sweep column-generation compiler of Appendix~C.11.
+
+\noindent\textbf{Sensitivity to an estimated distribution.}
+If the cumulative probabilities on the relevant gaps change by at most $\eta$, each column entry changes by at most $\eta$. A convex mixture and then a minimum preserve this bound. The optimum changes by at most $\eta$ and a transferred optimizer loses at most $2\eta$ relative to a new oracle. This deterministic sensitivity bound does not require independent observations within a trace. It can be loose. At 20 ms, using the Seattle fit on the two evaluation distributions lost 0.23 and 0.33 percentage points respectively against the corresponding oracle.
+
+\subsection{Construction and uncertainty}
+Use the two matrix collections of Appendix D \citep{zhu2017latency}. Here the delay samples are all positive finite off-diagonal entries, without selecting outage windows. For Seattle the first 336 slices supply 3,240,710 calibration values, and the next 352 supply 3,396,121 evaluation values. For PlanetLab use the first nine slices for scaling only and the last nine for evaluation (2,156,490 values in each part). These time splits serve the delay experiment and differ from the source split used for the PlanetLab readiness analysis. We reuse the archives. No new field traces were collected.
+
+Scale each panel by its calibration median (0.22 and 135.52 in the recorded units) to set the median to 30 ms. Round to microseconds and restrict delays to $[1,120000]$ microseconds. This preserves the central empirical shape while bounding runtime. The scale, cap and slot durations are experimental choices. In particular the cap forces $F_7=1$ at 20 ms. The sampled delay is charged once per exchange. In the analytic calculation only the interval between lists matters. In the guests the application holds each reply for that delay, so processing and virtual transport add time. This abstraction does not model packet-level congestion or causal coupling of monitor traffic and outages.
+
+For each path average its completion probability over the schedule draw and all evaluation delays, then take the minimum. The paired interval resamples all source rows with replacement 10,000 times, reweighting raw counts and recomputing both minima with fixed calibration. Seattle has 99 source clusters and PlanetLab 490. Shared destinations and time effects can induce dependence. These intervals are conditional descriptions of the archives. The decision rule fixed before evaluation required at least five percentage points of improvement over the balanced lottery on Seattle at 20 ms and a positive lower endpoint. The best one-batch minimum is $1/4$, since only two paths can be completed within six reads and the four sibling pairs attain it.
+
+\begin{table}[tb]
+\centering
+\caption{Minimum path completion in percent. Fixed uses the Seattle 20 ms fit everywhere. Recalibration uses Seattle calibration delays at each indicated spacing. The final column in each group is an oracle fitted on that evaluation panel.}
+\label{tab:spacing}
+\begin{tabular}{@{}r rrrr rrrr@{}}
+\toprule
+&\multicolumn{4}{c}{Seattle}&\multicolumn{4}{c}{PlanetLab}\\
+ms&Bal.&Fixed&Recal.&Oracle&Bal.&Fixed&Recal.&Oracle\\
+\midrule
+5&4.89&20.51&25.00&25.00&4.23&19.65&25.00&25.00\\
+10&12.07&29.74&34.65&34.78&11.81&29.41&34.52&36.42\\
+20&21.97&42.49&42.49&42.72&22.88&42.90&42.90&43.22\\
+40&38.86&42.90&52.85&53.22&44.63&42.90&53.49&56.44\\
+80&59.91&42.90&63.49&63.78&64.75&42.90&63.98&65.86\\
+160&66.67&42.90&66.67&66.67&66.67&42.90&66.67&66.67\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\linewidth]{figureS5.pdf}
+\caption{Gain over the balanced lottery on the least protected path across slot spacings. Solid lines hold the schedule calibrated for 20 ms fixed; dashed lines show exploratory recalibration on Seattle training delays at each spacing. Negative values favor the balanced lottery.}
+\label{fig:deadlines}
+\end{figure}
+
+\subsection{Guest protocol}
+QEMU 10.0.13 \citep{bellard2005qemu} ran five x86-64 Linux 6.12.117 cloud kernels with different boot identifiers, one emulated CPU and 256 MiB per guest. Four private point-to-point virtual Ethernet links connect the coordinator to the workers via virtio network adapters and host socket pairs. Each kernel has a separate TCP stack. Workers have no external network access. The coordinator uses 16 blocking client threads, with one outstanding request per stream and TCP\_NODELAY enabled. Each service thread reads an immutable tape from memory. All guests hold the workload for reproducibility. Only the service supplies observation bits. The client accesses precomputed plan assignments and validates against the stored outcome after the timed section.
+
+Each request has a ticket, a 15-bit coordinate mask, a round index and a timing flag (six bytes total). The eight-byte reply includes the ticket, answer bits, expiration flag and worker rank. Zero mask selects delegation. A worker starts its own monotonic clock on receipt of the first list, and releases the answer at the final requested slot plus the sampled delay. If the next request arrives after its earliest requested slot, it returns an expiration flag after the sampled delay. Delegation returns only the selected terminal after its slot and one delay. The tape values are preloaded, with timed visibility at the reply boundary. No cross-machine clock synchronization is needed. This C protocol differs from the Python framing and scheduling in Appendix F, so we compare arms within each implementation.
+
+Each stream warms each worker-count configuration with one four-call traversal. A coordinator barrier starts and ends each timed block. We check the sequence of tickets, input digests, returned values, worker rank, requested order and budgets. All designs in a block use identical tickets and per-round delay draws. Delays are drawn with replacement independently from the Seattle evaluation values. This removes temporal correlation. The fixed-work experiment uses the first six blocks at 1, 2 and 4 active workers and disables expiration and slot waiting. The live experiment uses four workers for 16 blocks of 128 tickets, shuffling the 2,046 evaluation windows of Appendix D plus repeats of the first two. Arm order is randomized within each block. We report median block rates and pooled recovery. The first experiment measures communication under imposed waits. The second additionally measures the cost of waiting for scheduled observations.
+
+\begin{table}[tb]
+\centering
+\caption{Timed guest replay with 2,048 attempts per schedule. Expired lists and uncovered routes are mutually exclusive observed outcomes. The final columns give median block rates and median within-block 95th percentile latency for attempts.}
+\setlength{\tabcolsep}{4pt}\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Schedule & Complete & Expired & Uncovered & Attempts/s & Complete/s & p95 (ms)\\
+\midrule
+Timed & 911&196&941&55.65&23.70&348.64\\
+Balanced &1,135&244&669&51.31&28.28&363.73\\
+Sibling pair &567&0&1,481&58.18&16.49&346.11\\
+Three calls &1,368&680&0&50.09&33.66&374.39\\
+Four singles &735&1,313&0&48.02&17.43&400.98\\
+Eight reads &1,705&343&0&48.43&40.46&383.80\\
+Delegated &2,048&0&0&50.04&50.04&380.31\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Without expiration, median complete rates at one, two and four workers respectively were 76.50, 75.32 and 75.35 for four singles, 94.13, 93.85 and 94.00 for three calls, and 227.34, 225.68 and 224.37 for delegation. Fixed concurrency and imposed waits limit the opportunity for parallel gains. All 6,912 outcomes agreed with the reference. No completed outcome disagreed in the timed comparisons either. Counting expired attempts as unsuccessful, the three-call improvement over four singles was 30.91 percentage points (paired 95\% block interval 29.39--32.32). The timed lottery's overall difference from the balanced lottery was $-10.94$ points ($-13.92$ to $-7.81$). These descriptive intervals use 10,000 matched block resamples and condition on the realized collection of tapes. They do not measure variability across physical clusters.
+
+\subsection{Controlled path balance}
+To distinguish a weak path guarantee from an average over a concentrated workload, we performed a secondary controlled intervention. For each of 16 blocks randomly assign each path to 16 tickets and overwrite just the three routing bits along that path. Keep terminal bits, delay draws and plan choices. The intended distribution is constructed, so the results cannot estimate how often paths occur in an actual service. The coordinator and workers restarted with new boot identifiers. We repeated the two lotteries in randomized order and resampled the 16 paired blocks 10,000 times, recomputing both minima in each draw.
+
+The timed lottery completed 1,038 of 2,048 attempts versus 938 for the balanced lottery. Both minima occurred on path 2 ($98/256$ versus $45/256$). The gain in the minimum was 20.70 points (14.06--24.61), compared with 4.88 (2.39--7.13) overall. With several paths tied in the population, bootstrap percentiles of minima describe repeatability and can lack nominal coverage.
+
+The guests share compute capacity. Isolated virtual links and imposed waits omit external traffic, bandwidth constraints and physical interconnects.
+
+\subsection{Frequency-aware allocation and sensitivity}
+We first removed the 120 ms cap at evaluation while keeping the primary schedules, scale and 20 ms spacing. The calibrated minimum was 41.44\% on Seattle and 42.83\% on PlanetLab, compared with 21.97\% and 22.88\% for the balanced lottery. In this sensitivity check the longest gaps no longer ensure delivery. We evaluated the actual column coefficients without relying on the sufficient conditions of Corollary~3.
+
+After the original comparison, let $\hat{\pi}$ denote path frequencies from the 2,802 HTTP training windows and $\hat{D}$ the Seattle calibration matrix. For a lottery $a$, solve
+\[
+\max_{a\ge0,\,\mathbf{1}^{\mathsf T}a=1}\hat{\pi}^{\mathsf T}\hat{D}a
+\quad\text{subject to}\quad
+\hat{D}a\ge 0.8\hat{z}\mathbf{1},
+\]
+where $\hat{z}$ maximizes the minimum under $\hat{D}$. We chose the fraction 0.8 after observing the disadvantage of the maximin policy on the skewed workload. Its resulting floor of 34.32\% applies on the calibration distribution. The estimated minimum using the Seattle evaluation delays was 33.85\%. This illustrates that a fitted constraint can be violated after transfer. Using the 2,046 HTTP evaluation routes without padding, the integrated Seattle means were 55.68\% for the balanced lottery, 46.22\% for maximin, 72.06\% for the constrained mean and 80.96\% for the unrestricted mean. The last policy always chooses B and never recovers paths 5 and 6.
+
+A third five-guest run kept the original tickets and delays and drew new schedules and arm orders. The constrained and balanced designs completed 1,440 and 1,091 of 2,048 attempts, with 293 and 270 expirations, respectively. The other 315 and 687 attempts missed their route. Median complete outcomes per second were 33.79 and 27.43. The minimum empirical fractions were 26.85\% and 15.72\%. The balanced arm differs from the first run because both the lottery draws and the guest execution changed. We compare arms only within runs. Across the three guest runs all 19,888 returned decisions agreed with the reference. We recorded 4,133 expirations and 5,419 uncovered routes in 29,440 timed attempts.
+
+\begin{table}[tb]
+\centering
+\caption{Post-period HTTP routes with fixed schedules, integrated over delay samples. Entries are mean completion percentages. The final row of each group gives minimum probabilities across all eight routes for each delay distribution, independent of the route mix.}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Delays & December & Balanced & Maximin & Constrained & No floor\\
+\midrule
+Seattle & 11 &57.96&45.75&75.98&83.27\\
+        & 12 &57.00&47.97&75.62&87.81\\
+        & Minimum &21.97&42.49&33.85&0.00\\
+\midrule
+PlanetLab & 11 &60.26&46.36&76.31&83.98\\
+          & 12 &59.55&49.06&76.22&89.07\\
+          & Minimum &22.88&42.90&34.32&0.00\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+We fixed the transfer comparison before computing the two daily route distributions. We applied the original November site list, the gap rule and non-overlapping windows of Appendix D to the Cloudflare source files \citep{dualpingforward}. The merged file for 11 December was absent, so we used the same source directory for both dates. The complete day supplied 225 eligible windows, and 12 December through 16:16 UTC supplied 160. Path 8 occurred 156 and 110 times respectively. The table integrates over earlier delay distributions. It does not measure observed network completions on these dates. The two days share infrastructure and the second is incomplete, so these values are descriptive.
+
+\subsection{Locked temporal comparison with a stronger baseline}
+To isolate the value of the schedule library, we fixed a further comparison before reading the next archive increment \citep{dualpingreplication}. Both policies maximize the same November-weighted objective subject to the same Seattle calibration floor of 34.32\%. Restrict the comparison policy to A, B, C and the four sibling-pair plans. Its fitted lottery puts mass 0.01321 on the first pair, 0.34316 on A and 0.64363 on B. The full policy keeps the first pair at 0.01321 and uses A and B with probabilities 0.04270 and 0.34316. Two additional plans each receive 0.30047. Both read only slot 1 first. On the early branch they request slots 2 through 5. On the late branch they request either $\{9,10,11,13,15\}$ or $\{9,10,12,13,15\}$. Both cover the frequent path 8. Splitting the two alternatives also preserves coverage of paths 5 and 6. The six-read and two-batch caps are unchanged.
+
+We restarted non-overlapping windows after 16:16:01.837 UTC on 12 December 2026 and included observations through 06:15:58.665 UTC on 13 December. The 126 eligible HTTP windows contained 86 occurrences of path 8. The first eligible source record at 16:21:05.412 UTC on 12 December follows the earlier cutoff. No observation is shared with the earlier replay. Each block uses 16 streams with eight incidents each. A stream draws one directed PlanetLab pair uniformly from 239,610 pairs having nine complete final slices. Incident $j$ uses delays $j$ and $j+1$ from that sequence. The same median scaling and cap apply. This construction retains ordering and intentionally shares a delay between successive incidents. It does not reconstruct original wall-clock traffic. Over the empirical distribution of first delays, both fitted designs have minimum completion 34.32\%. Integrated means are 75.77\% for the full library, 63.41\% for the restricted library and 60.35\% for the balanced lottery.
+
+The fourth run shuffled 126 windows repeatedly across 16 matched blocks. Arms shared tickets and delays and ran in random order. The 13.96-point gain exceeded the five-point criterion. Its 95\% interval (11.57--16.21) cleared zero in 10,000 paired block resamples. The interval conditions on those windows. Generalization to other sites remains open.
+
+\begin{table}[tb]
+\centering
+\caption{Forward guest replay. Each arm uses 2,048 attempts over 126 distinct eligible windows. Reads include coordinates requested in expired batches. Latency is the median of within-block p95 values.}
+\setlength{\tabcolsep}{4pt}\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Library & Reads & Complete & Expired & Uncovered & Complete/s & p95 (ms)\\
+\midrule
+Balanced &5.310&1,222&131&695&29.53&347.26\\
+Restricted &5.782&1,281&134&633&30.72&348.54\\
+Full &5.781&1,567&210&271&37.30&355.22\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All 23,958 returned bits matched the reference across 35,584 attempts, with 4,608 expirations and 7,018 uncovered routes. These totals audit execution across different workloads.
+\subsection{Sensitivity to route frequencies}
+Figure~\ref{fig:routes} decomposes the 286 additional completions. On $p_8$ the full library returned 1,327 answers against 897 for the restriction. The other seven paths together lost 144 answers. For example, on $p_3$ the full library completed 36 of 96 attempts versus 92 for the restriction. The floor applies to the calibrated probabilities. It need not hold for realized fractions in a small sample.
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\linewidth]{figureS6.pdf}
+\caption{Forward replay by route. Trials count matched attempts per library, with repeated windows. The last column gives the full library's completion fraction minus the restricted library's in percentage points. The highlighted route accounts for 86 of 126 distinct windows.}
+\label{fig:routes}
+\end{figure}
+
+As a post hoc sensitivity analysis, hold each library's empirical completion rates within paths fixed. Give $p_8$ weight $x$ and split the remaining mass in proportion to the other paths' attempt counts. The difference in completion probability is
+\[
+  \Delta(x)=x\frac{430}{1396}-(1-x)\frac{144}{652}.
+\]
+It changes sign at $x\approx0.4176$, below the replay share of $1396/2048$. A separate weighting that gives all eight paths equal mass yields 44.48\% for the full library and 54.34\% for the restriction. In the same 10,000 paired block resamples, we recomputed the rates and weights from the selected attempts. All draws contained all routes. The central 95\% intervals were $[-13.65,-6.05]$ percentage points for the equal-weight difference and $[0.367,0.467]$ for the crossing. These calculations reuse the same windows without refitting either policy. A change in traffic could also change delays within paths, so the crossing point is conditional on this replay.
+
+For arbitrary traffic weights let $d_i$ be the full minus restricted completion rate on path $i$. Moving mass $\epsilon$ in total variation reduces the mean advantage by at most $\epsilon(\max d_i-\min d_i)$, since each transferred unit loses at most the range. The observed extremes are $430/1396$ on path 8 and $-76/130$ on path 4. Moving mass from 8 to 4 attains this bound up to the tie at
+\[
+\epsilon_*=\frac{286/2048}{430/1396+76/130}\simeq0.1564.
+\]
+This sensitivity describes the fitted rates only. It gives no confidence guarantee under incident-level congestion.
+
+\subsection{Endpoint histories and a later guest replay}
+We fixed this comparison before extracting the next HTTP windows \citep{dualpingendpoint}. The 2,802 training windows of 12--25 November span 27 endpoints. For each endpoint add eight pseudo-observations to its path counts in proportion to the pooled frequencies, then normalize. An unseen endpoint uses the pooled law. The endpoint identifier selects a lottery before any bit arrives. We retain the 34.32\% calibration floor, using the same compiler for each endpoint. On the previously examined 2,046 windows, integrating over PlanetLab delays favored endpoint fitting by 2.32 points (74.83\% versus 72.52\%, difference before rounding).
+
+Restart the Appendix D construction strictly after 06:15:58.665 UTC on 13 December 2026. Available records run from 06:21:07.877 to 18:30:59.213 UTC. The 117 eligible windows span 21 endpoints, with 84 on $p_8$. The full lottery changed on 47 windows. The archive-integrated difference reversed to $-0.80$ points. A fresh five-guest run repeated these windows across 16 matched blocks of 128 using the consecutive PlanetLab construction. Each returned bit matched its reference. Median block p95 latencies were 349.17, 349.64 and 344.75 ms for endpoint full, pooled full and endpoint restricted, respectively. Mean requested reads were 5.833, 5.829 and 5.830.
+
+Within the full library, endpoint fitting completed 1,567 versus 1,603 attempts out of 2,048. The primary difference was $-1.76$ points (paired 95\% block interval $[-3.32,-0.10]$), missing the one-point target with a positive lower limit. Against the endpoint restriction (1,263 completions), the full endpoint design gained 14.84 points $[12.99,16.70]$. Both intervals use 10,000 paired block resamples conditional on the same windows. This comparison separates the value of extra schedules from that of historical specialization.
+
+\subsection{Feedback on the same measured link}
+We reused the splits of Appendix D for a secondary analysis. Each incident stays on one directed pair. For plan $u$ let $t_u$ be its last first-batch slot. A covered path requiring a second batch completes when the measured RTT at $t_u$ fits the remaining gap. First-batch completions have probability one. We use the original RTT units and define the hypothetical slot length as a multiple of the panel's readiness threshold. No other link supplies the delay. Using RTT as a proxy allows delay to depend on the observed bits, outside the independent-delay premise of Theorem~4 and Corollary~3.
+
+The pooled design estimates completion for each plan and path on training windows with eight pseudo-observations from the marginal training delay distribution at that cut. A second design partitions the training windows by whether the triggering RTT exceeds 1.5 times the threshold. Within each stratum it shrinks path-specific estimates toward the pooled path estimates with weight eight. Each lottery maximizes fitted mean completion with its training frequencies. For each panel and spacing, all four fits share a floor equal to 80\% of the smallest optimized minimum for the restricted library across the pooled and two stratified training sets. It is a fitted constraint. The signal is available only if the initial measurement records a duration.
+
+\begin{table}[tb]
+\centering
+\caption{Expected completion (\%) for each link replay, integrating over lottery choices. Slot length is relative to the readiness threshold. S denotes the seven-plan restriction and F the full library. Signal uses the triggering RTT.}
+\label{tab:links}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Panel & Slot & S pooled & S signal & F pooled & F signal\\
+\midrule
+Seattle &0.25&35.98&35.98&49.96&50.08\\
+ &0.50&41.78&42.11&56.15&56.91\\
+ &1.00&59.23&59.24&73.98&74.03\\
+ &2.00&69.64&69.68&86.24&86.24\\
+PlanetLab &0.25&39.69&39.69&59.28&59.28\\
+ &0.50&46.36&46.43&65.90&66.00\\
+ &1.00&89.59&95.47&94.36&96.68\\
+ &2.00&92.09&93.26&93.12&93.56\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:links} uses 135,981 Seattle windows on 9,542 directed pairs and 51,405 PlanetLab windows on 51,405 pairs. Path 8 accounts for 101,845 and 50,481 windows respectively. At the reference spacing, adding the signal to the full library gained 0.046 points on Seattle and 2.324 on PlanetLab. Resampling senders 10,000 times gave central 95\% intervals $[0.040,0.052]$ and $[2.274,2.378]$. Resampling receivers separately gave $[0.040,0.052]$ and $[2.277,2.375]$. Neither analysis captures all dependence between links. With the signal held fixed, expanding the library gained 14.79 and 1.21 points. The original pooled HTTP lotteries without refitting achieved 77.51\% and 93.66\% for the full library and 57.47\% and 64.33\% for the restriction under different calibration constraints. A refit can therefore lose to the transferred schedule. The results quantify a replay model, without running the monitor on the original network nodes.
+
+\section{Reproducibility artifact index}
+\label{app:artifacts}
+Table~\ref{tab:artifacts_supp} indexes all verification scripts, exact rational certificates, benchmark outputs, vector figures, and the zero-dependency offline interactive inspector bundled in the companion artifact repository (\url{https://github.com/buponbonbon/AutoRevenue/tree/artifact/cluster-computing-v5}).
+
+\begin{table}[!ht]
+\centering
+\caption{Reproducible verification artifacts bundled with the manuscript.}
+\label{tab:artifacts_supp}
+\renewcommand{\arraystretch}{1.02}\setlength{\tabcolsep}{3.5pt}\begin{tabular}{@{} >{\raggedright\arraybackslash}p{2.35cm}>{\raggedright\arraybackslash}p{4.35cm}>{\raggedright\arraybackslash}p{4.65cm}@{}}
+\toprule
+Component & Artifact file(s) & Verified scope\\
+\midrule
+Two-batch cover & \texttt{cover\_pricing.py}, \texttt{verify\_depth.py}, \texttt{depth8.json} & $O(nqb^3)$ sweep; exact $7/128$ certificate at $q=8$\\
+Spine-Depth Paradox & \texttt{order\_reversal.py}, \texttt{crossover\_d4\_q8.json}, \texttt{spine\_bridge\_results.json} & Theorem~3 proofs; $q=8,16,32$ bridge, $O(q)$ sampler speed \& 50k stopping streams\\
+Multi-batch \& SOTA & \texttt{multi\_batch\_cover.py}, \texttt{sota\_baselines.py}, \texttt{sota\_benchmark\_results.json} & $O(rDn^2qb^4)$ compiler; 5 SOTA baselines (Tables~1--2 in main article)\\
+TCP scaling \& burst loss & \texttt{worker\_scaling\_tcp.py}, \texttt{worker\_scaling\_results.json}, \texttt{burst\_loss\_study.py}, \texttt{burst\_loss\_results.json} & 1--8w horizontal TCP scaling (Fig.~5b, Table~S9); GE burst 50k stopping \& 8w TCP (Fig.~5a, Table~S10)\\
+Figures \& verifier & \texttt{generate\_figures.py}, \texttt{timing\_study.py}, \texttt{offline\_companion.html} & Vector figures 1--5 \& S1; baseline timing study (Table~S1, Fig.~S2); interactive inspector\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\FloatBarrier
+\end{appendices}
+\bibliography{references}
+\end{document}

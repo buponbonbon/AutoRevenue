@@ -1,0 +1,141 @@
+{
+  "parallel_workers": 8,
+  "deadline_comparison_q4_to_q7": [
+    {
+      "q": 4,
+      "b": 6,
+      "paths": 8,
+      "ours_cutsweep_r2_pct": 40.0,
+      "ours_cutsweep_r3_pct": 43.24324324324324,
+      "sota_bfs_level_r2_pct": 52.2289156626506,
+      "sota_lossless_cg_r2_pct": 16.666666666666664,
+      "sota_lossless_cg_r3_pct": 6.25,
+      "sota_stochprobe_greedy_r2_pct": 40.0,
+      "sota_dist_greedy_r2_pct": 28.57142857142857,
+      "sota_dist_greedy_det_mean_pct": 31.25,
+      "sota_stochprobe_det_mean_pct": 56.25,
+      "one_batch_pct": 25.0
+    },
+    {
+      "q": 5,
+      "b": 7,
+      "paths": 16,
+      "ours_cutsweep_r2_pct": 27.118644067796062,
+      "ours_cutsweep_r3_pct": 30.76923076923075,
+      "sota_bfs_level_r2_pct": 45.33333333333316,
+      "sota_lossless_cg_r2_pct": 9.61538461538459,
+      "sota_lossless_cg_r3_pct": 4.3749999999999964,
+      "sota_stochprobe_greedy_r2_pct": 24.161073825503333,
+      "sota_dist_greedy_r2_pct": 14.285714285714283,
+      "sota_dist_greedy_det_mean_pct": 15.625,
+      "sota_stochprobe_det_mean_pct": 34.375,
+      "one_batch_pct": 12.5
+    },
+    {
+      "q": 6,
+      "b": 8,
+      "paths": 32,
+      "ours_cutsweep_r2_pct": 15.51724137931032,
+      "ours_cutsweep_r3_pct": 20.045558086560163,
+      "sota_bfs_level_r2_pct": 24.999999999999844,
+      "sota_lossless_cg_r2_pct": 5.136986301369857,
+      "sota_lossless_cg_r3_pct": 2.840909090908887,
+      "sota_stochprobe_greedy_r2_pct": 15.116279069759294,
+      "sota_dist_greedy_r2_pct": 7.14285714285712,
+      "sota_dist_greedy_det_mean_pct": 7.8125,
+      "sota_stochprobe_det_mean_pct": 17.1875,
+      "one_batch_pct": 6.25
+    },
+    {
+      "q": 7,
+      "b": 9,
+      "paths": 64,
+      "ours_cutsweep_r2_pct": 8.108108108107874,
+      "ours_cutsweep_r3_pct": 12.7124965,
+      "sota_bfs_level_r2_pct": 12.499999999996364,
+      "sota_lossless_cg_r2_pct": 2.678571428571285,
+      "sota_lossless_cg_r3_pct": 1.5833813498421236,
+      "sota_stochprobe_greedy_r2_pct": 7.778868107467102,
+      "sota_dist_greedy_r2_pct": 3.571428571428565,
+      "sota_dist_greedy_det_mean_pct": 3.90625,
+      "sota_stochprobe_det_mean_pct": 8.59375,
+      "one_batch_pct": 3.125
+    }
+  ],
+  "stopping_sota_q6_b8_delay4": [
+    {
+      "pi": 0.20045558086560164,
+      "predicted_mean": 74.8295454545462,
+      "null_pct": 3.102,
+      "power_pct": 99.18599999999999,
+      "mean_alt": 74.84308,
+      "id": "ours_r3",
+      "label": "Cut-Sweep Opt r=3 (Ours)"
+    },
+    {
+      "pi": 0.1551724137931032,
+      "predicted_mean": 96.66666666666681,
+      "null_pct": 3.132,
+      "power_pct": 97.732,
+      "mean_alt": 96.3199,
+      "id": "ours_r2",
+      "label": "Cut-Sweep Opt r=2 (Ours)"
+    },
+    {
+      "pi": 0.24999999999999845,
+      "predicted_mean": 60.00000000000038,
+      "null_pct": 3.058,
+      "power_pct": 99.736,
+      "mean_alt": 59.93984,
+      "id": "bfs_r2",
+      "label": "BFS-Level Opt r=2 (Branzei '21)"
+    },
+    {
+      "pi": 0.15116279069759295,
+      "predicted_mean": 99.23076923082272,
+      "null_pct": 3.048,
+      "power_pct": 97.36399999999999,
+      "mean_alt": 99.70156,
+      "id": "stochprobe_r2",
+      "label": "StochProbe-Greedy r=2 (Ghuge '24)"
+    },
+    {
+      "pi": 0.0714285714285712,
+      "predicted_mean": 210.00000000000065,
+      "null_pct": 3.084,
+      "power_pct": 80.048,
+      "mean_alt": 209.34594,
+      "id": "dist_greedy_r2",
+      "label": "Dist-Greedy r=2 (Hellerstein '22)"
+    },
+    {
+      "pi": 0.05136986301369857,
+      "predicted_mean": 292.00000000000034,
+      "null_pct": 3.2640000000000002,
+      "power_pct": 64.634,
+      "mean_alt": 292.63474,
+      "id": "lossless_r2",
+      "label": "Lossless-CG r=2 (Dahan '22)"
+    },
+    {
+      "pi": 0.02840909090908887,
+      "predicted_mean": 528.0000000000379,
+      "null_pct": 3.01,
+      "power_pct": 32.796,
+      "mean_alt": 528.7312,
+      "id": "lossless_r3",
+      "label": "Lossless-CG r=3 (Dahan '22)"
+    },
+    {
+      "K_arms": 30,
+      "gamma": 0.4449064678774986,
+      "null_pct": 3.136,
+      "power_pct": 99.788,
+      "mean_alt": 97.15348,
+      "id": "exp3_bandit_r2",
+      "label": "EXP3 Online Bandit r=2 (Auer '02)",
+      "uniform_pool_pi_on_worst": 0.1,
+      "elapsed_s": 59.39026030001696
+    }
+  ]
+}
